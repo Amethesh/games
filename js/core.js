@@ -216,7 +216,8 @@
         /** Starts the time bar. Returns { done: Promise<"timeout">, stop(), elapsed() (real seconds) }. */
         timer(seconds) {
           if (activeTimer) activeTimer.stop();
-          const total = seconds * 1000 * FAST, t0 = performance.now();
+          let total = seconds * 1000 * FAST;
+          const t0 = performance.now();
           let stopped = false, raf, resolve;
           const done = new Promise((r) => (resolve = r));
           bar.classList.remove("low");
@@ -236,6 +237,8 @@
           const t = {
             done,
             stop() { stopped = true; cancelAnimationFrame(raf); },
+            /** Adds (or with a negative number removes) seconds from the time left. */
+            add(sec) { total = Math.max(0, total + sec * 1000 * FAST); },
             elapsed() { return (performance.now() - t0) / 1000 / FAST; }
           };
           activeTimer = t;
@@ -407,5 +410,20 @@
     return row[Math.min(wrong, row.length - 1)];
   }
 
-  window.TenX = { game, reporters: [], fromWrongTable, makeCode, Store, Sound, shuffle, pick };
+  /**
+   * Remembers which questions/pictures were used in the last `plays` games on this device,
+   * so a game can avoid repeating them. recentlyUsed(key, plays) → Set of ids;
+   * rememberUsed(key, ids, plays) stores this game's ids.
+   */
+  function recentlyUsed(key, plays) {
+    const hist = Store.get("tenx.used." + key, []);
+    return new Set(hist.slice(-plays).flat());
+  }
+  function rememberUsed(key, ids, plays) {
+    const hist = Store.get("tenx.used." + key, []);
+    hist.push(ids);
+    Store.set("tenx.used." + key, hist.slice(-Math.max(plays, 1)));
+  }
+
+  window.TenX = { game, reporters: [], fromWrongTable, makeCode, Store, Sound, shuffle, pick, recentlyUsed, rememberUsed };
 })();

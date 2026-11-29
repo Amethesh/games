@@ -16,7 +16,7 @@ Plain HTML/CSS/JavaScript: no build step and no server code. You can upload the 
 | Working Memory | Shape Squad | Planned |
 | Focus & Attention | Spot the Target (replaces Select Me) | ✅ Built |
 | Focus & Attention | Catch Me, Follow Me | Planned |
-| Observation | Face Match, Odd One Out, Spot the Difference | Planned |
+| Observation | Face Match, Odd One Out, Spot the Difference | ✅ Built |
 | Logic | More or Equal, Pattern Builder, Number Logic | Planned |
 | Speed & Accuracy | Rapid Order, Quick Maths, Alphanumeric | Planned |
 
@@ -48,6 +48,9 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
 - **Mind Hold:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 cards). The child picks the cards they saw from twice as many cards. Each wrong pick, or card not picked in time, counts as wrong, and the round is scored from the brief's wrong table.
 - **Code Echo:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 characters). The child picks the exact code from 4 look-alikes. 1 for correct, 0 for wrong; `% = correct ÷ 8`.
 - **Spot the Target:** 2 rounds (6 targets in 10 s, then 10 targets in 20 s). Round `% = (correct taps − wrong taps) ÷ targets`, never below 0. The game score is the average of the 2 rounds.
+- **Face Match:** 5 rounds (2 easy, 2 medium, 1 hard). An original bird face is shown, then the child picks it from 3 look-alikes. 1 for correct, 0 for wrong.
+- **Odd One Out:** 8 rounds (3 easy, 3 medium, 2 hard) from a bank of 50 questions. Questions used in the last 5 games on the device are skipped. 1 for correct, 0 for wrong.
+- **Spot the Difference:** 3 rounds (6, 8 and 10 differences; 60, 75 and 90 seconds). Pictures are generated fresh every round from 6 scene themes, so they never repeat. Round `% = found ÷ differences`; a wrong tap costs 3 seconds.
 
 ## Connecting to the10xschool.com (for the web developer)
 

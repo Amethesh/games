@@ -140,6 +140,57 @@ window.TENX_CONFIG = {
         { targets: 10, items: 40, seconds: 20 }
       ],
       practice: { targets: 4, items: 16, seconds: 20 }
+    },
+
+    faceMatch: {
+      category: "observe",
+      measures: "Visual discrimination",
+      // A face is shown for `show` seconds, then the child picks it from 3 look-alike faces.
+      // easy = 2 features differ, medium = 1 feature, hard = 1 small detail. 1 for correct, 0 for wrong.
+      rounds: [
+        { level: "easy", show: 4, answer: 6 },
+        { level: "easy", show: 4, answer: 6 },
+        { level: "medium", show: 4, answer: 6 },
+        { level: "medium", show: 4, answer: 6 },
+        { level: "hard", show: 3, answer: 6 }
+      ],
+      choices: 3,
+      practice: { level: "easy", show: 6, answer: 15 }
+    },
+
+    oddOneOut: {
+      category: "observe",
+      measures: "Logical observation",
+      // 4 pictures, one does not belong. Questions come from a bank (js/games/odd-one-out.js);
+      // questions used in the last `noRepeatPlays` games on this device are skipped.
+      rounds: [
+        { level: "easy", answer: 8 },
+        { level: "easy", answer: 8 },
+        { level: "easy", answer: 8 },
+        { level: "medium", answer: 10 },
+        { level: "medium", answer: 10 },
+        { level: "medium", answer: 10 },
+        { level: "hard", answer: 12 },
+        { level: "hard", answer: 12 }
+      ],
+      noRepeatPlays: 5,
+      practice: { level: "easy", answer: 20 }
+    },
+
+    spotDiff: {
+      category: "observe",
+      measures: "Detail observation",
+      // Two pictures, find the differences. Every picture is generated fresh, so no two games
+      // show the same picture; the same scene theme is not reused within `noRepeatPlays` rounds where possible.
+      // Round % = differences found ÷ differences. A wrong tap costs `wrongTapSeconds` of time.
+      rounds: [
+        { level: "easy", diffs: 6, objects: 11, seconds: 60 },
+        { level: "medium", diffs: 8, objects: 14, seconds: 75 },
+        { level: "hard", diffs: 10, objects: 17, seconds: 90 }
+      ],
+      wrongTapSeconds: 3,
+      noRepeatPlays: 5,
+      practice: { level: "easy", diffs: 3, objects: 8, seconds: 90 }
     }
   }
 };

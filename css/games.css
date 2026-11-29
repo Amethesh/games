@@ -166,3 +166,58 @@ button.mh-card:disabled { cursor: default; }
 .st-item.good::after { content: "✓"; background: var(--ok); }
 .st-item.bad::after { content: "✗"; background: var(--bad); }
 @media (max-width: 520px) { .st-banner { font-size: 1.02rem; } .st-grid { gap: 4px; } .st-wrap { padding: 10px; } }
+
+/* ================= Odd One Out ================= */
+.oo-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px 16px; min-height: 440px; }
+.oo-level { text-transform: uppercase; letter-spacing: .08em; font-weight: 800; font-size: .85rem; padding: 3px 14px; border-radius: 999px; color: #fff; background: var(--ok); }
+.oo-level.medium { background: var(--warn); }
+.oo-level.hard { background: var(--bad); }
+.oo-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; width: 100%; max-width: 760px; }
+@media (max-width: 640px) { .oo-grid { grid-template-columns: 1fr 1fr; gap: 12px; max-width: 360px; } }
+.oo-tile {
+  aspect-ratio: 1 / 1; border-radius: 20px; border: 3px solid #e3e9f6; background: #fff; cursor: pointer; padding: 0;
+  display: grid; place-items: center; box-shadow: 0 5px 0 rgba(11,77,162,.12); transition: transform .12s, border-color .12s, opacity .2s;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", var(--font);
+}
+.oo-tile.emo span { font-size: clamp(3rem, 9vw, 5.4rem); line-height: 1; }
+.oo-tile.num span { font-family: var(--font); font-weight: 800; font-size: clamp(2.6rem, 8vw, 4.6rem); color: var(--blue); }
+.oo-tile:not(:disabled):hover { transform: translateY(-3px); border-color: var(--warn); }
+.oo-tile:disabled { cursor: default; }
+.oo-tile.good { border-color: var(--ok); background: #effaf2; box-shadow: 0 0 0 4px rgba(47,168,79,.25); }
+.oo-tile.bad { border-color: var(--bad); background: #fdecec; }
+.oo-tile.dim { opacity: .45; }
+.oo-why { min-height: 2.4em; font-size: 1.2rem; font-weight: 700; text-align: center; max-width: 620px; color: var(--ink); }
+
+/* ================= Face Match ================= */
+.fm-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 20px 16px; min-height: 440px; }
+.fm-note { font-size: 1.25rem; font-weight: 800; color: var(--ink); }
+.fm-target { width: min(240px, 60vw); aspect-ratio: 1 / 1; background: #fff; border-radius: 24px; box-shadow: var(--shadow-lg); padding: 10px; transition: opacity .3s; }
+.fm-target.gone { opacity: 0; }
+.fm-opts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; width: 100%; max-width: 680px; }
+.fm-opt {
+  position: relative; aspect-ratio: 1 / 1; padding: 8px; border-radius: 20px; border: 3px solid #e3e9f6; background: #fff; cursor: pointer;
+  box-shadow: 0 5px 0 rgba(11,77,162,.12); transition: transform .12s, border-color .12s;
+}
+.fm-opt:not(:disabled):hover { transform: translateY(-3px); border-color: var(--warn); }
+.fm-opt:disabled { cursor: default; }
+.fm-opt svg, .fm-target svg { width: 100%; height: 100%; display: block; }
+.fm-letter { position: absolute; left: 50%; bottom: -16px; transform: translateX(-50%); width: 32px; height: 32px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; display: grid; place-items: center; box-shadow: var(--shadow); }
+.fm-opt.good { border-color: var(--ok); background: #effaf2; }
+.fm-opt.good .fm-letter { background: var(--ok); }
+.fm-opt.bad { border-color: var(--bad); background: #fdecec; }
+.fm-opt.bad .fm-letter { background: var(--bad); }
+@media (max-width: 520px) { .fm-opts { gap: 10px; } .fm-opt { padding: 4px; border-radius: 14px; } .fm-letter { width: 26px; height: 26px; bottom: -13px; font-size: .9rem; } }
+
+/* ================= Spot the Difference ================= */
+.sd-wrap { display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.sd-bar { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.sd-count { font-weight: 800; font-size: 1.15rem; background: #fff; border-radius: 999px; padding: 3px 14px; box-shadow: var(--shadow); }
+.sd-count b { color: var(--ok); }
+.sd-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 760px) { .sd-pics { grid-template-columns: 1fr; max-width: 520px; margin: 0 auto; width: 100%; } }
+.sd-frame { border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); border: 3px solid #fff; background: #fff; line-height: 0; }
+.sd-pic { width: 100%; height: auto; display: block; cursor: crosshair; touch-action: manipulation; }
+.sd-pic .marks circle { fill: none; stroke-width: 4; }
+.sd-pic .marks circle.found { stroke: var(--ok); }
+.sd-pic .marks circle.missed { stroke: var(--warn); stroke-dasharray: 6 5; }
+.sd-pic .marks .miss path { stroke: var(--bad); stroke-width: 4; stroke-linecap: round; }
