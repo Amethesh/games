@@ -36,11 +36,12 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
 - **FlipCard:**
   - +1 per pair found.
   - −0.5 for a miss where an already-seen card was opened again.
-  - `% = real score ÷ turns`, where unfinished pairs count as one turn each. Set `formula: "perPair"` to use `real score ÷ pairs` instead.
+  - The last pair opens by itself once the second-last pair is found, and is not scored.
+  - `% = real score ÷ 9` (the scored pairs on a 20-card board).
 - **Hide & Seek / Swap & Spot:**
   - Each round is scored from the "wrong table" in the brief: for example, 4 items gives 0 wrong → 100%, 1 → 80%, 2 → 50%, 3 → 0%.
   - The last item is automatic (only one choice is left), so the maximum is n−1 wrong, as in the tables.
-  - The game score is the average of its rounds.
+  - 8 rounds per game: 3× 3 items, 3× 4 items, 2× 5 items. The game score is the average of the 8 rounds.
 
 ## Connecting to the10xschool.com (for the web developer)
 
@@ -48,7 +49,7 @@ Every finished game produces a result record:
 
 ```json
 {
-  "type": "tenx:brain-game-result", "schema": 1, "configVersion": 1,
+  "type": "tenx:brain-game-result", "schema": 1, "configVersion": 2,
   "gameId": "hideSeek", "gameTitle": "Hide & Seek", "category": "memory",
   "measures": "Associative memory", "player": "Aarav", "target": 70,
   "scorePct": 97, "targetMet": true, "attempt": 1, "bestToday": 97,

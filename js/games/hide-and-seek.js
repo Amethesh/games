@@ -32,7 +32,7 @@
   TenX.game({
     id: "hideSeek",
     title: "Hide & Seek",
-    rounds: "3 rounds: 3, 4 and 5 pots.",
+    rounds: "8 rounds: 3 pots, then 4 pots, then 5 pots.",
     howTo: [
       "A picture pops out of every coloured pot. <b>Remember which picture is in which pot.</b>",
       "The pictures hide, the screen goes blank, and the pots change places.",

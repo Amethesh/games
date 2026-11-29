@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 1,
+  version: 2,  // bump whenever scoring rules change (saved with every result)
 
   categories: {
     memory:   { name: "Memory Games",       color: "#0e6ba8" },
@@ -28,10 +28,9 @@ window.TENX_CONFIG = {
       seconds: 120,
       pointsPerMatch: 1,
       penaltyRepeatMiss: 0.5,   // a miss where a card you had ALREADY seen was opened again
-      // How "Real score / Total flips" is turned into %:
-      //  "perTurn": real score ÷ turns taken (a turn = opening 2 cards). Unfinished pairs add 1 turn each.
-      //  "perPair": real score ÷ number of pairs (100% possible even with first-look misses).
-      formula: "perTurn",
+      // Score % = real score ÷ scored pairs.
+      // The last pair opens by itself once the second-last pair is found, and is not scored
+      // (it can only match), so a 20-card board is scored out of 9 pairs.
       practice: { cards: 8, seconds: 60 }
     },
 
@@ -39,9 +38,15 @@ window.TENX_CONFIG = {
       category: "memory",
       measures: "Associative memory",
       // show = seconds objects stay out of the pots; answer = seconds to find all objects
+      // 8 rounds: 3× 3 pots, 3× 4 pots, 2× 5 pots
       rounds: [
         { pots: 3, show: 3, answer: 10 },
+        { pots: 3, show: 3, answer: 10 },
+        { pots: 3, show: 3, answer: 10 },
         { pots: 4, show: 6, answer: 15 },
+        { pots: 4, show: 6, answer: 15 },
+        { pots: 4, show: 6, answer: 15 },
+        { pots: 5, show: 9, answer: 20 },
         { pots: 5, show: 9, answer: 20 }
       ],
       blankSeconds: 2.5,
@@ -57,9 +62,15 @@ window.TENX_CONFIG = {
       category: "memory",
       measures: "Visual tracking",
       // show = seconds to memorise the order; swaps = number of animated swaps; answer = seconds to tap
+      // 8 rounds: 3× 3 pictures, 3× 4 pictures, 2× 5 pictures
       rounds: [
         { pics: 3, show: 3, swaps: 3, swapMs: 650, answer: 10 },
+        { pics: 3, show: 3, swaps: 3, swapMs: 650, answer: 10 },
+        { pics: 3, show: 3, swaps: 3, swapMs: 650, answer: 10 },
         { pics: 4, show: 5, swaps: 4, swapMs: 600, answer: 15 },
+        { pics: 4, show: 5, swaps: 4, swapMs: 600, answer: 15 },
+        { pics: 4, show: 5, swaps: 4, swapMs: 600, answer: 15 },
+        { pics: 5, show: 7, swaps: 5, swapMs: 550, answer: 20 },
         { pics: 5, show: 7, swaps: 5, swapMs: 550, answer: 20 }
       ],
       practice: { pics: 3, show: 5, swaps: 2, swapMs: 800, answer: 25 },

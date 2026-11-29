@@ -7,12 +7,14 @@ TenX.game({
     "All cards are face down. Tap a card to turn it over.",
     "Tap a second card. If the two pictures match, they stay open. ✅",
     "If they don't match, they turn back. Remember where each picture is!",
-    "Opening a card you have <b>already seen</b> without making a pair loses ½ point."
+    "Opening a card you have <b>already seen</b> without making a pair loses ½ point.",
+    "The last pair opens by itself. Your score is out of the other pairs."
   ],
   async play(ctx) {
     const cfg = ctx.cfg;
     const P = ctx.practice ? cfg.practice : cfg;
     const nCards = P.cards, seconds = P.seconds, pairs = nCards / 2;
+    const scoredPairs = pairs - 1; // the last pair opens by itself and is not scored
     const pics = ctx.pick(ctx.icons.all, pairs);
     const deck = ctx.shuffle(pics.concat(pics));
 
@@ -34,9 +36,9 @@ TenX.game({
     stage.appendChild(board);
     const cards = [...board.children];
 
-    let open = [], matched = 0, turns = 0, flips = 0, repeatMisses = 0, lock = false, finished = false;
+    let open = [], matched = 0, scoredMatches = 0, turns = 0, flips = 0, repeatMisses = 0, lock = false, finished = false;
     const seen = new Set();
-    const real = () => matched * cfg.pointsPerMatch - repeatMisses * cfg.penaltyRepeatMiss;
+    const real = () => scoredMatches * cfg.pointsPerMatch - repeatMisses * cfg.penaltyRepeatMiss;
     const updateStats = () => {
       stage.querySelector("#fcPairs").textContent = `Pairs ${matched} / ${pairs}`;
       stage.querySelector("#fcTurns").textContent = `Turns ${turns}`;
@@ -56,11 +58,20 @@ TenX.game({
         turns++;
         const [a, b] = open; open = [];
         if (deck[a] === deck[b]) {
-          matched++;
+          matched++; scoredMatches++;
           cards[a].classList.add("matched"); cards[b].classList.add("matched");
           cards[a].classList.remove("open"); cards[b].classList.remove("open");
           ctx.sound.ok(); updateStats();
-          if (matched === pairs) { finished = true; resolve("done"); }
+          if (matched === pairs - 1) {
+            // Only one pair left: open it automatically (not scored) and finish.
+            finished = true; lock = true; timer.stop();
+            const rest = cards.filter((c) => !c.classList.contains("matched"));
+            setTimeout(() => {
+              rest.forEach((c) => c.classList.add("matched"));
+              matched++; updateStats(); ctx.sound.ok();
+              setTimeout(() => resolve("done"), 600 * ctx.FAST + 100);
+            }, 500 * ctx.FAST + 100);
+          }
         } else {
           if (seen.has(a) || seen.has(b)) repeatMisses++;
           seen.add(a); seen.add(b);
@@ -74,19 +85,16 @@ TenX.game({
     const timeUsed = Math.min(seconds, Math.round(timer.elapsed()));
     await ctx.overlay(outcome === "done" ? `🎉<br>All pairs found!` : `⏰<br>Time's up!`, 1300);
 
-    const r = Math.max(0, real());
-    const pct = cfg.formula === "perPair"
-      ? (r / pairs) * 100
-      : (r / Math.max(1, turns + (pairs - matched))) * 100;
+    const pct = (Math.max(0, real()) / scoredPairs) * 100;
 
     return {
       scorePct: pct,
       rounds: [{
         label: "Board",
-        detail: `${matched}/${pairs} pairs · ${turns} turns · ${repeatMisses} repeat miss${repeatMisses === 1 ? "" : "es"} · ${timeUsed}s`,
+        detail: `${scoredMatches}/${scoredPairs} pairs · ${repeatMisses} repeat miss${repeatMisses === 1 ? "" : "es"} (−${repeatMisses * cfg.penaltyRepeatMiss}) · ${turns} turns · ${timeUsed}s`,
         pct
       }],
-      raw: { pairs, matched, turns, flips, repeatMisses, realScore: real(), timeUsed, finished: outcome === "done", formula: cfg.formula }
+      raw: { pairs, scoredPairs, scoredMatches, turns, flips, repeatMisses, realScore: real(), timeUsed, finished: outcome === "done" }
     };
   }
 });

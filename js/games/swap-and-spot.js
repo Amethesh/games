@@ -5,7 +5,7 @@
   TenX.game({
     id: "swapSpot",
     title: "Swap & Spot",
-    rounds: "3 rounds: 3, 4 and 5 pictures.",
+    rounds: "8 rounds: 3 pictures, then 4, then 5.",
     howTo: [
       "Pictures appear with numbers <b>1, 2, 3…</b> Remember their order.",
       "The numbers disappear and the pictures swap places. <b>Follow them with your eyes!</b>",
