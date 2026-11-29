@@ -1,0 +1,411 @@
+/*
+ * The 10X School — Brain Games shared shell.
+ *
+ * A game page only has to call TenX.game({...}) with its title, rules and a
+ * play(ctx) function. This file provides everything around it:
+ *   intro screen → (practice) → 3-2-1 → play → result card.
+ *
+ * URL parameters (set by the teacher when sharing a link):
+ *   ?name=Aarav      pre-fills the player's name
+ *   ?target=80       target score in %, shown on screen and on the result card
+ *
+ * Every finished (non-practice) game produces a result record which is
+ *   1. saved in this browser's history (localStorage),
+ *   2. sent to a parent page via window.postMessage (when embedded in an iframe),
+ *   3. dispatched as a "tenx:result" DOM event and passed to TenX.reporters.
+ * That is the hook for connecting to the10xschool.com dashboard later.
+ */
+(function () {
+  "use strict";
+
+  const params = new URLSearchParams(location.search);
+  // Test-only speed-up (?fast=0.1 runs all waits/timers 10× faster).
+  const FAST = Math.min(1, Math.max(0.02, Number(params.get("fast")) || 1));
+
+  // ---------- small helpers ----------
+  const $ = (sel, root = document) => root.querySelector(sel);
+  function h(tag, attrs, html) {
+    const e = document.createElement(tag);
+    if (attrs) for (const k in attrs) {
+      if (k === "class") e.className = attrs[k];
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    if (html != null) e.innerHTML = html;
+    return e;
+  }
+  const shuffle = (arr) => {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  };
+  const pick = (arr, n) => shuffle(arr).slice(0, n);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const today = () => new Date().toISOString().slice(0, 10);
+
+  const Store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode etc. */ } }
+  };
+
+  // ---------- sounds (generated, no files needed) ----------
+  const Sound = {
+    muted: Store.get("tenx.muted", false),
+    ctx: null,
+    _ac() {
+      if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+      if (this.ctx.state === "suspended") this.ctx.resume();
+      return this.ctx;
+    },
+    tone(freq, dur, type = "sine", vol = 0.15, when = 0) {
+      if (this.muted) return;
+      const ac = this._ac(); if (!ac) return;
+      const t = ac.currentTime + when;
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+    },
+    ok() { this.tone(660, 0.12, "triangle"); this.tone(990, 0.18, "triangle", 0.15, 0.1); },
+    bad() { this.tone(180, 0.25, "square", 0.08); },
+    tap() { this.tone(520, 0.06, "sine", 0.08); },
+    tick() { this.tone(880, 0.05, "sine", 0.06); },
+    whoosh() { this.tone(300, 0.15, "sawtooth", 0.03); },
+    win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, "triangle", 0.14, i * 0.12)); }
+  };
+
+  // ---------- verification code ----------
+  // A short checksum printed on the result card so teachers can spot edited screenshots.
+  // (Light-weight only; real verification happens once results are saved on the website.)
+  function makeCode(str) {
+    let x = 0x811c9dc5;
+    for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; }
+    const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "";
+    for (let i = 0; i < 6; i++) { out += A[x % 32]; x = Math.floor(x / 32) ^ (i * 2654435761 >>> 0); x >>>= 0; }
+    return out.slice(0, 3) + "-" + out.slice(3);
+  }
+
+  const ICON = {
+    home: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>`,
+    sound: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>`,
+    mute: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>`
+  };
+
+  class Aborted extends Error {}
+
+  // =====================================================================
+  function game(def) {
+    const root = def.root || "..";
+    const cfg = (window.TENX_CONFIG.games[def.id]) || {};
+    const catKey = cfg.category;
+    const cat = window.TENX_CONFIG.categories[catKey] || { name: "", color: "#1fa39a" };
+    const targetParam = params.get("target");
+    const target = targetParam != null && targetParam !== "" && !isNaN(+targetParam) ? Math.max(0, Math.min(100, Math.round(+targetParam))) : null;
+    let player = (params.get("name") || Store.get("tenx.player", "") || "").trim().slice(0, 40);
+    let runId = 0;
+
+    document.title = `${def.title} · The 10X School Brain Games`;
+
+    // ---- top bar ----
+    const top = h("header", { class: "topbar" });
+    top.innerHTML = `
+      <a class="home" href="${root}/index.html" title="All games" aria-label="All games">${ICON.home}</a>
+      <div class="title"><h1>${esc(def.title)}</h1><small style="color:${cat.color}">${esc(cat.name)} · ${esc(cfg.measures || "")}</small></div>
+      <button class="icon-btn" id="muteBtn" aria-label="Sound on/off">${Sound.muted ? ICON.mute : ICON.sound}</button>
+      <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img src="${root}/assets/logo-mark.png" alt="The 10X School"><span>THE 10X<br>SCHOOL</span></a>`;
+    document.body.prepend(top);
+    $("#muteBtn").addEventListener("click", (e) => {
+      Sound.muted = !Sound.muted; Store.set("tenx.muted", Sound.muted);
+      e.currentTarget.innerHTML = Sound.muted ? ICON.mute : ICON.sound;
+      if (!Sound.muted) Sound.tap();
+    });
+
+    const app = $("#app");
+
+    // ---- history helpers ----
+    function history() { return Store.get("tenx.history", []); }
+    function myToday() {
+      const p = player.toLowerCase();
+      return history().filter((r) => r.gameId === def.id && (r.player || "").toLowerCase() === p && (r.finishedAt || "").slice(0, 10) === today());
+    }
+
+    // ================= INTRO =================
+    function showIntro() {
+      runId++;
+      const mine = myToday();
+      const best = mine.length ? Math.max(...mine.map((r) => r.scorePct)) : null;
+      app.innerHTML = "";
+      const wrap = h("div", { class: "wrap" });
+      const grid = h("div", { class: "intro" });
+      grid.appendChild(h("section", { class: "panel" }, `
+        <span class="tag" style="background:${cat.color}">${esc(cat.name)}</span>
+        <h2>${esc(def.title)}</h2>
+        <div class="muted" style="font-weight:600">Trains: ${esc(cfg.measures || "")}</div>
+        <ol class="howto">${def.howTo.map((s) => `<li>${s}</li>`).join("")}</ol>
+        ${def.preview ? `<div style="margin-top:12px">${def.preview}</div>` : ""}`));
+      const side = h("section", { class: "panel" });
+      side.innerHTML = `
+        <div class="field"><label for="pname">Your name</label>
+          <input id="pname" maxlength="40" autocomplete="off" placeholder="Type your name" value="${esc(player)}"></div>
+        ${target != null ? `<div class="target-chip">🎯 Teacher's target <b>${target}%</b></div>` : ""}
+        <div class="stats-row">
+          <div class="stat"><small>Tries today</small><b id="stTries">${mine.length}</b></div>
+          <div class="stat"><small>Best today</small><b id="stBest">${best == null ? "–" : best + "%"}</b></div>
+        </div>
+        <div class="actions">
+          <button class="btn ghost" id="practiceBtn">Practice</button>
+          <button class="btn green" id="startBtn">Start ▶</button>
+        </div>
+        <p class="muted" style="margin:12px 0 0;font-size:.95rem">Practice is not scored. ${def.rounds ? esc(def.rounds) : ""}</p>`;
+      grid.appendChild(side);
+      wrap.appendChild(grid);
+      app.appendChild(wrap);
+
+      const inp = $("#pname");
+      const refresh = () => {
+        player = inp.value.trim();
+        const m = myToday(); const b = m.length ? Math.max(...m.map((r) => r.scorePct)) : null;
+        $("#stTries").textContent = m.length; $("#stBest").textContent = b == null ? "–" : b + "%";
+      };
+      inp.addEventListener("input", refresh);
+      const go = (practice) => {
+        player = inp.value.trim();
+        if (!practice && !player) { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.focus(); Sound.bad(); return; }
+        if (player) Store.set("tenx.player", player);
+        Sound.tap();
+        run(practice);
+      };
+      $("#practiceBtn").addEventListener("click", () => go(true));
+      $("#startBtn").addEventListener("click", () => go(false));
+      inp.addEventListener("keydown", (e) => { if (e.key === "Enter") go(false); });
+    }
+
+    // ================= PLAY =================
+    async function run(practice) {
+      const my = ++runId;
+      app.innerHTML = "";
+      const wrap = h("div", { class: "wrap" });
+      wrap.innerHTML = `
+        <div class="hud">
+          <span class="pill" id="hudRound">Round 1</span>
+          ${practice ? `<span class="pill practice">Practice</span>` : ""}
+          <span class="msg" id="hudMsg"></span>
+          <span class="pill" id="hudTime">⏱ –</span>
+          ${target != null && !practice ? `<span class="pill">🎯 ${target}%</span>` : ""}
+        </div>
+        <div class="timebar" id="timebar"><i></i></div>
+        <div class="stage" id="stage"></div>`;
+      app.appendChild(wrap);
+      const stage = $("#stage");
+      const bar = $("#timebar"), barFill = bar.firstElementChild;
+      let activeTimer = null;
+
+      const alive = () => my === runId;
+      const ctx = {
+        stage, practice, cfg, sound: Sound, shuffle, pick, h, esc, FAST,
+        icon: window.TenXIcons.icon, icons: window.TenXIcons,
+        alive,
+        sleep(ms) {
+          return new Promise((res, rej) => setTimeout(() => (alive() ? res() : rej(new Aborted())), ms * FAST));
+        },
+        setRound(i, n, label) { $("#hudRound").textContent = label || `Round ${i} / ${n}`; },
+        setMsg(t) { const m = $("#hudMsg"); m.textContent = t || ""; m.classList.remove("pop"); void m.offsetWidth; if (t) m.classList.add("pop"); },
+        /** Starts the time bar. Returns { done: Promise<"timeout">, stop(), elapsed() (real seconds) }. */
+        timer(seconds) {
+          if (activeTimer) activeTimer.stop();
+          const total = seconds * 1000 * FAST, t0 = performance.now();
+          let stopped = false, raf, resolve;
+          const done = new Promise((r) => (resolve = r));
+          bar.classList.remove("low");
+          let lastSec = null;
+          const step = () => {
+            if (stopped) return;
+            if (!alive()) { stopped = true; return; }
+            const el = performance.now() - t0, left = Math.max(0, total - el);
+            barFill.style.transform = `scaleX(${left / total})`;
+            bar.classList.toggle("low", left / total < 0.25);
+            const s = Math.ceil(left / 1000 / FAST);
+            if (s !== lastSec) { lastSec = s; $("#hudTime").textContent = `⏱ ${s}s`; if (left / total < 0.25 && s > 0) Sound.tick(); }
+            if (left <= 0) { stopped = true; resolve("timeout"); return; }
+            raf = requestAnimationFrame(step);
+          };
+          raf = requestAnimationFrame(step);
+          const t = {
+            done,
+            stop() { stopped = true; cancelAnimationFrame(raf); },
+            elapsed() { return (performance.now() - t0) / 1000 / FAST; }
+          };
+          activeTimer = t;
+          return t;
+        },
+        clearTimer() { if (activeTimer) activeTimer.stop(); barFill.style.transform = "scaleX(1)"; bar.classList.remove("low"); $("#hudTime").textContent = "⏱ –"; },
+        /** Full-stage overlay message for `ms` milliseconds (or until removed if ms is 0). */
+        async overlay(html, ms) {
+          const o = h("div", { class: "overlay" }, `<div class="pop">${html}</div>`);
+          stage.appendChild(o);
+          if (ms) { try { await ctx.sleep(ms); } finally { o.remove(); } }
+          return o;
+        },
+        Aborted
+      };
+
+      try {
+        // 3-2-1
+        for (const n of ["3", "2", "1"]) { Sound.tick(); await ctx.overlay(`<div class="big">${n}</div>`, 650); }
+        const startedAt = new Date();
+        const out = await def.play(ctx);
+        ctx.clearTimer();
+        if (!alive()) return;
+        if (practice) return practiceDone();
+        finish(out, startedAt);
+      } catch (e) {
+        if (!(e instanceof Aborted)) { console.error(e); throw e; }
+      }
+    }
+
+    function practiceDone() {
+      const stage = $("#stage");
+      const o = h("div", { class: "overlay" });
+      o.innerHTML = `<div class="pop"><div style="font-size:3rem">👍</div>Practice done!<br><span class="muted" style="font-size:1.1rem;font-weight:600">Ready for the real game?</span>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap">
+          <button class="btn ghost" id="pAgain">Practice again</button><button class="btn green" id="pStart">Start ▶</button></div></div>`;
+      stage.appendChild(o);
+      $("#pAgain").onclick = () => run(true);
+      $("#pStart").onclick = () => { if (!player) return showIntro(); run(false); };
+    }
+
+    // ================= RESULT =================
+    function finish(out, startedAt) {
+      const finishedAt = new Date();
+      const scorePct = Math.max(0, Math.min(100, Math.round(out.scorePct)));
+      const prev = myToday();
+      const attempt = prev.length + 1;
+      const bestToday = Math.max(scorePct, ...prev.map((r) => r.scorePct));
+      const record = {
+        type: "tenx:brain-game-result",
+        schema: 1,
+        configVersion: window.TENX_CONFIG.version,
+        gameId: def.id,
+        gameTitle: def.title,
+        category: catKey,
+        measures: cfg.measures || "",
+        player,
+        target,
+        scorePct,
+        targetMet: target == null ? null : scorePct >= target,
+        rounds: out.rounds || [],
+        raw: out.raw || null,
+        attempt,
+        bestToday,
+        startedAt: startedAt.toISOString(),
+        finishedAt: finishedAt.toISOString(),
+        durationSec: Math.round((finishedAt - startedAt) / 1000)
+      };
+      record.code = makeCode([record.gameId, record.player.toLowerCase(), record.scorePct, record.finishedAt, "10x"].join("|"));
+
+      const hist = history(); hist.push(record); Store.set("tenx.history", hist.slice(-300));
+      report(record);
+      showResult(record);
+    }
+
+    function report(record) {
+      try { if (window.parent && window.parent !== window) window.parent.postMessage(record, "*"); } catch (e) { /* ignore */ }
+      try { document.dispatchEvent(new CustomEvent("tenx:result", { detail: record })); } catch (e) { /* ignore */ }
+      (window.TenX.reporters || []).forEach((fn) => { try { fn(record); } catch (e) { console.error(e); } });
+    }
+
+    function showResult(r) {
+      runId++;
+      app.innerHTML = "";
+      const wrap = h("div", { class: "wrap" });
+      const C = 2 * Math.PI * 80;
+      const color = r.scorePct >= 80 ? "#2fa84f" : r.scorePct >= 50 ? "#f5a524" : "#e5484d";
+      const verdict = r.target == null
+        ? `<span class="verdict none">${r.scorePct >= 90 ? "Superb! 🌟" : r.scorePct >= 70 ? "Great job! 👏" : r.scorePct >= 50 ? "Good try! 💪" : "Keep practising! 🌱"}</span>`
+        : r.targetMet
+          ? `<span class="verdict met">🎯 Target ${r.target}% reached!</span>`
+          : `<span class="verdict not">Target ${r.target}% · ${r.target - r.scorePct}% to go 💪</span>`;
+      const fin = new Date(r.finishedAt);
+      const when = fin.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + fin.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      wrap.innerHTML = `
+        <div class="result">
+          <section class="panel result-card" id="resultCard">
+            <div class="brandline"><img src="${root}/assets/logo-mark.png" alt=""><b>THE 10X SCHOOL · Brain Games</b></div>
+            <h3>${esc(def.title)}</h3>
+            <div class="who">${esc(r.player)}</div>
+            <div class="ring">
+              <svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="#e6ecf7" stroke-width="16"/>
+              <circle id="ringArc" cx="95" cy="95" r="80" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round"
+                stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1.1s ease"/></svg>
+              <div class="val"><span><span id="ringNum">0</span><small>%</small></span></div>
+            </div>
+            ${verdict}
+            <div class="meta">
+              <span>Target</span><b>${r.target == null ? "–" : r.target + "%"}</b>
+              <span>Try today</span><b>#${r.attempt}</b>
+              <span>Best today</span><b>${r.bestToday}%</b>
+              <span>Time taken</span><b>${r.durationSec}s</b>
+              <span>Date</span><b>${esc(when)}</b>
+              <span>Check code</span><b class="code">${r.code}</b>
+            </div>
+          </section>
+          <section class="panel">
+            <h3 style="margin:0 0 8px;color:var(--blue)">How you did</h3>
+            <table class="rounds-table"><thead><tr><th>Round</th><th>Details</th><th>Score</th></tr></thead>
+              <tbody>${r.rounds.map((x) => `<tr><td>${esc(x.label)}</td><td class="muted">${esc(x.detail || "")}</td><td><b>${Math.round(x.pct)}%</b></td></tr>`).join("")}</tbody>
+              <tfoot><tr><td colspan="2"><b>Total</b></td><td><b>${r.scorePct}%</b></td></tr></tfoot></table>
+            <p class="muted" style="margin:14px 0 0">📸 Playing at home? Take a screenshot of the score card and send it to your teacher.</p>
+            <div class="actions">
+              <button class="btn ghost" id="rHome">All games</button>
+              <button class="btn green" id="rAgain">Play again ↻</button>
+            </div>
+          </section>
+        </div>`;
+      app.appendChild(wrap);
+      $("#rAgain").onclick = () => { Sound.tap(); run(false); };
+      $("#rHome").onclick = () => { location.href = `${root}/index.html`; };
+
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        $("#ringArc").style.strokeDashoffset = C * (1 - r.scorePct / 100);
+      }));
+      const t0 = performance.now();
+      const num = $("#ringNum");
+      const anim = (t) => { const k = Math.min(1, (t - t0) / 1100); num.textContent = Math.round(r.scorePct * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(anim); };
+      requestAnimationFrame(anim);
+
+      if (r.targetMet || (r.target == null && r.scorePct >= 90)) { Sound.win(); confetti(); } else Sound.ok();
+    }
+
+    function confetti() {
+      const box = h("div", { class: "confetti" });
+      const colors = ["#0b4da2", "#7cc63a", "#1fa39a", "#f5a524", "#e5484d", "#ab47bc"];
+      for (let i = 0; i < 90; i++) {
+        const c = h("i");
+        c.style.left = Math.random() * 100 + "vw";
+        c.style.background = colors[i % colors.length];
+        c.style.animationDuration = 1.8 + Math.random() * 1.8 + "s";
+        c.style.animationDelay = Math.random() * 0.6 + "s";
+        box.appendChild(c);
+      }
+      document.body.appendChild(box);
+      setTimeout(() => box.remove(), 4500);
+    }
+
+    // Keep the same ?name=&target= when going back to the hub
+    $(".topbar .home").href = `${root}/index.html${target != null || params.get("name") ? "?" + params.toString() : ""}`;
+
+    showIntro();
+  }
+
+  /** Converts a number of wrong answers into a round % using a "wrong table" from the config. */
+  function fromWrongTable(table, items, wrong) {
+    const row = table[items];
+    if (!row) return Math.max(0, 100 * (1 - wrong / Math.max(1, items - 1)));
+    return row[Math.min(wrong, row.length - 1)];
+  }
+
+  window.TenX = { game, reporters: [], fromWrongTable, makeCode, Store, Sound, shuffle, pick };
+})();
