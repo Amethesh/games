@@ -79,6 +79,67 @@ window.TENX_CONFIG = {
         4: [100, 80, 50, 0],
         5: [100, 90, 60, 30, 0]
       }
+    },
+
+    mindHold: {
+      category: "working",
+      measures: "Short-term memory",
+      // show = seconds the cards stay on screen; answer = seconds to pick them from the bigger set.
+      // The child picks from twice as many cards (the ones shown + the same number of new ones).
+      // 8 rounds: 2× 3 cards, 2× 4, 2× 5, 1× 6, 1× 8
+      rounds: [
+        { cards: 3, show: 4, answer: 10 },
+        { cards: 3, show: 4, answer: 10 },
+        { cards: 4, show: 6, answer: 12 },
+        { cards: 4, show: 6, answer: 12 },
+        { cards: 5, show: 8, answer: 15 },
+        { cards: 5, show: 8, answer: 15 },
+        { cards: 6, show: 9, answer: 18 },
+        { cards: 8, show: 11, answer: 22 }
+      ],
+      choicesPerCard: 2,
+      practice: { cards: 3, show: 6, answer: 20 },
+      wrongTable: {
+        3: [100, 60, 0],
+        4: [100, 70, 50, 0],
+        5: [100, 80, 60, 40, 0],
+        6: [100, 85, 70, 60, 50, 0],
+        8: [100, 95, 90, 80, 70, 60, 50, 0]
+      }
+    },
+
+    codeEcho: {
+      category: "working",
+      measures: "Correct repetition",
+      // A letter/number code is shown for `show` seconds, then the child picks the exact
+      // code from `options` look-alikes within `answer` seconds. 1 for correct, 0 for wrong.
+      // 8 rounds: 2× 3 characters, 2× 4, 2× 5, 1× 6, 1× 8
+      rounds: [
+        { chars: 3, show: 2, answer: 4 },
+        { chars: 3, show: 2, answer: 4 },
+        { chars: 4, show: 3, answer: 5 },
+        { chars: 4, show: 3, answer: 5 },
+        { chars: 5, show: 4, answer: 6 },
+        { chars: 5, show: 4, answer: 6 },
+        { chars: 6, show: 5, answer: 7 },
+        { chars: 8, show: 6, answer: 8 }
+      ],
+      options: 4,
+      // Letters and numbers used. O/0, I/1 and Q are left out so a code is never ambiguous.
+      alphabet: "ABCDEFGHJKLMNPRSTUVWXYZ23456789",
+      practice: { chars: 3, show: 4, answer: 10 }
+    },
+
+    spotTarget: {
+      category: "focus",
+      measures: "Selective attention",
+      // Find every target shape (e.g. blue triangles) among look-alikes before time runs out.
+      // Round % = (correct taps − wrong taps) ÷ targets, never below 0.
+      rounds: [
+        { targets: 6, items: 24, seconds: 10 },
+        { targets: 10, items: 40, seconds: 20 }
+      ],
+      practice: { targets: 4, items: 16, seconds: 20 }
     }
   }
 };

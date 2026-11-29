@@ -11,8 +11,11 @@ Plain HTML/CSS/JavaScript: no build step and no server code. You can upload the 
 | Memory | FlipCard | ✅ Pilot |
 | Memory | Hide & Seek | ✅ Pilot |
 | Memory | Swap & Spot | ✅ Pilot |
-| Working Memory | Mind Hold, Code Echo, Shape Squad | Planned |
-| Focus & Attention | Catch Me, Follow Me, Spot the Target | Planned |
+| Working Memory | Mind Hold | ✅ Built |
+| Working Memory | Code Echo (was Number Echo) | ✅ Built |
+| Working Memory | Shape Squad | Planned |
+| Focus & Attention | Spot the Target (replaces Select Me) | ✅ Built |
+| Focus & Attention | Catch Me, Follow Me | Planned |
 | Observation | Face Match, Odd One Out, Spot the Difference | Planned |
 | Logic | More or Equal, Pattern Builder, Number Logic | Planned |
 | Speed & Accuracy | Rapid Order, Quick Maths, Alphanumeric | Planned |
@@ -42,6 +45,9 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
   - Each round is scored from the "wrong table" in the brief: for example, 4 items gives 0 wrong → 100%, 1 → 80%, 2 → 50%, 3 → 0%.
   - The last item is automatic (only one choice is left), so the maximum is n−1 wrong, as in the tables.
   - 8 rounds per game: 3× 3 items, 3× 4 items, 2× 5 items. The game score is the average of the 8 rounds.
+- **Mind Hold:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 cards). The child picks the cards they saw from twice as many cards. Each wrong pick, or card not picked in time, counts as wrong, and the round is scored from the brief's wrong table.
+- **Code Echo:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 characters). The child picks the exact code from 4 look-alikes. 1 for correct, 0 for wrong; `% = correct ÷ 8`.
+- **Spot the Target:** 2 rounds (6 targets in 10 s, then 10 targets in 20 s). Round `% = (correct taps − wrong taps) ÷ targets`, never below 0. The game score is the average of the 2 rounds.
 
 ## Connecting to the10xschool.com (for the web developer)
 
