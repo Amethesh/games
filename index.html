@@ -179,6 +179,7 @@
     let h = [];
     try { h = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
     if (!h.length) { alert("No results on this device yet."); return; }
+    if (inFrame && !(C.siteUrl || "").trim()) { alert("Saving a results file is blocked in this private preview. It will work once the games are on your website."); return; }
     const who = (h[h.length - 1].player || "results").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
     const blob = new Blob([JSON.stringify(h, null, 1)], { type: "application/json" });
     const a = document.createElement("a");
