@@ -128,11 +128,9 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .tile { border: 0; border-radius: 10px; background: var(--c); color: var(--white); font: 800 18cqh/1 var(--font-display); cursor: pointer; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.16); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); transition: transform 0.45s cubic-bezier(0.5, -0.4, 0.6, 1), opacity 0.45s; }
 .tile:hover { filter: brightness(1.08); }
 .tile.gone { transform: scale(0) rotate(25deg); opacity: 0; pointer-events: none; }
-.tile { display: grid; place-content: center; justify-items: center; gap: 1.2cqh; }
-.tile .lock { display: none; font: 800 3.4cqh/1 var(--font-body); text-transform: uppercase; letter-spacing: 0.06em; text-shadow: none; background: rgba(0, 0, 0, 0.22); border-radius: 999px; padding: 0.9cqh 1.8cqh; }
-.tile.locked { cursor: not-allowed; }
-.tile.locked .lock { display: block; }
-.tile.nope { animation: shake 0.4s; }
+/* Peekaboo: a square card with the picture filling it edge to edge, so every window hides an equal share */
+.stage.square { aspect-ratio: 1 / 1; width: min(100%, max(340px, calc(100svh - 390px))); }
+.stage.square .emo { font-size: 100cqh; transform: scale(1.04); }
 .choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: min(100%, 760px); margin-inline: auto; }
 .choice { position: relative; border: 4px solid var(--line); background: var(--white); border-radius: 20px; padding: 10px 8px 12px; cursor: pointer; display: grid; justify-items: center; gap: 2px; box-shadow: 0 5px 0 var(--paper-edge); font-family: var(--font-body); color: var(--ink); }
 .choice .n { position: absolute; top: -14px; left: -10px; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--white); display: grid; place-items: center; font: 800 1.6rem/1 var(--font-display); }
@@ -213,6 +211,7 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
   .play-head .stamp { grid-column: 1 / -1; grid-row: 2; }
   .stars svg { width: 26px; height: 26px; }
   .stage { aspect-ratio: 4 / 3; }
+  .stage.square { aspect-ratio: 1 / 1; }
   .choices { gap: 10px; }
   .choice b { font-size: 1rem; }
   .panel { padding: 16px; }
@@ -338,14 +337,13 @@ Object.entries(TOPICS).forEach(([key, t]) => {
   POOL.all.push(...POOL[key]);
 });
 const TYPES = {
-  peek: { label: "Peekaboo", meta: "Open the windows one by one; the middle one opens last" },
+  peek: { label: "Peekaboo", meta: "Open the numbered windows one by one" },
   shadow: { label: "Shadow Match", meta: "Whose shadow? Hold up 1, 2 or 3 fingers" },
   zoom: { label: "Zoom Detective", meta: "Starts super close, then zooms out" },
 };
 const DEFAULT_NAMES = ["Lions", "Pandas", "Eagles", "Dolphins", "Tigers", "Owls"];
 const TILE_COLORS = ["#e53935", "#fb8c00", "#f9a825", "#43a047", "#1e88e5", "#8e24aa", "#ec5fa0", "#00897b", "#6d4c41"];
 const ZOOMS = [16, 9, 5, 2.8, 1.7, 1];
-const MIDDLE = 4; /* window 5 covers the middle of the picture, so it always opens last */
 
 /* ---------------- helpers ---------------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -436,10 +434,8 @@ function potential() {
 /* ---------------- actions ---------------- */
 function popTile(i) {
   const c = S.cur; if (!c || c.phase !== "play" || S.queue[S.idx].type !== "peek") return;
-  const left = [...Array(9).keys()].filter((k) => !c.popped.includes(k));
-  if (i == null) { const pool = left.length > 1 ? left.filter((k) => k !== MIDDLE) : left; if (!pool.length) return; i = pool[Math.floor(Math.random() * pool.length)]; }
+  if (i == null) { const left = [...Array(9).keys()].filter((k) => !c.popped.includes(k)); if (!left.length) return; i = left[Math.floor(Math.random() * left.length)]; }
   if (c.popped.includes(i)) return;
-  if (i === MIDDLE && left.length > 1) { const b = document.querySelector(`[data-tile="${MIDDLE}"]`); if (b) { b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); } sfx.miss(); return; }
   c.popped.push(i); sfx.pop(); updateStage(); renderMeter(true);
 }
 function zoomOut() {
@@ -552,7 +548,7 @@ function renderPlay() {
   const dots = S.queue.map((_, i) => `<li data-team="${teamOf(i)}" class="${i < S.idx ? "done" : i === S.idx ? "now" : ""}"></li>`).join("");
   let stage = "";
   if (it.type === "peek") stage = `<div class="pic"><span class="emo">${it.emo}</span></div>
-    <div class="tiles">${TILE_COLORS.map((col, i) => `<button class="tile" type="button" data-tile="${i}" style="--c:${col}" aria-label="Window ${i + 1}">${i + 1}${i === MIDDLE ? '<small class="lock">opens last</small>' : ""}</button>`).join("")}</div>`;
+    <div class="tiles">${TILE_COLORS.map((col, i) => `<button class="tile" type="button" data-tile="${i}" style="--c:${col}" aria-label="Window ${i + 1}">${i + 1}</button>`).join("")}</div>`;
   else if (it.type === "zoom") stage = `<div class="pic"><span class="emo" style="transform-origin:${c.ox}% ${c.oy}%">${it.emo}</span></div>`;
   else stage = `<div class="pic"><span class="emo shadow">${it.emo}</span></div>`;
   screen.innerHTML = `
@@ -563,7 +559,7 @@ function renderPlay() {
       <div class="meter" id="meter"></div>
     </div>
     ${it.type === "shadow" ? `<div class="duo">` : ""}
-    <div class="stage" id="stage" aria-label="Mystery picture">${stage}</div>
+    <div class="stage ${it.type === "peek" ? "square" : ""}" id="stage" aria-label="Mystery picture">${stage}</div>
     ${it.type === "shadow" ? `<div class="choices">${c.choices.map((ch, k) => `<button class="choice" type="button" data-choice="${k}"><span class="n">${k + 1}</span><span class="e">${ch.emo}</span><b>${esc(ch.word)}</b></button>`).join("")}</div></div>` : ""}
     <div id="status"></div>
     <div id="actions"></div>
@@ -576,8 +572,6 @@ function renderPlay() {
 function updateStage() {
   const c = S.cur, it = S.queue[S.idx], done = c.phase === "reveal";
   document.querySelectorAll("[data-tile]").forEach((b) => b.classList.toggle("gone", done || c.popped.includes(+b.dataset.tile)));
-  const mid = document.querySelector(`[data-tile="${MIDDLE}"]`), lockMid = !done && c.popped.length < 8;
-  if (mid) { mid.classList.toggle("locked", lockMid); mid.setAttribute("aria-label", lockMid ? "Window 5, opens last" : "Window 5"); }
   const emo = $("#stage .emo");
   if (it.type === "zoom") emo.style.transform = `scale(${done ? 1 : ZOOMS[c.zoom]})`;
   if (it.type === "shadow") emo.classList.toggle("shadow", !done);
