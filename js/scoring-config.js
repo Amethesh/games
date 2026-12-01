@@ -11,6 +11,10 @@
 window.TENX_CONFIG = {
   version: 4,  // bump whenever scoring rules change (saved with every result)
 
+  // Public address of the games folder, used in links that teachers copy and share,
+  // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
+  siteUrl: "",
+
   categories: {
     memory:   { name: "Memory Games",       color: "#0e6ba8" },
     working:  { name: "Working Memory",     color: "#e8702a" },
@@ -240,6 +244,11 @@ window.TENX_CONFIG = {
       defaults: { level: 1, complexity: "superEasy", questions: 15, seconds: 25 },
       pointsPerCorrect: 10,
       options: 4,
+      // Wrong answers always end in the same digit as the right one (same remainder / denominator too).
+      // In about this share of questions the 4th choice is "None of these" — and half of those times
+      // the right answer is hidden, so "None of these" is correct.
+      noneChance: 0.2,
+      noneLabel: "None of these",
       practice: { questions: 3 }
     },
 

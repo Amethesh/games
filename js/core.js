@@ -440,5 +440,24 @@
     Store.set("tenx.used." + key, hist.slice(-Math.max(plays, 1)));
   }
 
-  window.TenX = { game, reporters: [], fromWrongTable, makeCode, Store, Sound, shuffle, pick, recentlyUsed, rememberUsed };
+  /** Address of the games folder: TENX_CONFIG.siteUrl when set (the public website), otherwise this copy. */
+  function siteBase(root) {
+    const site = (window.TENX_CONFIG.siteUrl || "").trim();
+    if (site) return site.replace(/\/?$/, "/");
+    try { return new URL((root || ".") + "/", location.href).href; } catch (e) { return location.href.replace(/[^/]*$/, ""); }
+  }
+  /** True when running inside a frame (e.g. the private preview) and no public siteUrl is set. */
+  function isPreview() {
+    if ((window.TENX_CONFIG.siteUrl || "").trim()) return false;
+    try { return window.top !== window.self; } catch (e) { return true; }
+  }
+  /** Copies text. If the browser blocks it, selects the text in `input` so it can be copied by hand. */
+  async function copyText(text, input) {
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* blocked */ }
+    try { if (input) { input.focus(); input.select(); } if (document.execCommand("copy")) return true; } catch (e) { /* blocked */ }
+    if (input) { input.focus(); input.select(); }
+    return false;
+  }
+
+  window.TenX = { game, reporters: [], fromWrongTable, makeCode, Store, Sound, shuffle, pick, recentlyUsed, rememberUsed, siteBase, isPreview, copyText };
 })();

@@ -61,6 +61,7 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
   - Points for a right answer = 10 × complexity weight (1, 1.25, 1.5, 1.75, 2) × speed weight (25 s 1, 20 s 1.1, 15 s 1.25, 10 s 1.5, 5 s 2). Wrong or time up = 0.
   - `Score % = correct % × (50% + 50% × difficulty)`, where difficulty goes from 0 (Super Easy, 25 s) to 1 (Super Hard, 5 s). So Super Easy at 25 s can reach 50% and Super Hard at 5 s can reach 100%.
   - The result card also shows the settings, right answers, points and average answer time.
+  - The wrong choices always end in the same digit as the right answer (same remainder for divisions, same denominator for fractions), so a child cannot pick the answer from the last digit alone. In about 1 question in 5 the last choice is "None of these", and half of those times it is the right answer (`noneChance` in the config).
 
 ### Quick Maths questions
 
@@ -72,7 +73,9 @@ python3 tools/build_quick_maths.py
 
 This rebuilds `js/data/quick-maths-bank.js` (questions, answers and look-alike wrong answers) and writes `data/quick-maths-answers.xlsx`, which lists every calculated answer and flags repeated questions. Method hints such as "Dot method:" or "10 Base:" are removed, so the child has to choose the technique. Division on its own is answered as quotient and remainder (`98 R 2`), fractions in simplest form, "Complement of N" to the next power of ten, and "Beejank" as the single-digit digit sum.
 
-A teacher link can fix the settings: `games/quick-maths.html?level=3&complexity=hard&questions=20&seconds=10&target=60`. The hub's link builder shows these options when Quick Maths is selected.
+A teacher link can fix the settings: `games/quick-maths.html?level=3&complexity=hard&questions=20&seconds=10&target=60`. Teachers can make one from the hub's link builder, or from the "Teachers: share a link with these settings" box on the Quick Maths start screen.
+
+**Links only work for students once the games are on a public website.** Set `siteUrl` in `js/scoring-config.js` to that address (e.g. `https://www.the10xschool.com/brain-games/`) so every copied link points there.
 
 ## Connecting to the10xschool.com (for the web developer)
 

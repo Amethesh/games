@@ -80,6 +80,7 @@
       <input id="tLink" readonly aria-label="Game link">
       <button class="btn" id="tCopy">Copy link</button>
     </div>
+    <p class="muted" id="tPreview" hidden style="margin:10px 0 0">ℹ️ This is the private preview: links made here open only for you. Once the games are on your website, the same links work for every student.</p>
   </section>
 
   <section class="panel teacher">
@@ -136,7 +137,10 @@
   // ---- teacher link builder ----
   const sel = document.getElementById("tGame"), nm = document.getElementById("tName"), tg = document.getElementById("tTarget"), out = document.getElementById("tLink");
   GAMES.filter((g) => g.page).forEach((g) => { const o = document.createElement("option"); o.value = g.page; o.textContent = g.title; sel.appendChild(o); });
-  const base = location.href.replace(/[?#].*$/, "").replace(/index\.html$/, "");
+  // Links use the public website address when TENX_CONFIG.siteUrl is set.
+  const base = (C.siteUrl || "").trim() ? C.siteUrl.trim().replace(/\/?$/, "/") : location.href.replace(/[?#].*$/, "").replace(/index\.html$/, "");
+  let inFrame = true; try { inFrame = window.top !== window.self; } catch (e) {}
+  if (inFrame && !(C.siteUrl || "").trim()) document.getElementById("tPreview").hidden = false;
   // Quick Maths: the teacher can fix level / complexity / questions / seconds in the link.
   const QM = C.games.quickMaths, qmRow = document.getElementById("tQm");
   const qmSel = { level: document.getElementById("tLevel"), complexity: document.getElementById("tCx"), questions: document.getElementById("tQs"), seconds: document.getElementById("tSec") };
@@ -158,8 +162,12 @@
   [sel, nm, tg].forEach((e) => e.addEventListener("input", build));
   build();
   document.getElementById("tCopy").addEventListener("click", async (e) => {
-    try { await navigator.clipboard.writeText(out.value); } catch (err) { out.select(); document.execCommand("copy"); }
-    e.target.textContent = "Copied ✓"; setTimeout(() => (e.target.textContent = "Copy link"), 1500);
+    let ok = false;
+    try { await navigator.clipboard.writeText(out.value); ok = true; } catch (err) {
+      try { out.focus(); out.select(); ok = document.execCommand("copy"); } catch (err2) { ok = false; }
+    }
+    if (!ok) { out.focus(); out.select(); }
+    e.target.textContent = ok ? "Copied ✓" : "Press Ctrl+C"; setTimeout(() => (e.target.textContent = "Copy link"), 2200);
   });
 
   // ---- local results ----

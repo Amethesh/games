@@ -41,6 +41,13 @@
       seconds: pick("seconds", (v) => !!SP[v])
     };
     const locked = Object.keys(fromUrl).filter((k) => fromUrl[k] != null);
+    const share = { open: false, target: params.get("target") || "" };
+    const linkFor = () => {
+      const p = new URLSearchParams({ level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
+      const t = String(share.target).trim();
+      if (t !== "" && !isNaN(+t)) p.set("target", Math.max(0, Math.min(100, Math.round(+t))));
+      return TenX.siteBase("..") + "games/quick-maths.html?" + p.toString();
+    };
 
     const group = (key, title, opts) => {
       if (locked.includes(key)) {
@@ -58,7 +65,23 @@
         ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
         ${group("seconds", "Seconds for each question", cfg.speeds.map((s) => [s.seconds, `${s.seconds} s`, `×${s.weight}`]))}
         <div class="qm-pts">⭐ <b>${round1(pointsEach(st.complexity, st.seconds))}</b> points for each right answer · best possible score <b>${Math.round(f * 100)}%</b></div>
+        ${locked.length ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
+          <div class="qm-share-row"><input id="qmTarget" type="number" min="0" max="100" placeholder="Target % (optional)" value="${esc(share.target)}"><button type="button" class="btn" id="qmCopy">Copy link</button></div>
+          <input id="qmLink" readonly aria-label="Link with these settings" value="${esc(linkFor())}">
+          <small class="muted" id="qmCopyNote">${TenX.isPreview() ? "This is the private preview: a link copied here opens only for you. Once the games are on your website, the same button gives links that work for every student." : "Students who open this link get exactly these settings, locked."}</small>
+        </details>`}
       </div>`;
+      const det = box.querySelector(".qm-share");
+      if (det) {
+        det.addEventListener("toggle", () => (share.open = det.open));
+        const tIn = box.querySelector("#qmTarget"), link = box.querySelector("#qmLink");
+        tIn.addEventListener("input", () => { share.target = tIn.value; link.value = linkFor(); });
+        box.querySelector("#qmCopy").addEventListener("click", async (e) => {
+          const ok = await TenX.copyText(link.value, link);
+          e.target.textContent = ok ? "Copied ✓" : "Press Ctrl+C";
+          setTimeout(() => (e.target.textContent = "Copy link"), 2200);
+        });
+      }
       box.querySelectorAll(".qm-seg button").forEach((b) => b.addEventListener("click", () => {
         const key = b.parentElement.dataset.key;
         st[key] = key === "complexity" ? b.dataset.v : +b.dataset.v;
@@ -116,14 +139,19 @@
       for (let i = 0; i < n; i++) {
         const [id, question, answer, wrongPool] = qs[i];
         ctx.setRound(i + 1, n, `${ctx.practice ? "Practice · " : ""}Question ${i + 1} / ${n}`);
-        // 2 close wrong answers + 1 from further away, in random places
-        const near = ctx.shuffle(wrongPool.slice(0, 4)), far = ctx.shuffle(wrongPool.slice(4));
-        const wrongs = [near[0], near[1], far[0] ?? near[2]].filter((x) => x != null).slice(0, cfg.options - 1);
-        const opts = ctx.shuffle([answer, ...wrongs]);
+        // Wrong answers end in the same digit as the right one. Sometimes the last choice is "None of these",
+        // and half of those times the right answer is not shown, so "None of these" is right.
+        const NONE = cfg.noneLabel || "None of these";
+        const useNone = Math.random() < (cfg.noneChance || 0);
+        const noneRight = useNone && Math.random() < 0.5;
+        const wrongs = ctx.shuffle(wrongPool.slice(0, 5));
+        const numbers = noneRight ? wrongs.slice(0, 3) : ctx.shuffle([answer, ...wrongs.slice(0, useNone ? 2 : 3)]);
+        const opts = useNone ? [...numbers, NONE] : numbers;
+        const correctOpt = noneRight ? NONE : answer;
 
         ctx.stage.innerHTML = `<div class="qm-wrap">
           <div class="qm-q" id="qmQ"><span data-q="${esc(question)}">${show(question)}</span><span class="qm-eq"> = ?</span></div>
-          <div class="qm-opts" id="qmOpts">${opts.map((o, k) => `<button class="qm-opt pop" data-k="${k}"><kbd>${k + 1}</kbd><span data-v="${esc(o)}">${show(o)}</span></button>`).join("")}</div>
+          <div class="qm-opts" id="qmOpts">${opts.map((o, k) => `<button class="qm-opt pop" data-k="${k}"><kbd>${k + 1}</kbd><span data-v="${esc(o)}">${o === NONE ? `<em class="qm-none">${esc(o)}</em>` : show(o)}</span></button>`).join("")}</div>
         </div>`;
         const qEl = ctx.stage.querySelector("#qmQ"), optsEl = ctx.stage.querySelector("#qmOpts");
         fit(qEl);
@@ -143,19 +171,20 @@
         t.stop();
         if (!ctx.alive()) throw new ctx.Aborted();
         const used_s = Math.min(sec, t.elapsed());
-        const ok = choice !== null && opts[choice] === answer;
+        const ok = choice !== null && opts[choice] === correctOpt;
         if (ok) right++;
         if (choice !== null) { answered++; timeSum += used_s; }
         [...optsEl.children].forEach((b, k) => {
           b.disabled = true;
-          if (opts[k] === answer) b.classList.add("good");
+          if (opts[k] === correctOpt) b.classList.add("good");
           else if (k === choice) b.classList.add("bad");
           else b.classList.add("dim");
         });
         if (ok) ctx.sound.ok(); else ctx.sound.bad();
-        ctx.setMsg(ok ? "Correct! 🌟" : choice === null ? `Time's up! It was ${answer}` : `It was ${answer}`);
+        const was = noneRight ? `${NONE} — it is ${answer}` : answer;
+        ctx.setMsg(ok ? (noneRight ? `Correct! It is ${answer} 🌟` : "Correct! 🌟") : choice === null ? `Time's up! It was ${was}` : `It was ${was}`);
         results.push({ label: `Q${i + 1}`, detail: `${question} = ${answer} · ${ok ? "✓" : choice === null ? "time up" : "chose " + opts[choice]} · ${round1(used_s)} s`, pct: ok ? 100 : 0 });
-        raw.push({ id, question, answer, chosen: choice === null ? null : opts[choice], options: opts, correct: ok, seconds: round1(used_s) });
+        raw.push({ id, question, answer, noneRight, chosen: choice === null ? null : opts[choice], options: opts, correct: ok, seconds: round1(used_s) });
         await ctx.sleep(ok ? 550 : 1300);
       }
 

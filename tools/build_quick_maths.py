@@ -139,45 +139,53 @@ def solve(raw):
 
 
 # ---------------------------------------------------------------- look-alike wrong answers
-def swap_last_two(n):
+# Every wrong answer ENDS IN THE SAME DIGIT as the right answer (and has the same remainder / denominator),
+# so a child cannot find the answer just by working out the last digit.
+def int_cands(n):
+    if n < 10:  # one-digit answers: the last digit IS the answer, so use the nearest numbers
+        return [x for x in [n + 1, n - 1, n + 2, n - 2, n + 3, n - 3, n + 4] if x >= 0]
+    c = [n + 10, n - 10, n + 20, n - 20, n + 30, n - 30]
     s = str(n)
-    if len(s) < 2 or s[-1] == s[-2]:
-        return None
-    return int(s[:-2] + s[-1] + s[-2])
-
-
-def int_cands(n, big_steps=True):
-    c = [n + 1, n - 1, n + 10, n - 10, n + 2, n - 2, swap_last_two(n), n + 11, n - 9]
-    if n >= 100 and big_steps:
+    if len(s) >= 3 and s[-2] != s[-3]:  # swap the tens and hundreds digits, keep the last digit
+        c.insert(4, int(s[:-3] + s[-2] + s[-3] + s[-1]))
+    if n >= 100:
         c += [n + 100, n - 100]
-    return c
+    return [x for x in c if x >= 0 and (n < 10 or x >= 1)]
+
+
+def coprime_nums(den):
+    return [a for a in range(1, den) if math.gcd(a, den) == 1]
 
 
 def distractors(kind, info, answer):
     pool = []
     if kind == "int":
-        pool = [str(x) for x in int_cands(info["v"]) if x is not None and x >= 0]
-        if "base" in info:  # complement: common slip is the 9s-complement (off by one)
-            pool = [str(info["v"] - 1), str(info["v"] + 1)] + pool
-    elif kind == "digit":
+        pool = [str(x) for x in int_cands(info["v"])]
+    elif kind == "digit":  # Beejank: a single digit 1–9
         d = info["v"]
         pool = [str(x) for x in sorted(range(1, 10), key=lambda x: (abs(x - d), x)) if x != d]
     elif kind == "dec":
-        v, dp = info["v"], info["dp"]
-        unit = Fraction(1, 10 ** dp)
-        steps = [1, -1, 10, -10, 2, -2] if dp else [1, -1]
-        pool = [fmt_dec(v + s * unit, dp) for s in steps]
-        pool += [fmt_dec(v + 1, dp), fmt_dec(v - 1, dp), fmt_dec(v * 10, dp) if v < 100 else fmt_dec(v + 2, dp)]
-        pool = [p for p in pool if not p.startswith("-")]
-    elif kind == "qr":
-        q, r, b = info["q"], info["r"], info["b"]
-        opts = [(q, r + 1), (q, r - 1), (q + 1, r), (q - 1, r), (q + 1, r - 1), (q - 1, r + 1), (q, b - r), (q + 2, r), (q - 2, r), (q + 10, r), (q - 10, r)]
-        pool = [f"{a} R {c}" for a, c in opts if a >= 0 and 0 < c < b]
-    elif kind == "frac":
+        v = info["v"]
+        shown_dp = len(answer.split(".")[1]) if "." in answer else 0
+        if shown_dp == 0:
+            pool = [str(x) for x in int_cands(int(v))]
+        else:
+            u = Fraction(1, 10 ** shown_dp)  # change the digit just before the last one, or the whole number
+            steps = [10 * u, -10 * u, 20 * u, -20 * u, Fraction(1), Fraction(-1), 30 * u, -30 * u]
+            pool = [f"{float(v + st):.{shown_dp}f}" for st in steps if v + st >= 0]
+    elif kind == "qr":  # same remainder, different quotient
+        q, r = info["q"], info["r"]
+        pool = [f"{a} R {r}" for a in [q + 1, q - 1, q + 10, q - 10, q + 2, q - 2, q + 11] if a >= 0]
+    elif kind == "frac":  # same denominator, different numerator or whole number
         f = info["f"]
         den = f.denominator
-        cands = [f + Fraction(1, den), f - Fraction(1, den), f + 1, f - 1, f + Fraction(2, den), f - Fraction(2, den)]
-        pool = [fmt_frac(x) for x in cands if x > 0]
+        w, a = divmod(f.numerator, den)
+        nums = sorted((x for x in coprime_nums(den) if x != a), key=lambda x: (abs(x - a), x))
+        cands = [Fraction(w * den + x, den) for x in nums[:4]]
+        cands += [f + 1, f - 1 if w >= 1 else None, f + 2]
+        pool = [fmt_frac(x) for x in cands if x is not None and x > 0]
+        # order: close numerators first, then whole-number changes
+        pool = pool[:2] + pool[4:5] + pool[2:4] + pool[5:]
     seen, out = {answer}, []
     for p in pool:
         if p not in seen:
