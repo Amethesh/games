@@ -77,6 +77,18 @@ A teacher link can fix the settings: `games/quick-maths.html?level=3&complexity=
 
 **Links only work for students once the games are on a public website.** Set `siteUrl` in `js/scoring-config.js` to that address (e.g. `https://www.the10xschool.com/brain-games/`) so every copied link points there.
 
+## Weekly progress dashboard
+
+`dashboard.html` (linked from the hub) shows a **Whole Brain Score per student, week by week** (weeks start on Monday).
+
+- **Class overview:** for the chosen week, the class average Whole Brain Score (with change from last week), how many students played, games played and teacher targets reached, plus a sortable table of every student's Whole Brain Score and area scores.
+- **One student:** this week's Whole Brain Score with the change from last week, a 12-week trend chart, a tile per brain area (score, change, 12-week sparkline), the games played this week (tries, week score, best, target) and the recent games with their check codes. "Print report" gives a clean page for parents.
+- **How the weekly score is worked out** (`wholeBrain` in `js/scoring-config.js`):
+  - game score for the week = average of that week's tries (`weeklyGameScore` can be `"best"` or `"latest"` instead)
+  - area score = average of the games played in that area that week; an area not played that week keeps its last score for up to 4 weeks (shown with ↺)
+  - Whole Brain Score = weighted average of the area scores (all weights 1 for now; FastMath joins as an area once its results arrive with `category: "fastMath"`)
+- **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
+
 ## Connecting to the10xschool.com (for the web developer)
 
 Every finished game produces a result record:

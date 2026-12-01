@@ -86,6 +86,10 @@
   <section class="panel teacher">
     <h2>📈 Results on this device</h2>
     <div class="muted">Saved in this browser only. Once connected to the10xschool.com, results will go to the student's dashboard automatically.</div>
+    <div class="linkbox">
+      <a class="btn" href="dashboard.html">📊 Weekly progress dashboard</a>
+      <button class="btn ghost" id="hExport" type="button">Export results file</button>
+    </div>
     <div class="tablewrap"><table class="hist" id="hist"></table></div>
   </section>
 </main>
@@ -168,6 +172,20 @@
     }
     if (!ok) { out.focus(); out.select(); }
     e.target.textContent = ok ? "Copied ✓" : "Press Ctrl+C"; setTimeout(() => (e.target.textContent = "Copy link"), 2200);
+  });
+
+  // ---- export this device's results (a teacher can import the file into the dashboard) ----
+  document.getElementById("hExport").addEventListener("click", () => {
+    let h = [];
+    try { h = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
+    if (!h.length) { alert("No results on this device yet."); return; }
+    const who = (h[h.length - 1].player || "results").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
+    const blob = new Blob([JSON.stringify(h, null, 1)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `10x-brain-games-${who}-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
 
   // ---- local results ----

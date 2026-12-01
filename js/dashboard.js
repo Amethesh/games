@@ -1,0 +1,416 @@
+/* The 10X School — weekly progress dashboard.
+ *
+ * Reads result records (the objects every game sends: type "tenx:brain-game-result") from:
+ *   1. this device (localStorage "tenx.history"),
+ *   2. result files imported here (e.g. exported from a child's device, or from the website),
+ *   3. TENX_CONFIG.resultsUrl — once the website collects everyone's results in one place.
+ * and works out a Whole Brain Score per student per week (rules in js/scoring-config.js → wholeBrain).
+ */
+(function () {
+  const C = window.TENX_CONFIG, WB = C.wholeBrain || {};
+  const CATS = Object.assign({}, C.categories, { fastMath: { name: "FastMath", color: "#7a4bd4" } });
+  const CAT_KEYS = Object.keys(CATS);
+  const WEIGHTS = WB.weights || {};
+  const CARRY = WB.carryWeeks ?? 4;
+  const MODE = WB.weeklyGameScore || "average";
+  const TREND_WEEKS = 12;
+  const $ = (s) => document.querySelector(s);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
+  };
+  const round = (x) => (x == null ? null : Math.round(x));
+  const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
+
+  // ---------- weeks (Monday start, local time) ----------
+  const pad = (n) => String(n).padStart(2, "0");
+  const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  function weekOf(date) {
+    const d = new Date(date); d.setHours(0, 0, 0, 0);
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+    return ymd(d);
+  }
+  const parseWk = (k) => { const [y, m, d] = k.split("-").map(Number); return new Date(y, m - 1, d); };
+  const addWeeks = (k, n) => { const d = parseWk(k); d.setDate(d.getDate() + 7 * n); return ymd(d); };
+  const wkLabel = (k) => parseWk(k).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  const wkRange = (k) => { const a = parseWk(k), b = parseWk(addWeeks(k, 1)); b.setDate(b.getDate() - 1); return `${a.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${b.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`; };
+
+  // ---------- data ----------
+  const valid = (r) => r && r.type === "tenx:brain-game-result" && typeof r.scorePct === "number" && r.finishedAt && !isNaN(new Date(r.finishedAt)) && (r.player || r.studentId);
+  const recKey = (r) => [r.studentId || "", (r.player || "").toLowerCase(), r.gameId, r.finishedAt, r.code].join("|");
+  let sampleOn = false, remote = [], remoteState = "";
+
+  function allRecords() {
+    if (sampleOn) return sampleRecords();
+    const seen = new Set(), out = [];
+    for (const r of [...store.get("tenx.history", []), ...store.get("tenx.dashboard.imported", []), ...remote]) {
+      if (!valid(r)) continue;
+      const k = recKey(r);
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(r);
+    }
+    return out;
+  }
+
+  /** Builds per-student weekly rows. */
+  function model(records) {
+    const students = new Map();
+    for (const r of records) {
+      const key = r.studentId ? "id:" + r.studentId : "n:" + r.player.trim().toLowerCase();
+      if (!students.has(key)) students.set(key, { key, name: r.player.trim() || r.studentId, records: [] });
+      students.get(key).records.push(r);
+    }
+    const allWeeks = records.map((r) => weekOf(r.finishedAt));
+    const thisWeek = weekOf(new Date());
+    let first = allWeeks.length ? allWeeks.reduce((a, b) => (a < b ? a : b)) : thisWeek;
+    let last = allWeeks.length ? allWeeks.reduce((a, b) => (a > b ? a : b)) : thisWeek;
+    if (last < thisWeek) last = thisWeek;
+    const weeks = [];
+    for (let k = first; k <= last; k = addWeeks(k, 1)) weeks.push(k);
+
+    for (const s of students.values()) {
+      s.records.sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : 1));
+      s.name = s.records[s.records.length - 1].player.trim() || s.name;
+      const byWeek = new Map();
+      for (const r of s.records) { const k = weekOf(r.finishedAt); if (!byWeek.has(k)) byWeek.set(k, []); byWeek.get(k).push(r); }
+      const lastFresh = {}; // cat → { wk, v }
+      s.weeks = new Map();
+      weeks.forEach((wk, wi) => {
+        const recs = byWeek.get(wk) || [];
+        const games = new Map();
+        for (const r of recs) {
+          if (!games.has(r.gameId)) games.set(r.gameId, { id: r.gameId, title: r.gameTitle || r.gameId, cat: r.category, tries: [] });
+          games.get(r.gameId).tries.push(r);
+        }
+        for (const g of games.values()) {
+          const sc = g.tries.map((r) => r.scorePct);
+          g.score = MODE === "best" ? Math.max(...sc) : MODE === "latest" ? sc[sc.length - 1] : mean(sc);
+          g.best = Math.max(...sc);
+          const withT = g.tries.filter((r) => r.target != null);
+          g.target = withT.length ? withT[withT.length - 1].target : null;
+          g.targetMet = withT.length ? withT.some((r) => r.targetMet) : null;
+        }
+        const cats = {};
+        for (const c of CAT_KEYS) {
+          const gs = [...games.values()].filter((g) => g.cat === c);
+          if (gs.length) { const v = mean(gs.map((g) => g.score)); cats[c] = { v, carried: false }; lastFresh[c] = { wi, v }; }
+          else if (lastFresh[c] && wi - lastFresh[c].wi <= CARRY) cats[c] = { v: lastFresh[c].v, carried: true };
+        }
+        let num = 0, den = 0;
+        for (const [c, x] of Object.entries(cats)) { const w = WEIGHTS[c] ?? 1; num += w * x.v; den += w; }
+        const targets = recs.filter((r) => r.target != null);
+        s.weeks.set(wk, {
+          wk, games, cats, plays: recs.length,
+          wbs: den ? num / den : null,
+          coverage: Object.keys(cats).length,
+          targetsSet: targets.length, targetsMet: targets.filter((r) => r.targetMet).length
+        });
+      });
+    }
+    const list = [...students.values()].sort((a, b) => a.name.localeCompare(b.name));
+    const usedCats = CAT_KEYS.filter((c) => c !== "fastMath" || records.some((r) => r.category === "fastMath"));
+    return { students: list, weeks, usedCats };
+  }
+
+  // ---------- sample data (clearly labelled, never saved) ----------
+  let sampleCache = null;
+  function sampleRecords() {
+    if (sampleCache) return sampleCache;
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const games = Object.entries(C.games).filter(([, g]) => g.category).map(([id, g]) => ({ id, cat: g.category, title: id.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()) }));
+    const titles = { flipcard: "FlipCard", hideSeek: "Hide & Seek", swapSpot: "Swap & Spot", spotDiff: "Spot the Difference", oddOneOut: "Odd One Out" };
+    const out = [];
+    const now = new Date();
+    ["Sample Student A", "Sample Student B", "Sample Student C", "Sample Student D", "Sample Student E", "Sample Student F"].forEach((name, si) => {
+      const base = 38 + si * 7, slope = 1.2 + rnd() * 2.2;
+      for (let w = 9; w >= 0; w--) {
+        if (rnd() < 0.12 && w > 0) continue; // missed a week
+        const plays = 3 + Math.floor(rnd() * 5);
+        for (let p = 0; p < plays; p++) {
+          const g = games[Math.floor(rnd() * games.length)];
+          const d = new Date(now); d.setDate(d.getDate() - w * 7 - Math.floor(rnd() * 6)); d.setHours(16 + Math.floor(rnd() * 4), Math.floor(rnd() * 60));
+          if (d > now) d.setTime(now.getTime() - 3600e3);
+          const catBias = { memory: 6, working: -4, focus: 3, observe: 8, logic: -6, speed: -2 }[g.cat] || 0;
+          const score = Math.max(5, Math.min(100, Math.round(base + catBias + slope * (9 - w) + (rnd() - 0.5) * 22)));
+          const target = rnd() < 0.6 ? 50 + 10 * Math.floor(rnd() * 4) : null;
+          out.push({ type: "tenx:brain-game-result", sample: true, gameId: g.id, gameTitle: titles[g.id] || g.title, category: g.cat, player: name, scorePct: score, target, targetMet: target == null ? null : score >= target, finishedAt: d.toISOString(), code: "SAMPLE" });
+        }
+      }
+    });
+    return (sampleCache = out);
+  }
+
+  // ---------- state ----------
+  const state = { week: null, student: "" };
+  let M = null;
+
+  function refresh() {
+    M = model(allRecords());
+    const wSel = $("#fWeek"), sSel = $("#fStudent");
+    const weeks = M.weeks.slice().reverse();
+    if (!state.week || !M.weeks.includes(state.week)) state.week = weeks[0];
+    wSel.innerHTML = weeks.map((k, i) => `<option value="${k}" ${k === state.week ? "selected" : ""}>${i === 0 ? "This week · " : ""}${esc(wkRange(k))}</option>`).join("");
+    if (state.student && !M.students.some((s) => s.key === state.student)) state.student = "";
+    sSel.innerHTML = `<option value="">All students (${M.students.length})</option>` + M.students.map((s) => `<option value="${esc(s.key)}" ${s.key === state.student ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+    drawSource();
+    render();
+  }
+
+  function drawSource() {
+    const n = allRecords().length;
+    const imported = store.get("tenx.dashboard.imported", []).length;
+    let html;
+    if (sampleOn) html = `<b class="db-badge">SAMPLE DATA</b> Made-up students so you can see how the dashboard works. Nothing here is real.`;
+    else {
+      const local = store.get("tenx.history", []).length;
+      const parts = [];
+      if (C.resultsUrl) parts.push(`${remote.length} from your website${remoteState ? " (" + remoteState + ")" : ""}`);
+      parts.push(`${local} played on this device`);
+      if (imported) parts.push(`${imported} imported`);
+      html = `ℹ️ ${n} game result${n === 1 ? "" : "s"}: ${parts.join(", ")}. ${C.resultsUrl ? "" : "Until the website collects everyone's results, import the files children export from their own devices (home page → Export results file)."}`;
+      if (imported) html += ` <button class="linkbtn" id="bClear" type="button">Remove imported results</button>`;
+    }
+    $("#source").innerHTML = html;
+    const clr = $("#bClear");
+    if (clr) clr.onclick = () => { if (confirm("Remove all imported results from this dashboard? (Results played on this device stay.)")) { store.set("tenx.dashboard.imported", []); refresh(); } };
+    $("#bSample").textContent = sampleOn ? "Hide sample data" : "Show sample data";
+  }
+
+  // ---------- rendering helpers ----------
+  const RAMP = [[0, "#eef5fe", "#1d2742"], [40, "#cce3fd", "#1d2742"], [55, "#9dc8f7", "#1d2742"], [70, "#6aabf1", "#1d2742"], [85, "#2370cd", "#ffffff"]];
+  function cellStyle(v) {
+    let r = RAMP[0];
+    for (const x of RAMP) if (v >= x[0]) r = x;
+    return `background:${r[1]};color:${r[2]}`;
+  }
+  function deltaHtml(cur, prev, unit = "") {
+    if (cur == null || prev == null) return `<span class="db-delta none">–</span>`;
+    const d = Math.round(cur) - Math.round(prev);
+    if (d === 0) return `<span class="db-delta flat">±0${unit}</span>`;
+    return `<span class="db-delta ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d)}${unit}</span>`;
+  }
+  const scoreCell = (x) => x == null ? `<td class="num empty">–</td>`
+    : `<td class="num"><span class="db-cell${x.carried ? " carried" : ""}" style="${cellStyle(x.v)}" ${x.carried ? 'title="Not played this week: last score carried"' : ""}>${round(x.v)}${x.carried ? "<i>↺</i>" : ""}</span></td>`;
+
+  // ---------- class view ----------
+  function renderClass() {
+    const wk = state.week, prev = addWeeks(wk, -1);
+    const rows = M.students.map((s) => ({ s, w: s.weeks.get(wk), p: s.weeks.get(prev) }));
+    if (!rows.length) {
+      $("#view").innerHTML = `<section class="panel db-empty"><h2>No results yet</h2><p>Results appear here after children play the games on this device, or when you import their result files.</p><p>Want to see how it will look? Press <b>Show sample data</b>.</p></section>`;
+      return;
+    }
+    const active = rows.filter((r) => r.w && r.w.plays);
+    const plays = rows.reduce((a, r) => a + (r.w ? r.w.plays : 0), 0);
+    const wbsNow = mean(rows.filter((r) => r.w && r.w.wbs != null).map((r) => r.w.wbs));
+    const wbsPrev = mean(rows.filter((r) => r.p && r.p.wbs != null).map((r) => r.p.wbs));
+    const tSet = rows.reduce((a, r) => a + (r.w ? r.w.targetsSet : 0), 0), tMet = rows.reduce((a, r) => a + (r.w ? r.w.targetsMet : 0), 0);
+    const sortKey = state.sort || "name";
+    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
+    rows.sort((a, b) => { const x = val(a, sortKey), y = val(b, sortKey); return sortKey === "name" ? (x < y ? -1 : 1) : y - x; });
+    const th = (k, label) => `<th class="${k === "name" ? "" : "num"}"><button class="sortbtn${sortKey === k ? " on" : ""}" data-sort="${k}">${label}</button></th>`;
+    const lastPlayed = (s) => { const r = s.records.filter((x) => weekOf(x.finishedAt) <= wk).pop(); return r ? new Date(r.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "–"; };
+
+    $("#view").innerHTML = `
+      <h2 class="db-h">Class overview <small>${esc(wkRange(wk))}</small></h2>
+      <div class="db-kpis">
+        <div class="db-kpi"><small>Average Whole Brain Score</small><b>${wbsNow == null ? "–" : round(wbsNow)}</b>${deltaHtml(wbsNow, wbsPrev)}<span class="db-kpi-sub">vs last week</span></div>
+        <div class="db-kpi"><small>Students who played</small><b>${active.length}<span class="db-of"> / ${rows.length}</span></b></div>
+        <div class="db-kpi"><small>Games played</small><b>${plays}</b></div>
+        <div class="db-kpi"><small>Teacher targets reached</small><b>${tSet ? `${tMet}<span class="db-of"> / ${tSet}</span>` : "–"}</b></div>
+      </div>
+      <section class="panel db-card">
+        <div class="db-card-h"><h3>Students this week</h3><span class="db-legend">${RAMP.map((r, i) => `<i style="background:${r[1]}"></i>${i === 0 ? "0" : r[0]}`).join("")}<span class="db-legend-note">↺ = not played this week, last score carried</span></span></div>
+        <div class="db-tablewrap"><table class="db-table">
+          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${th("games", "Games")}<th>Last played</th></tr></thead>
+          <tbody>${rows.map((r) => `<tr>
+            <td><button class="linkbtn strong" data-student="${esc(r.s.key)}">${esc(r.s.name)}</button></td>
+            ${r.w && r.w.wbs != null ? `<td class="num"><b class="db-wbs">${round(r.w.wbs)}</b></td>` : `<td class="num empty">–</td>`}
+            <td class="num">${deltaHtml(r.w && r.w.wbs, r.p && r.p.wbs)}</td>
+            ${M.usedCats.map((c) => scoreCell(r.w && r.w.cats[c])).join("")}
+            <td class="num">${r.w ? r.w.plays : 0}</td>
+            <td>${lastPlayed(r.s)}</td></tr>`).join("")}</tbody>
+        </table></div>
+      </section>`;
+    $("#view").querySelectorAll("[data-student]").forEach((b) => (b.onclick = () => { state.student = b.dataset.student; $("#fStudent").value = state.student; render(); window.scrollTo(0, 0); }));
+    $("#view").querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { state.sort = b.dataset.sort; render(); }));
+  }
+
+  // ---------- student view ----------
+  function lineChart(points, opts = {}) {
+    // points: [{label, v|null, sub}] ; single series, 0–100
+    const W = opts.w || 760, H = opts.h || 240, P = { l: 34, r: 16, t: 14, b: 28 };
+    const iw = W - P.l - P.r, ih = H - P.t - P.b, n = points.length;
+    const x = (i) => P.l + (n === 1 ? iw / 2 : (i * iw) / (n - 1)), y = (v) => P.t + ih - (v / 100) * ih;
+    let path = "", area = "", seg = [];
+    const segs = [];
+    points.forEach((p, i) => { if (p.v == null) { if (seg.length) segs.push(seg); seg = []; } else seg.push([x(i), y(p.v)]); });
+    if (seg.length) segs.push(seg);
+    for (const sgm of segs) {
+      path += "M" + sgm.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join("L");
+      if (sgm.length > 1) area += `M${sgm[0][0].toFixed(1)} ${y(0)}L` + sgm.map((q) => q.map((v) => v.toFixed(1)).join(" ")).join("L") + `L${sgm[sgm.length - 1][0].toFixed(1)} ${y(0)}Z`;
+    }
+    const grid = [0, 25, 50, 75, 100].map((g) => `<line x1="${P.l}" x2="${W - P.r}" y1="${y(g)}" y2="${y(g)}" class="${g === 0 ? "base" : "grid"}"/><text x="${P.l - 8}" y="${y(g) + 4}" class="tick" text-anchor="end">${g}</text>`).join("");
+    const step = Math.max(1, Math.ceil(n / Math.max(3, Math.floor(iw / 90))));
+    const xl = points.map((p, i) => (i % step === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < step) ? `<text x="${x(i)}" y="${H - 8}" class="tick" text-anchor="middle">${esc(p.label)}</text>` : "").join("");
+    const dots = points.map((p, i) => p.v == null ? "" : `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === n - 1 ? 5 : 4}" class="dot${i === n - 1 ? " last" : ""}"/>`).join("");
+    const lastI = points.map((p) => p.v != null).lastIndexOf(true);
+    const endLabel = lastI >= 0 ? `<text x="${Math.min(x(lastI) + 8, W - P.r - 4)}" y="${y(points[lastI].v) - 10}" class="endlabel" text-anchor="${lastI === n - 1 ? "end" : "start"}">${round(points[lastI].v)}</text>` : "";
+    return `<svg class="db-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.aria || "Weekly trend")}" data-n="${n}" data-pl="${P.l}" data-iw="${iw}" data-w="${W}">
+      ${grid}<path d="${area}" class="area"/><path d="${path}" class="line"/>${dots}${endLabel}${xl}
+      <line class="cross" x1="0" x2="0" y1="${P.t}" y2="${P.t + ih}" style="display:none"/>
+      <rect class="hit" x="${P.l}" y="${P.t}" width="${iw}" height="${ih}" fill="transparent" tabindex="0"/></svg>`;
+  }
+  function sparkline(vals) {
+    const W = 120, H = 34, n = vals.length;
+    const x = (i) => 3 + (n === 1 ? (W - 6) / 2 : (i * (W - 6)) / (n - 1)), y = (v) => 3 + (H - 6) * (1 - v / 100);
+    let d = "", pen = false;
+    vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + x(i).toFixed(1) + " " + y(v).toFixed(1); pen = true; });
+    const li = vals.map((v) => v != null).lastIndexOf(true);
+    return `<svg class="db-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}"/>${li >= 0 ? `<circle cx="${x(li)}" cy="${y(vals[li])}" r="3"/>` : ""}</svg>`;
+  }
+
+  function renderStudent() {
+    const s = M.students.find((x) => x.key === state.student);
+    if (!s) { state.student = ""; return renderClass(); }
+    const wk = state.week, prev = addWeeks(wk, -1);
+    const w = s.weeks.get(wk), p = s.weeks.get(prev);
+    const trendWeeks = M.weeks.filter((k) => k <= wk).slice(-TREND_WEEKS);
+    const pts = trendWeeks.map((k) => ({ label: wkLabel(k), v: s.weeks.get(k).wbs, wk: k, cov: s.weeks.get(k).coverage, plays: s.weeks.get(k).plays }));
+    const games = [...w.games.values()].sort((a, b) => b.score - a.score);
+    const recent = s.records.filter((r) => weekOf(r.finishedAt) <= wk).slice(-15).reverse();
+    const nCats = M.usedCats.length;
+    const best = games[0];
+
+    $("#view").innerHTML = `
+      <div class="db-back"><button class="linkbtn" id="bBack">← All students</button></div>
+      <h2 class="db-h">${esc(s.name)} <small>${esc(wkRange(wk))}</small></h2>
+      <div class="db-kpis">
+        <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · from ${w.coverage} of ${nCats} areas</span></div>
+        <div class="db-kpi"><small>Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
+        <div class="db-kpi"><small>Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
+        <div class="db-kpi"><small>Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
+      </div>
+
+      <section class="panel db-card">
+        <div class="db-card-h"><h3>Whole Brain Score, week by week</h3><span class="db-kpi-sub">last ${trendWeeks.length} week${trendWeeks.length === 1 ? "" : "s"}</span></div>
+        <div class="db-chart" id="trend"></div>
+        <details class="db-tableview"><summary>Show as a table</summary>
+          <table class="db-table compact"><thead><tr><th>Week</th><th class="num">Whole Brain Score</th><th class="num">Areas</th><th class="num">Games</th></tr></thead>
+          <tbody>${pts.slice().reverse().map((q) => `<tr><td>${esc(wkRange(q.wk))}</td><td class="num">${q.v == null ? "–" : round(q.v)}</td><td class="num">${q.cov}</td><td class="num">${q.plays}</td></tr>`).join("")}</tbody></table>
+        </details>
+      </section>
+
+      <h3 class="db-h3">Brain areas this week</h3>
+      <div class="db-areas">${M.usedCats.map((c) => {
+        const x = w.cats[c], px = p && p.cats[c];
+        const series = trendWeeks.map((k) => { const v = s.weeks.get(k).cats[c]; return v ? v.v : null; });
+        return `<div class="db-area">
+          <div class="db-area-h"><i style="background:${CATS[c].color}"></i>${esc(CATS[c].name)}</div>
+          <div class="db-area-v"><b>${x ? round(x.v) : "–"}</b>${x ? deltaHtml(x.v, px && px.v) : ""}</div>
+          <div class="db-kpi-sub">${!x ? "Not played yet" : x.carried ? "↺ not played this week" : "played this week"}</div>
+          ${sparkline(series)}</div>`;
+      }).join("")}</div>
+
+      <section class="panel db-card">
+        <div class="db-card-h"><h3>Games this week</h3></div>
+        ${games.length ? `<div class="db-tablewrap"><table class="db-table">
+          <thead><tr><th>Game</th><th>Area</th><th class="num">Tries</th><th class="num">Week score</th><th class="num">Best</th><th class="num">vs last week</th><th>Target</th></tr></thead>
+          <tbody>${games.map((g) => { const pg = p && p.games.get(g.id); return `<tr>
+            <td><b>${esc(g.title)}</b></td><td><span class="db-catdot" style="background:${(CATS[g.cat] || {}).color || "#999"}"></span>${esc((CATS[g.cat] || {}).name || g.cat || "")}</td>
+            <td class="num">${g.tries.length}</td><td class="num"><b>${round(g.score)}%</b></td><td class="num">${round(g.best)}%</td>
+            <td class="num">${deltaHtml(g.score, pg ? pg.score : null)}</td>
+            <td>${g.target == null ? "–" : g.targetMet ? `<span class="db-status good">✓ ${g.target}% reached</span>` : `<span class="db-status warn">○ ${g.target}% not yet</span>`}</td></tr>`; }).join("")}</tbody>
+        </table></div>` : `<p class="muted">No games played this week.</p>`}
+      </section>
+
+      <section class="panel db-card">
+        <div class="db-card-h"><h3>Recent games</h3><span class="db-kpi-sub">check codes match the result cards children send</span></div>
+        ${recent.length ? `<div class="db-tablewrap"><table class="db-table compact">
+          <thead><tr><th>When</th><th>Game</th><th class="num">Score</th><th>Target</th><th>Check code</th></tr></thead>
+          <tbody>${recent.map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
+            <td>${esc(r.gameTitle)}</td><td class="num"><b>${r.scorePct}%</b></td>
+            <td>${r.target == null ? "–" : r.targetMet ? `<span class="db-status good">✓ ${r.target}%</span>` : `<span class="db-status warn">○ ${r.target}%</span>`}</td>
+            <td class="mono">${esc(r.code || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No games yet.</p>`}
+      </section>`;
+    $("#bBack").onclick = () => { state.student = ""; $("#fStudent").value = ""; render(); };
+    // draw the chart at its real width so the axis text stays readable on phones
+    const box = $("#trend");
+    box.innerHTML = lineChart(pts, { w: Math.max(280, Math.round(box.clientWidth)), h: box.clientWidth < 500 ? 200 : 240, aria: `Whole Brain Score for ${s.name}, weekly` });
+    bindLineHover($("#trend svg"), pts);
+  }
+
+  function bindLineHover(svg, pts) {
+    if (!svg) return;
+    const tip = $("#tip"), cross = svg.querySelector(".cross"), hit = svg.querySelector(".hit");
+    const n = pts.length, pl = +svg.dataset.pl, iw = +svg.dataset.iw, W = +svg.dataset.w;
+    const show = (i) => {
+      const p = pts[i], vx = pl + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
+      cross.setAttribute("x1", vx); cross.setAttribute("x2", vx); cross.style.display = "";
+      tip.innerHTML = `<b>${p.v == null ? "–" : round(p.v)}</b><span>Whole Brain Score</span><small>Week of ${esc(p.label)} · ${p.plays} game${p.plays === 1 ? "" : "s"} · ${p.cov} area${p.cov === 1 ? "" : "s"}</small>`;
+      tip.hidden = false;
+      const r = svg.getBoundingClientRect(), sx = r.left + (vx / W) * r.width;
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(8, Math.min(window.innerWidth - tw - 8, sx - tw / 2)) + "px";
+      tip.style.top = (r.top + window.scrollY - tip.offsetHeight - 6) + "px";
+    };
+    const idxAt = (clientX) => { const r = svg.getBoundingClientRect(); const vx = ((clientX - r.left) / r.width) * W; return Math.max(0, Math.min(n - 1, Math.round(((vx - pl) / iw) * (n - 1)))); };
+    let cur = n - 1;
+    hit.addEventListener("pointermove", (e) => { cur = idxAt(e.clientX); show(cur); });
+    hit.addEventListener("pointerleave", () => { tip.hidden = true; cross.style.display = "none"; });
+    hit.addEventListener("focus", () => show(cur));
+    hit.addEventListener("blur", () => { tip.hidden = true; cross.style.display = "none"; });
+    hit.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") { cur = Math.max(0, cur - 1); show(cur); } if (e.key === "ArrowRight") { cur = Math.min(n - 1, cur + 1); show(cur); } });
+  }
+
+  function render() {
+    $("#view").classList.add("fade");
+    if (state.student) renderStudent(); else renderClass();
+    requestAnimationFrame(() => $("#view").classList.remove("fade"));
+  }
+
+  // ---------- controls ----------
+  $("#fWeek").onchange = (e) => { state.week = e.target.value; render(); };
+  $("#fStudent").onchange = (e) => { state.student = e.target.value; render(); };
+  $("#bPrint").onclick = () => window.print();
+  $("#bSample").onclick = () => { sampleOn = !sampleOn; state.week = null; state.student = ""; refresh(); };
+  $("#bImport").onclick = () => $("#fileIn").click();
+  $("#fileIn").onchange = async (e) => {
+    const files = [...e.target.files]; e.target.value = "";
+    const have = store.get("tenx.dashboard.imported", []);
+    const keys = new Set(have.map(recKey));
+    let added = 0, skipped = 0;
+    for (const f of files) {
+      try {
+        const data = JSON.parse(await f.text());
+        const list = Array.isArray(data) ? data : Array.isArray(data.results) ? data.results : [data];
+        for (const r of list) { if (!valid(r) || r.sample) { skipped++; continue; } const k = recKey(r); if (keys.has(k)) continue; keys.add(k); have.push(r); added++; }
+      } catch (err) { skipped++; }
+    }
+    store.set("tenx.dashboard.imported", have);
+    sampleOn = false;
+    refresh();
+    alert(`${added} new result${added === 1 ? "" : "s"} imported.${skipped ? ` ${skipped} item${skipped === 1 ? "" : "s"} could not be read.` : ""}`);
+  };
+
+  // Results from the website (when TENX_CONFIG.resultsUrl is set)
+  async function loadRemote() {
+    if (!C.resultsUrl) return;
+    remoteState = "loading…"; drawSource();
+    try {
+      const res = await fetch(C.resultsUrl, { credentials: "include" });
+      const data = await res.json();
+      remote = Array.isArray(data) ? data : data.results || [];
+      remoteState = "";
+    } catch (e) { remoteState = "could not load"; }
+    refresh();
+  }
+
+  let rz = null, lastW = innerWidth;
+  window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (Math.abs(innerWidth - lastW) > 40 && state.student) { lastW = innerWidth; render(); } }, 200); });
+
+  refresh();
+  loadRemote();
+})();

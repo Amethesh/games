@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Progress Dashboard · The 10X School</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="index.html" title="All games" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <div class="title"><h1>Progress Dashboard</h1><small>Whole Brain Score · week by week</small></div>
+  <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="assets/logo-line.png" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="assets/logo-mark.png" alt="The 10X School"></a>
+</header>
+
+<main class="wrap db">
+  <div class="db-filters" role="group" aria-label="Filters">
+    <label>Week<select id="fWeek"></select></label>
+    <label>Student<select id="fStudent"></select></label>
+    <span class="db-spacer"></span>
+    <button class="btn ghost small" id="bImport" type="button">Import results</button>
+    <input type="file" id="fileIn" accept=".json,application/json" multiple hidden>
+    <button class="btn ghost small" id="bSample" type="button">Show sample data</button>
+    <button class="btn ghost small" id="bPrint" type="button">Print report</button>
+  </div>
+  <div class="db-source" id="source"></div>
+  <div id="view"></div>
+</main>
+<div class="db-tip" id="tip" role="tooltip" hidden></div>
+<div class="footer-note">© The 10X School · Empowering Minds, Transforming Futures</div>
+
+<script src="js/scoring-config.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

@@ -15,6 +15,22 @@ window.TENX_CONFIG = {
   // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
   siteUrl: "",
 
+  // Where the progress dashboard loads everyone's results from once the website collects them:
+  // a URL that returns a JSON array of result records (the same objects the games send). Empty = this device only.
+  resultsUrl: "",
+
+  // Whole Brain Score, worked out week by week (weeks start on Monday).
+  //  - game score for a week   = the average (or "best" / "latest") of that week's tries
+  //  - area score for a week   = the average of the games played in that area that week;
+  //                              if an area was not played, its last score is carried for up to `carryWeeks` weeks
+  //  - Whole Brain Score       = weighted average of the area scores (FastMath counts once its results arrive
+  //                              with category "fastMath")
+  wholeBrain: {
+    weeklyGameScore: "average",
+    carryWeeks: 4,
+    weights: { memory: 1, working: 1, focus: 1, observe: 1, logic: 1, speed: 1, fastMath: 1 }
+  },
+
   categories: {
     memory:   { name: "Memory Games",       color: "#0e6ba8" },
     working:  { name: "Working Memory",     color: "#e8702a" },
