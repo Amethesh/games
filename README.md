@@ -13,9 +13,9 @@ Plain HTML/CSS/JavaScript: no build step and no server code. You can upload the 
 | Memory | Swap & Spot | ✅ Pilot |
 | Working Memory | Mind Hold | ✅ Built |
 | Working Memory | Code Echo (was Number Echo) | ✅ Built |
-| Working Memory | Shape Squad | Planned |
+| Working Memory | Shape Squad | ✅ Built |
 | Focus & Attention | Spot the Target (replaces Select Me) | ✅ Built |
-| Focus & Attention | Catch Me, Follow Me | Planned |
+| Focus & Attention | Catch Me, Follow Me | ✅ Built |
 | Observation | Face Match, Odd One Out, Spot the Difference | ✅ Built |
 | Logic | More or Equal, Pattern Builder, Number Logic | Planned |
 | Speed & Accuracy | Rapid Order, Quick Maths, Alphanumeric | Planned |
@@ -45,9 +45,12 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
   - Each round is scored from the "wrong table" in the brief: for example, 4 items gives 0 wrong → 100%, 1 → 80%, 2 → 50%, 3 → 0%.
   - The last item is automatic (only one choice is left), so the maximum is n−1 wrong, as in the tables.
   - 8 rounds per game: 3× 3 items, 3× 4 items, 2× 5 items. The game score is the average of the 8 rounds.
-- **3-second pause:** In Mind Hold, Code Echo, Face Match and Spot the Target, the screen stays blank for 3 seconds (with a small "Get ready… 3, 2, 1") after the pictures hide and before the answer options appear. Change it with `pauseSeconds` in `js/scoring-config.js`.
+- **3-second pause:** In Mind Hold, Code Echo, Shape Squad, Catch Me, Face Match and Spot the Target, the screen stays blank for 3 seconds (with a small "Get ready… 3, 2, 1") after the pictures hide and before the answer options appear. Change it with `pauseSeconds` in `js/scoring-config.js`.
 - **Mind Hold:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 cards). The child picks the cards they saw from twice as many cards. Each wrong pick, or card not picked in time, counts as wrong, and the round is scored from the brief's wrong table.
 - **Code Echo:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 characters). The child picks the exact code from 4 look-alikes. 1 for correct, 0 for wrong; `% = correct ÷ 8`.
+- **Shape Squad:** 8 rounds (2× 3 shapes and 2× 4 shapes in one colour, then 2× 3 and 2× 4 shapes in many colours). The child picks the one column of 3 with exactly the squad shown. The other columns change one shape for a look-alike, or (in colour rounds) swap two colours or change one colour. 1 for correct, 0 for wrong.
+- **Catch Me:** 8 rounds (4× 3 shapes from a strip of 6, then 4× 4 shapes from a strip of 8). Look-alikes are the same shape in another colour, or a similar shape in the same colour. The child picks, then presses Done. Round `% = (right − wrong) ÷ shapes shown`, never below 0.
+- **Follow Me:** 10 rounds, 2 per level. Easy: 2 blue + 2 white balls. Medium: 3 + 3. Hard: 4 + 4 (with a coloured grid background). Super hard: 1 red, 1 green + 2 white. Extremely difficult: 1 red, 1 green, 1 blue + 3 white. Balls move for 4, 5, 6, 7 and 8 seconds (1 second longer each level). In colour rounds the child is asked which ball was red, then green (then blue). Round `% = right ÷ coloured balls`.
 - **Spot the Target:** 2 rounds (6 targets in 10 s, then 10 targets in 20 s). Round `% = (correct taps − wrong taps) ÷ targets`, never below 0. The game score is the average of the 2 rounds.
 - **Face Match:** 5 rounds (2 easy, 2 medium, 1 hard). An original bird face is shown, then the child picks it from 3 look-alikes. 1 for correct, 0 for wrong. All faces in a round are the same colour as the one shown, so the child has to look at the eyes, eyebrows, beak and feathers.
 - **Odd One Out:** 8 rounds (3 easy, 3 medium, 2 hard) from a bank of 50 questions. Questions used in the last 5 games on the device are skipped. 1 for correct, 0 for wrong.

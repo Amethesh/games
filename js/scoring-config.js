@@ -134,6 +134,27 @@ window.TENX_CONFIG = {
       practice: { chars: 3, show: 4, answer: 10 }
     },
 
+    shapeSquad: {
+      category: "working",
+      measures: "Visual working memory",
+      // A squad of shapes is shown, then the child picks the ONE column (of 3) with exactly that squad.
+      // multi: false = all one colour (remember the shapes); true = every shape its own colour
+      // (remember which shape is which colour). 1 for correct, 0 for wrong.
+      rounds: [
+        { shapes: 3, multi: false, show: 4, answer: 10 },
+        { shapes: 3, multi: false, show: 4, answer: 10 },
+        { shapes: 4, multi: false, show: 5, answer: 12 },
+        { shapes: 4, multi: false, show: 5, answer: 12 },
+        { shapes: 3, multi: true, show: 5, answer: 12 },
+        { shapes: 3, multi: true, show: 5, answer: 12 },
+        { shapes: 4, multi: true, show: 6, answer: 15 },
+        { shapes: 4, multi: true, show: 6, answer: 15 }
+      ],
+      columns: 3,
+      pauseSeconds: 3,
+      practice: { shapes: 3, multi: false, show: 6, answer: 20 }
+    },
+
     spotTarget: {
       category: "focus",
       measures: "Selective attention",
@@ -146,6 +167,48 @@ window.TENX_CONFIG = {
       // Seconds of blank screen after the target is shown, before the shapes appear.
       pauseSeconds: 3,
       practice: { targets: 4, items: 16, seconds: 20 }
+    },
+
+    catchMe: {
+      category: "focus",
+      measures: "Visual attention",
+      // Coloured shapes are shown, then the child picks them from a numbered strip of look-alikes
+      // (same shape in another colour, or a similar shape in the same colour) and presses Done.
+      // Round % = (right picks − wrong picks) ÷ shapes shown, never below 0.
+      rounds: [
+        { shapes: 3, options: 6, show: 4, answer: 12 },
+        { shapes: 3, options: 6, show: 4, answer: 12 },
+        { shapes: 3, options: 6, show: 4, answer: 12 },
+        { shapes: 3, options: 6, show: 4, answer: 12 },
+        { shapes: 4, options: 8, show: 5, answer: 15 },
+        { shapes: 4, options: 8, show: 5, answer: 15 },
+        { shapes: 4, options: 8, show: 5, answer: 15 },
+        { shapes: 4, options: 8, show: 5, answer: 15 }
+      ],
+      pauseSeconds: 3,
+      practice: { shapes: 3, options: 6, show: 6, answer: 25 }
+    },
+
+    followMe: {
+      category: "focus",
+      measures: "Sustained attention",
+      // Coloured balls are shown for `show` s, turn white, and all balls move for `move` s
+      // (1 s longer at each harder level). `speed` = share of the box crossed per second.
+      // Blue rounds: tap the balls that were blue. Colour rounds: say which ball was red, green (, blue).
+      // Round % = right ÷ coloured balls. 10 rounds, 2 per level.
+      rounds: [
+        { level: "easy",    blue: 2, white: 2, show: 3, move: 4, speed: 0.30, answer: 8 },
+        { level: "easy",    blue: 2, white: 2, show: 3, move: 4, speed: 0.30, answer: 8 },
+        { level: "medium",  blue: 3, white: 3, show: 3, move: 5, speed: 0.33, answer: 10 },
+        { level: "medium",  blue: 3, white: 3, show: 3, move: 5, speed: 0.33, answer: 10 },
+        { level: "hard",    blue: 4, white: 4, show: 4, move: 6, speed: 0.35, answer: 12, grid: true },
+        { level: "hard",    blue: 4, white: 4, show: 4, move: 6, speed: 0.35, answer: 12, grid: true },
+        { level: "super",   colors: ["red", "green"], white: 2, show: 3, move: 7, speed: 0.35, answer: 10, grid: true },
+        { level: "super",   colors: ["red", "green"], white: 2, show: 3, move: 7, speed: 0.35, answer: 10, grid: true },
+        { level: "extreme", colors: ["red", "green", "blue"], white: 3, show: 4, move: 8, speed: 0.36, answer: 12, grid: true },
+        { level: "extreme", colors: ["red", "green", "blue"], white: 3, show: 4, move: 8, speed: 0.36, answer: 12, grid: true }
+      ],
+      practice: { level: "easy", blue: 2, white: 2, show: 4, move: 4, speed: 0.28, answer: 15 }
     },
 
     faceMatch: {
