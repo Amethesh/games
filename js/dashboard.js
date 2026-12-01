@@ -14,6 +14,9 @@
   const CARRY = WB.carryWeeks ?? 4;
   const MODE = WB.weeklyGameScore || "average";
   const TREND_WEEKS = 12;
+  const TURBO_LEVELS = ((C.games.quickMaths || {}).turbo || {}).levels || [[0, ""]];
+  const turboLevel = (t) => TURBO_LEVELS.filter(([min]) => t >= min).pop()[1];
+  const turboOf = (r) => (r.turbo && typeof r.turbo.score === "number" ? r.turbo.score : null);
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = {
@@ -90,6 +93,8 @@
           const withT = g.tries.filter((r) => r.target != null);
           g.target = withT.length ? withT[withT.length - 1].target : null;
           g.targetMet = withT.length ? withT.some((r) => r.targetMet) : null;
+          const tb = g.tries.map(turboOf).filter((x) => x != null);
+          g.turbo = tb.length ? Math.max(...tb) : null;
         }
         const cats = {};
         for (const c of CAT_KEYS) {
@@ -100,17 +105,20 @@
         let num = 0, den = 0;
         for (const [c, x] of Object.entries(cats)) { const w = WEIGHTS[c] ?? 1; num += w * x.v; den += w; }
         const targets = recs.filter((r) => r.target != null);
+        const tbs = recs.map(turboOf).filter((x) => x != null);
         s.weeks.set(wk, {
           wk, games, cats, plays: recs.length,
           wbs: den ? num / den : null,
           coverage: Object.keys(cats).length,
-          targetsSet: targets.length, targetsMet: targets.filter((r) => r.targetMet).length
+          targetsSet: targets.length, targetsMet: targets.filter((r) => r.targetMet).length,
+          turbo: tbs.length ? Math.max(...tbs) : null
         });
       });
     }
     const list = [...students.values()].sort((a, b) => a.name.localeCompare(b.name));
     const usedCats = CAT_KEYS.filter((c) => c !== "fastMath" || records.some((r) => r.category === "fastMath"));
-    return { students: list, weeks, usedCats };
+    const hasTurbo = records.some((r) => turboOf(r) != null);
+    return { students: list, weeks, usedCats, hasTurbo };
   }
 
   // ---------- sample data (clearly labelled, never saved) ----------
@@ -135,7 +143,9 @@
           const catBias = { memory: 6, working: -4, focus: 3, observe: 8, logic: -6, speed: -2 }[g.cat] || 0;
           const score = Math.max(5, Math.min(100, Math.round(base + catBias + slope * (9 - w) + (rnd() - 0.5) * 22)));
           const target = rnd() < 0.6 ? 50 + 10 * Math.floor(rnd() * 4) : null;
-          out.push({ type: "tenx:brain-game-result", sample: true, gameId: g.id, gameTitle: titles[g.id] || g.title, category: g.cat, player: name, scorePct: score, target, targetMet: target == null ? null : score >= target, finishedAt: d.toISOString(), code: "SAMPLE" });
+          const rec = { type: "tenx:brain-game-result", sample: true, gameId: g.id, gameTitle: titles[g.id] || g.title, category: g.cat, player: name, scorePct: score, target, targetMet: target == null ? null : score >= target, finishedAt: d.toISOString(), code: "SAMPLE" };
+          if (g.id === "quickMaths") { const ch = 0.25 + Math.min(0.75, (9 - w) * 0.05 + rnd() * 0.25); const t = score < 60 ? 0 : Math.round(score * ch); rec.turbo = { score: t, level: turboLevel(t) }; }
+          out.push(rec);
         }
       }
     });
@@ -208,7 +218,7 @@
     const wbsPrev = mean(rows.filter((r) => r.p && r.p.wbs != null).map((r) => r.p.wbs));
     const tSet = rows.reduce((a, r) => a + (r.w ? r.w.targetsSet : 0), 0), tMet = rows.reduce((a, r) => a + (r.w ? r.w.targetsMet : 0), 0);
     const sortKey = state.sort || "name";
-    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
+    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : k === "turbo" ? (r.w && r.w.turbo != null ? r.w.turbo : -1) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
     rows.sort((a, b) => { const x = val(a, sortKey), y = val(b, sortKey); return sortKey === "name" ? (x < y ? -1 : 1) : y - x; });
     const th = (k, label) => `<th class="${k === "name" ? "" : "num"}"><button class="sortbtn${sortKey === k ? " on" : ""}" data-sort="${k}">${label}</button></th>`;
     const lastPlayed = (s) => { const r = s.records.filter((x) => weekOf(x.finishedAt) <= wk).pop(); return r ? new Date(r.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "–"; };
@@ -224,12 +234,13 @@
       <section class="panel db-card">
         <div class="db-card-h"><h3>Students this week</h3><span class="db-legend">${RAMP.map((r, i) => `<i style="background:${r[1]}"></i>${i === 0 ? "0" : r[0]}`).join("")}<span class="db-legend-note">↺ = not played this week, last score carried</span></span></div>
         <div class="db-tablewrap"><table class="db-table">
-          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${th("games", "Games")}<th>Last played</th></tr></thead>
+          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${th("games", "Games")}<th>Last played</th></tr></thead>
           <tbody>${rows.map((r) => `<tr>
             <td><button class="linkbtn strong" data-student="${esc(r.s.key)}">${esc(r.s.name)}</button></td>
             ${r.w && r.w.wbs != null ? `<td class="num"><b class="db-wbs">${round(r.w.wbs)}</b></td>` : `<td class="num empty">–</td>`}
             <td class="num">${deltaHtml(r.w && r.w.wbs, r.p && r.p.wbs)}</td>
             ${M.usedCats.map((c) => scoreCell(r.w && r.w.cats[c])).join("")}
+            ${M.hasTurbo ? `<td class="num">${r.w && r.w.turbo != null ? `<span class="db-turbo">⚡${r.w.turbo}</span>` : "–"}</td>` : ""}
             <td class="num">${r.w ? r.w.plays : 0}</td>
             <td>${lastPlayed(r.s)}</td></tr>`).join("")}</tbody>
         </table></div>
@@ -291,6 +302,7 @@
         <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · from ${w.coverage} of ${nCats} areas</span></div>
         <div class="db-kpi"><small>Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
         <div class="db-kpi"><small>Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
+        ${M.hasTurbo ? `<div class="db-kpi turbo"><small>Best Turbo ⚡ (Quick Maths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No Quick Maths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
         <div class="db-kpi"><small>Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
       </div>
 
@@ -317,10 +329,11 @@
       <section class="panel db-card">
         <div class="db-card-h"><h3>Games this week</h3></div>
         ${games.length ? `<div class="db-tablewrap"><table class="db-table">
-          <thead><tr><th>Game</th><th>Area</th><th class="num">Tries</th><th class="num">Week score</th><th class="num">Best</th><th class="num">vs last week</th><th>Target</th></tr></thead>
+          <thead><tr><th>Game</th><th>Area</th><th class="num">Tries</th><th class="num">Week score</th><th class="num">Best</th>${games.some((g) => g.turbo != null) ? `<th class="num">Turbo ⚡</th>` : ""}<th class="num">vs last week</th><th>Target</th></tr></thead>
           <tbody>${games.map((g) => { const pg = p && p.games.get(g.id); return `<tr>
             <td><b>${esc(g.title)}</b></td><td><span class="db-catdot" style="background:${(CATS[g.cat] || {}).color || "#999"}"></span>${esc((CATS[g.cat] || {}).name || g.cat || "")}</td>
             <td class="num">${g.tries.length}</td><td class="num"><b>${round(g.score)}%</b></td><td class="num">${round(g.best)}%</td>
+            ${games.some((x) => x.turbo != null) ? `<td class="num">${g.turbo != null ? `<span class="db-turbo">⚡${g.turbo}</span>` : "–"}</td>` : ""}
             <td class="num">${deltaHtml(g.score, pg ? pg.score : null)}</td>
             <td>${g.target == null ? "–" : g.targetMet ? `<span class="db-status good">✓ ${g.target}% reached</span>` : `<span class="db-status warn">○ ${g.target}% not yet</span>`}</td></tr>`; }).join("")}</tbody>
         </table></div>` : `<p class="muted">No games played this week.</p>`}
@@ -331,7 +344,7 @@
         ${recent.length ? `<div class="db-tablewrap"><table class="db-table compact">
           <thead><tr><th>When</th><th>Game</th><th class="num">Score</th><th>Target</th><th>Check code</th></tr></thead>
           <tbody>${recent.map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
-            <td>${esc(r.gameTitle)}</td><td class="num"><b>${r.scorePct}%</b></td>
+            <td>${esc(r.gameTitle)}</td><td class="num"><b>${r.scorePct}%</b>${turboOf(r) != null ? ` <span class="db-turbo">⚡${turboOf(r)}</span>` : ""}</td>
             <td>${r.target == null ? "–" : r.targetMet ? `<span class="db-status good">✓ ${r.target}%</span>` : `<span class="db-status warn">○ ${r.target}%</span>`}</td>
             <td class="mono">${esc(r.code || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No games yet.</p>`}
       </section>`;

@@ -58,8 +58,12 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
 - **Spot the Difference:** 3 rounds (6, 8 and 10 differences; 60, 75 and 90 seconds). Pictures are generated fresh every round from 6 scene themes, so they never repeat. Round `% = found ÷ differences`; a wrong tap costs 3 seconds.
 
 - **Quick Maths:** the child (or the teacher's link) picks the course level (1–6), complexity (Super Easy … Super Hard), 15 / 20 / 30 questions and 25 / 20 / 15 / 10 / 5 seconds per question. Each sum is shown on one line with 4 answer choices (keys 1–4 work on a laptop).
-  - Points for a right answer = 10 × complexity weight (1, 1.25, 1.5, 1.75, 2) × speed weight (25 s 1, 20 s 1.1, 15 s 1.25, 10 s 1.5, 5 s 2). Wrong or time up = 0.
-  - `Score % = correct % × (50% + 50% × difficulty)`, where difficulty goes from 0 (Super Easy, 25 s) to 1 (Super Hard, 5 s). So Super Easy at 25 s can reach 50% and Super Hard at 5 s can reach 100%.
+  - **Two scores, always shown together:**
+    - **Accuracy** = % of questions right (0–100). 100% can be reached at any setting. This is the game's score for the teacher's target and the Whole Brain Score.
+    - **Turbo ⚡** = Accuracy × challenge level, 0–100. Challenge level = complexity weight (1, 1.25, 1.5, 1.75, 2) × speed weight (25 s 1, 20 s 1.1, 15 s 1.25, 10 s 1.5, 5 s 2) ÷ 4, so it runs from 25% (Super Easy, 25 s) to 100% (Super Hard, 5 s). Turbo is 0 below 60% Accuracy, so fast guessing earns nothing.
+    - Turbo levels: 0 Warming up · 25 Quick · 50 Super Quick · 70 Lightning ⚡ · 90 Legend 🏆 (`turbo` in the config).
+    - Example: 12 / 15 right at Hard, 10 s → Accuracy 80%, Turbo 53 (Super Quick).
+  - A teacher link can set an Accuracy target (`target=`) and a Turbo target (`turbo=`).
   - The result card also shows the settings, right answers, points and average answer time.
   - The wrong choices always end in the same digit as the right answer (same remainder for divisions, same denominator for fractions), so a child cannot pick the answer from the last digit alone. In about 1 question in 5 the last choice is "None of these", and half of those times it is the right answer (`noneChance` in the config).
 
@@ -73,7 +77,7 @@ python3 tools/build_quick_maths.py
 
 This rebuilds `js/data/quick-maths-bank.js` (questions, answers and look-alike wrong answers) and writes `data/quick-maths-answers.xlsx`, which lists every calculated answer and flags repeated questions. Method hints such as "Dot method:" or "10 Base:" are removed, so the child has to choose the technique. Division on its own is answered as quotient and remainder (`98 R 2`), fractions in simplest form, "Complement of N" to the next power of ten, and "Beejank" as the single-digit digit sum.
 
-A teacher link can fix the settings: `games/quick-maths.html?level=3&complexity=hard&questions=20&seconds=10&target=60`. Teachers can make one from the hub's link builder, or from the "Teachers: share a link with these settings" box on the Quick Maths start screen.
+A teacher link can fix the settings: `games/quick-maths.html?level=3&complexity=hard&questions=20&seconds=10&target=60&turbo=50`. Teachers can make one from the hub's link builder, or from the "Teachers: share a link with these settings" box on the Quick Maths start screen.
 
 **Links only work for students once the games are on a public website.** Set `siteUrl` in `js/scoring-config.js` to that address (e.g. `https://www.the10xschool.com/brain-games/`) so every copied link points there.
 
@@ -82,7 +86,7 @@ A teacher link can fix the settings: `games/quick-maths.html?level=3&complexity=
 `dashboard.html` (linked from the hub) shows a **Whole Brain Score per student, week by week** (weeks start on Monday).
 
 - **Class overview:** for the chosen week, the class average Whole Brain Score (with change from last week), how many students played, games played and teacher targets reached, plus a sortable table of every student's Whole Brain Score and area scores.
-- **One student:** this week's Whole Brain Score with the change from last week, a 12-week trend chart, a tile per brain area (score, change, 12-week sparkline), the games played this week (tries, week score, best, target) and the recent games with their check codes. "Print report" gives a clean page for parents.
+- **One student:** this week's Whole Brain Score with the change from last week, the best Quick Maths Turbo of the week, a 12-week trend chart, a tile per brain area (score, change, 12-week sparkline), the games played this week (tries, week score, best, target) and the recent games with their check codes. "Print report" gives a clean page for parents.
 - **How the weekly score is worked out** (`wholeBrain` in `js/scoring-config.js`):
   - game score for the week = average of that week's tries (`weeklyGameScore` can be `"best"` or `"latest"` instead)
   - area score = average of the games played in that area that week; an area not played that week keeps its last score for up to 4 weeks (shown with ↺)
@@ -95,7 +99,7 @@ Every finished game produces a result record:
 
 ```json
 {
-  "type": "tenx:brain-game-result", "schema": 1, "configVersion": 4,
+  "type": "tenx:brain-game-result", "schema": 1, "configVersion": 5,
   "gameId": "hideSeek", "gameTitle": "Hide & Seek", "category": "memory",
   "measures": "Associative memory", "player": "Aarav", "target": 70,
   "scorePct": 97, "targetMet": true, "attempt": 1, "bestToday": 97,

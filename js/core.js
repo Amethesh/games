@@ -152,7 +152,7 @@
       side.innerHTML = `
         <div class="field"><label for="pname">Your name</label>
           <input id="pname" maxlength="40" autocomplete="off" placeholder="Type your name" value="${esc(player)}"></div>
-        ${target != null ? `<div class="target-chip">🎯 Teacher's target <b>${target}%</b></div>` : ""}
+        ${target != null ? `<div class="target-chip">🎯 ${esc(def.targetLabel || "Teacher's target")} <b>${target}%</b></div>` : ""}
         <div class="stats-row">
           <div class="stat"><small>Tries today</small><b id="stTries">${mine.length}</b></div>
           <div class="stat"><small>Best today</small><b id="stBest">${best == null ? "–" : best + "%"}</b></div>
@@ -313,6 +313,8 @@
         raw: out.raw || null,
         settings: out.settings || settings || null,
         summary: out.summary || null,
+        ringLabel: out.ringLabel || null,
+        turbo: out.turbo || null,
         note: out.note || null,
         attempt,
         bestToday,
@@ -342,8 +344,8 @@
       const verdict = r.target == null
         ? `<span class="verdict none">${r.scorePct >= 90 ? "Superb! 🌟" : r.scorePct >= 70 ? "Great job! 👏" : r.scorePct >= 50 ? "Good try! 💪" : "Keep practising! 🌱"}</span>`
         : r.targetMet
-          ? `<span class="verdict met">🎯 Target ${r.target}% reached!</span>`
-          : `<span class="verdict not">Target ${r.target}% · ${r.target - r.scorePct}% to go 💪</span>`;
+          ? `<span class="verdict met">🎯 ${esc(def.targetLabel ? def.targetLabel.replace(/^./, (c) => c.toUpperCase()) : "Target")} ${r.target}% reached!</span>`
+          : `<span class="verdict not">${esc(def.targetLabel || "Target")} ${r.target}% · ${r.target - r.scorePct}% to go 💪</span>`;
       const fin = new Date(r.finishedAt);
       const when = fin.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + fin.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
       wrap.innerHTML = `
@@ -356,12 +358,14 @@
               <svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="#e6ecf7" stroke-width="16"/>
               <circle id="ringArc" cx="95" cy="95" r="80" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round"
                 stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1.1s ease"/></svg>
-              <div class="val"><span><span id="ringNum">0</span><small>%</small></span></div>
+              <div class="val"><span><span id="ringNum">0</span><small>%</small></span>${r.ringLabel ? `<em class="ring-label">${esc(r.ringLabel)}</em>` : ""}</div>
             </div>
+            ${r.turbo ? `<div class="turbo-badge"><span class="tb-k">⚡ Turbo</span><b>${r.turbo.score}</b><span class="tb-l">${esc(r.turbo.level)}</span></div>` : ""}
             ${verdict}
+            ${r.turbo && r.turbo.target != null ? (r.turbo.targetMet ? `<span class="verdict met">⚡ Turbo target ${r.turbo.target} reached!</span>` : `<span class="verdict not">⚡ Turbo target ${r.turbo.target} · ${r.turbo.target - r.turbo.score} to go</span>`) : ""}
             <div class="meta">
               ${(r.summary || []).map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v)}</b>`).join("")}
-              <span>Target</span><b>${r.target == null ? "–" : r.target + "%"}</b>
+              <span>${r.turbo ? "Accuracy target" : "Target"}</span><b>${r.target == null ? "–" : r.target + "%"}</b>
               <span>Try today</span><b>#${r.attempt}</b>
               <span>Best today</span><b>${r.bestToday}%</b>
               <span>Time taken</span><b>${r.durationSec}s</b>
@@ -394,7 +398,7 @@
       const anim = (t) => { const k = Math.min(1, (t - t0) / 1100); num.textContent = Math.round(r.scorePct * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(anim); };
       requestAnimationFrame(anim);
 
-      if (r.targetMet || (r.target == null && r.scorePct >= 90)) { Sound.win(); confetti(); } else Sound.ok();
+      if (r.targetMet || (r.turbo && r.turbo.targetMet) || (r.target == null && r.scorePct >= 90)) { Sound.win(); confetti(); } else Sound.ok();
     }
 
     function confetti() {

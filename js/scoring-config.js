@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 4,  // bump whenever scoring rules change (saved with every result)
+  version: 5,  // bump whenever scoring rules change (saved with every result)
 
   // Public address of the games folder, used in links that teachers copy and share,
   // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
@@ -237,10 +237,13 @@ window.TENX_CONFIG = {
       // The child (or the teacher's link) picks: course level, complexity, number of questions, seconds per question.
       // Questions come from data/quick-maths-questions.xlsx (see tools/build_quick_maths.py). 4 options each.
       //
-      // Points for a correct answer = 10 × complexity weight × speed weight (wrong / time up = 0).
-      // Score % = correct % × (50% + 50% × difficulty), where
-      //   difficulty = (complexity weight × speed weight − 1) ÷ (2.0 × 2.0 − 1)
-      // so Super Easy at 25 s can reach 50%, Super Hard at 5 s can reach 100%.
+      // Two scores, always shown together:
+      //   Accuracy Score = % of questions right (0–100). 100% can be reached at any setting.
+      //                    This is the game's score (teacher target, Whole Brain Score).
+      //   Turbo Score ⚡  = Accuracy × challenge level, 0–100, where
+      //                    challenge level = complexity weight × speed weight ÷ (2.0 × 2.0)
+      //                    (25% at Super Easy / 25 s … 100% at Super Hard / 5 s).
+      //                    Turbo is 0 when Accuracy is below turbo.minAccuracy, so fast guessing earns nothing.
       complexities: [
         { id: "superEasy", label: "Super Easy", weight: 1.0 },
         { id: "easy", label: "Easy", weight: 1.25 },
@@ -258,7 +261,11 @@ window.TENX_CONFIG = {
       questionCounts: [15, 20, 30],
       levels: [1, 2, 3, 4, 5, 6],
       defaults: { level: 1, complexity: "superEasy", questions: 15, seconds: 25 },
-      pointsPerCorrect: 10,
+      turbo: {
+        minAccuracy: 60,
+        // [lowest Turbo for this level, name]
+        levels: [[0, "Warming up"], [25, "Quick"], [50, "Super Quick"], [70, "Lightning ⚡"], [90, "Legend 🏆"]]
+      },
       options: 4,
       // Wrong answers always end in the same digit as the right one (same remainder / denominator too).
       // In about this share of questions the 4th choice is "None of these" — and half of those times

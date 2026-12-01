@@ -8,12 +8,12 @@
   const SAVE = "tenx.qm.settings";
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  /** difficulty factor 0.5 … 1.0 for a complexity + speed */
-  function factor(cx, sec) {
-    const cs = CX[cx].weight * SP[sec].weight;
-    return 0.5 + 0.5 * ((cs - 1) / (maxCS - 1));
-  }
-  const pointsEach = (cx, sec) => cfg.pointsPerCorrect * CX[cx].weight * SP[sec].weight;
+  /** challenge level 0.25 … 1.0 for a complexity + speed (Super Easy / 25 s … Super Hard / 5 s) */
+  const challenge = (cx, sec) => (CX[cx].weight * SP[sec].weight) / maxCS;
+  const TURBO = cfg.turbo || { minAccuracy: 60, levels: [[0, "Warming up"]] };
+  /** Turbo Score 0–100 = accuracy × challenge level; 0 below the minimum accuracy. */
+  const turboScore = (accPct, cx, sec) => (accPct < TURBO.minAccuracy ? 0 : Math.round(accPct * challenge(cx, sec)));
+  const turboLevel = (t) => TURBO.levels.filter(([min]) => t >= min).pop()[1];
   const round1 = (x) => Math.round(x * 10) / 10;
   // "4/7" → a small stacked fraction (division questions use ÷, so "/" only ever means a fraction)
   const show = (t) => esc(t).replace(/(\d+)\/(\d+)/g, '<span class="fr"><sup>$1</sup><sub>$2</sub></span>');
@@ -41,11 +41,15 @@
       seconds: pick("seconds", (v) => !!SP[v])
     };
     const locked = Object.keys(fromUrl).filter((k) => fromUrl[k] != null);
-    const share = { open: false, target: params.get("target") || "" };
+    const tp = params.get("turbo");
+    const turboTarget = tp != null && tp !== "" && !isNaN(+tp) ? Math.max(0, Math.min(100, Math.round(+tp))) : null;
+    const share = { open: false, target: params.get("target") || "", turbo: turboTarget ?? "" };
     const linkFor = () => {
       const p = new URLSearchParams({ level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
       const t = String(share.target).trim();
       if (t !== "" && !isNaN(+t)) p.set("target", Math.max(0, Math.min(100, Math.round(+t))));
+      const tt = String(share.turbo).trim();
+      if (tt !== "" && !isNaN(+tt)) p.set("turbo", Math.max(0, Math.min(100, Math.round(+tt))));
       return TenX.siteBase("..") + "games/quick-maths.html?" + p.toString();
     };
 
@@ -58,15 +62,16 @@
         `<button type="button" data-v="${v}" class="${String(v) === String(st[key]) ? "on" : ""}">${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div></div>`;
     };
     const draw = () => {
-      const f = factor(st.complexity, st.seconds);
+      const best = turboScore(100, st.complexity, st.seconds);
       box.innerHTML = `<div class="qm-setup">
         ${group("level", "Level you are learning", cfg.levels.map((l) => [l, `Level ${l}`]))}
         ${group("complexity", "How hard", cfg.complexities.map((c) => [c.id, c.label, `×${c.weight}`]))}
         ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
         ${group("seconds", "Seconds for each question", cfg.speeds.map((s) => [s.seconds, `${s.seconds} s`, `×${s.weight}`]))}
-        <div class="qm-pts">⭐ <b>${round1(pointsEach(st.complexity, st.seconds))}</b> points for each right answer · best possible score <b>${Math.round(f * 100)}%</b></div>
+        <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>
+        ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
         ${locked.length ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
-          <div class="qm-share-row"><input id="qmTarget" type="number" min="0" max="100" placeholder="Target % (optional)" value="${esc(share.target)}"><button type="button" class="btn" id="qmCopy">Copy link</button></div>
+          <div class="qm-share-row"><input id="qmTarget" type="number" min="0" max="100" placeholder="Accuracy target %" value="${esc(share.target)}"><input id="qmTurbo" type="number" min="0" max="100" placeholder="Turbo target" value="${esc(share.turbo)}"><button type="button" class="btn" id="qmCopy">Copy link</button></div>
           <input id="qmLink" readonly aria-label="Link with these settings" value="${esc(linkFor())}">
           <small class="muted" id="qmCopyNote">${TenX.isPreview() ? "This is the private preview: a link copied here opens only for you. Once the games are on your website, the same button gives links that work for every student." : "Students who open this link get exactly these settings, locked."}</small>
         </details>`}
@@ -76,6 +81,8 @@
         det.addEventListener("toggle", () => (share.open = det.open));
         const tIn = box.querySelector("#qmTarget"), link = box.querySelector("#qmLink");
         tIn.addEventListener("input", () => { share.target = tIn.value; link.value = linkFor(); });
+        const tuIn = box.querySelector("#qmTurbo");
+        tuIn.addEventListener("input", () => { share.turbo = tuIn.value; link.value = linkFor(); });
         box.querySelector("#qmCopy").addEventListener("click", async (e) => {
           const ok = await TenX.copyText(link.value, link);
           e.target.textContent = ok ? "Copied ✓" : "Press Ctrl+C";
@@ -93,7 +100,7 @@
     return {
       get() {
         TenX.Store.set(SAVE, { level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
-        return { ...st, locked };
+        return { ...st, locked, turboTarget };
       }
     };
   }
@@ -108,12 +115,13 @@
   TenX.game({
     id: "quickMaths",
     title: "Quick Maths",
+    targetLabel: "Accuracy target",
     rounds: "15, 20 or 30 questions.",
     howTo: [
       "Choose your <b>level</b>, <b>how hard</b>, <b>how many questions</b> and <b>how many seconds</b> for each one.",
       "A sum appears. Work it out in your head. Use the quickest method you know!",
       "Tap the right answer from the 4 choices (on a keyboard you can press <b>1</b>–<b>4</b>).",
-      "Harder sums and fewer seconds earn more points and a higher score."
+      "You get two scores: <b>Accuracy</b> (how many you got right) and <b>Turbo ⚡</b> (Accuracy × how hard and fast you chose). Harder and faster = higher Turbo!"
     ],
     setup,
     async play(ctx) {
@@ -188,21 +196,25 @@
         await ctx.sleep(ok ? 550 : 1300);
       }
 
-      const acc = right / n;
-      const f = factor(S.complexity, sec);
-      const points = Math.round(right * pointsEach(S.complexity, sec));
+      const accPct = Math.round((right / n) * 100);
+      const ch = challenge(S.complexity, sec);
+      const turbo = turboScore(accPct, S.complexity, sec);
+      const tTarget = S.turboTarget ?? null;
       return {
-        scorePct: acc * 100 * f,
+        scorePct: accPct,
+        ringLabel: "Accuracy",
+        turbo: { score: turbo, level: turboLevel(turbo), challenge: Math.round(ch * 100), target: tTarget, targetMet: tTarget == null ? null : turbo >= tTarget },
         rounds: results,
         raw,
-        settings: { level: S.level, complexity: S.complexity, questions: n, seconds: sec, locked: S.locked || [] },
+        settings: { level: S.level, complexity: S.complexity, questions: n, seconds: sec, locked: S.locked || [], turboTarget: tTarget },
         summary: [
           ["Settings", `Level ${S.level} · ${cx.label} · ${sec} s`],
-          ["Correct", `${right} / ${n} (${Math.round(acc * 100)}%)`],
-          ["Points", String(points)],
+          ["Correct", `${right} / ${n}`],
           ["Average time", answered ? `${round1(timeSum / answered)} s` : "–"]
         ],
-        note: `Score = ${Math.round(acc * 100)}% correct × ${Math.round(f * 100)}% for ${cx.label} at ${sec} seconds.`
+        note: accPct < TURBO.minAccuracy
+          ? `Turbo starts when Accuracy is ${TURBO.minAccuracy}% or more. Accuracy first, then speed!`
+          : `Turbo ${turbo} = Accuracy ${accPct}% × challenge level ${Math.round(ch * 100)}% (${cx.label}, ${sec} seconds).`
       };
     }
   });

@@ -33,7 +33,7 @@
   .teacher { margin-top: 30px; }
   .teacher h2 { margin: 0 0 4px; color: var(--blue); }
   .tgrid { display: grid; gap: 12px; grid-template-columns: 1.2fr 1fr .6fr; margin-top: 12px; }
-  .tgrid.qmrow { grid-template-columns: repeat(4, 1fr); }
+  .tgrid.qmrow { grid-template-columns: repeat(5, 1fr); }
   .tgrid[hidden] { display: none; }
   @media (max-width: 720px) { .tgrid, .tgrid.qmrow { grid-template-columns: 1fr; } }
   .tgrid select, .tgrid input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(11,77,162,.2); width: 100%; background: #fff; }
@@ -75,6 +75,7 @@
       <select id="tCx" aria-label="Complexity"><option value="">Complexity: child chooses</option></select>
       <select id="tQs" aria-label="Number of questions"><option value="">Questions: child chooses</option></select>
       <select id="tSec" aria-label="Seconds per question"><option value="">Seconds: child chooses</option></select>
+      <input id="tTurbo" type="number" min="0" max="100" placeholder="⚡ Turbo target (optional)" aria-label="Turbo target">
     </div>
     <div class="linkbox">
       <input id="tLink" readonly aria-label="Game link">
@@ -154,6 +155,8 @@
   addOpts(qmSel.questions, QM.questionCounts.map((n) => [n, n + " questions"]));
   addOpts(qmSel.seconds, QM.speeds.map((x) => [x.seconds, x.seconds + " seconds each"]));
   Object.values(qmSel).forEach((e) => e.addEventListener("input", build));
+  const tTurbo = document.getElementById("tTurbo");
+  tTurbo.addEventListener("input", build);
   function build() {
     const p = new URLSearchParams();
     if (nm.value.trim()) p.set("name", nm.value.trim());
@@ -161,6 +164,7 @@
     const isQm = sel.value.includes("quick-maths");
     qmRow.hidden = !isQm;
     if (isQm) Object.entries(qmSel).forEach(([k, e]) => { if (e.value) p.set(k, e.value); });
+    if (isQm && tTurbo.value !== "") p.set("turbo", Math.max(0, Math.min(100, Math.round(+tTurbo.value))));
     out.value = base + sel.value + (p.toString() ? "?" + p.toString() : "");
   }
   [sel, nm, tg].forEach((e) => e.addEventListener("input", build));
@@ -196,7 +200,7 @@
   if (!hist.length) t.innerHTML = `<tr><td class="muted">No games played on this device yet.</td></tr>`;
   else t.innerHTML = `<thead><tr><th>When</th><th>Student</th><th>Game</th><th>Score</th><th>Target</th><th>Code</th></tr></thead><tbody>` +
     hist.slice(-30).reverse().map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
-      <td>${esc(r.player)}</td><td>${esc(r.gameTitle)}</td><td><b>${r.scorePct}%</b></td>
+      <td>${esc(r.player)}</td><td>${esc(r.gameTitle)}</td><td><b>${r.scorePct}%</b>${r.turbo ? ` · ⚡${r.turbo.score}` : ""}</td>
       <td>${r.target == null ? "–" : (r.targetMet ? "✅ " : "") + r.target + "%"}</td><td style="font-family:monospace">${r.code}</td></tr>`).join("") + `</tbody>`;
 })();
 </script>
