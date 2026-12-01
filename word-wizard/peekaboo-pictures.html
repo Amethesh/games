@@ -124,8 +124,8 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .pic { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
 .emo { display: block; font-size: 66cqh; line-height: 1; transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1), filter 1.1s ease; }
 .emo.shadow { filter: brightness(0); }
-.tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 5px; padding: 0; }
-.tile { border: 0; border-radius: 10px; background: var(--c); color: var(--white); font: 800 18cqh/1 var(--font-display); cursor: pointer; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.16); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); transition: transform 0.45s cubic-bezier(0.5, -0.4, 0.6, 1), opacity 0.45s; }
+.tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 0; padding: 0; }
+.tile { border: 0; border-radius: 0; background: var(--c); color: var(--white); font: 800 18cqh/1 var(--font-display); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45), inset 0 -6px 0 rgba(0, 0, 0, 0.16); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); transition: transform 0.45s cubic-bezier(0.5, -0.4, 0.6, 1), opacity 0.45s; }
 .tile:hover { filter: brightness(1.08); }
 .tile.gone { transform: scale(0) rotate(25deg); opacity: 0; pointer-events: none; }
 /* Peekaboo: a square card with the picture filling it edge to edge, so every window hides an equal share */
