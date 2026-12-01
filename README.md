@@ -76,3 +76,13 @@ It is delivered in three ways, so you can use whichever suits the website:
 - **This browser:** saved under `localStorage["tenx.history"]` and shown on the hub page.
 
 Raw round data is always included, so scores can be recomputed if the scoring rules change later.
+
+## Word Wizard games
+
+Stand-alone classroom quizzes in `word-wizard/` (one HTML file each, no other files needed; the school logo is built in):
+
+- `animal-scramble.html`
+- `fruit-veg-scramble.html`
+- `country-scramble.html`
+
+Up to 6 teams (or the whole class). Teacher keys: **Space** reveal, **H** hint, **S** shuffle, **P** pause, **1–6** give points to a team, **0** nobody.
