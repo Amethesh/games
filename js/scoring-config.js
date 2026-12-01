@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 3,  // bump whenever scoring rules change (saved with every result)
+  version: 4,  // bump whenever scoring rules change (saved with every result)
 
   categories: {
     memory:   { name: "Memory Games",       color: "#0e6ba8" },
@@ -209,6 +209,38 @@ window.TENX_CONFIG = {
         { level: "extreme", colors: ["red", "green", "blue"], white: 3, show: 4, move: 8, speed: 0.36, answer: 12, grid: true }
       ],
       practice: { level: "easy", blue: 2, white: 2, show: 4, move: 4, speed: 0.28, answer: 15 }
+    },
+
+    quickMaths: {
+      category: "speed",
+      measures: "Calculation speed & accuracy",
+      // The child (or the teacher's link) picks: course level, complexity, number of questions, seconds per question.
+      // Questions come from data/quick-maths-questions.xlsx (see tools/build_quick_maths.py). 4 options each.
+      //
+      // Points for a correct answer = 10 × complexity weight × speed weight (wrong / time up = 0).
+      // Score % = correct % × (50% + 50% × difficulty), where
+      //   difficulty = (complexity weight × speed weight − 1) ÷ (2.0 × 2.0 − 1)
+      // so Super Easy at 25 s can reach 50%, Super Hard at 5 s can reach 100%.
+      complexities: [
+        { id: "superEasy", label: "Super Easy", weight: 1.0 },
+        { id: "easy", label: "Easy", weight: 1.25 },
+        { id: "medium", label: "Medium", weight: 1.5 },
+        { id: "hard", label: "Hard", weight: 1.75 },
+        { id: "superHard", label: "Super Hard", weight: 2.0 }
+      ],
+      speeds: [
+        { seconds: 25, weight: 1.0 },
+        { seconds: 20, weight: 1.1 },
+        { seconds: 15, weight: 1.25 },
+        { seconds: 10, weight: 1.5 },
+        { seconds: 5, weight: 2.0 }
+      ],
+      questionCounts: [15, 20, 30],
+      levels: [1, 2, 3, 4, 5, 6],
+      defaults: { level: 1, complexity: "superEasy", questions: 15, seconds: 25 },
+      pointsPerCorrect: 10,
+      options: 4,
+      practice: { questions: 3 }
     },
 
     faceMatch: {

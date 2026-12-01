@@ -33,7 +33,9 @@
   .teacher { margin-top: 30px; }
   .teacher h2 { margin: 0 0 4px; color: var(--blue); }
   .tgrid { display: grid; gap: 12px; grid-template-columns: 1.2fr 1fr .6fr; margin-top: 12px; }
-  @media (max-width: 720px) { .tgrid { grid-template-columns: 1fr; } }
+  .tgrid.qmrow { grid-template-columns: repeat(4, 1fr); }
+  .tgrid[hidden] { display: none; }
+  @media (max-width: 720px) { .tgrid, .tgrid.qmrow { grid-template-columns: 1fr; } }
   .tgrid select, .tgrid input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(11,77,162,.2); width: 100%; background: #fff; }
   .linkbox { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
   .linkbox input { flex: 1; min-width: 200px; font: inherit; font-size: .95rem; padding: 10px 12px; border-radius: 12px; border: 2px dashed rgba(11,77,162,.3); background: var(--bg-1); color: var(--ink); }
@@ -67,6 +69,12 @@
       <select id="tGame" aria-label="Game"></select>
       <input id="tName" placeholder="Student name (optional)" aria-label="Student name">
       <input id="tTarget" type="number" min="0" max="100" placeholder="Target %" aria-label="Target %">
+    </div>
+    <div class="tgrid qmrow" id="tQm" hidden>
+      <select id="tLevel" aria-label="Level"><option value="">Level: child chooses</option></select>
+      <select id="tCx" aria-label="Complexity"><option value="">Complexity: child chooses</option></select>
+      <select id="tQs" aria-label="Number of questions"><option value="">Questions: child chooses</option></select>
+      <select id="tSec" aria-label="Seconds per question"><option value="">Seconds: child chooses</option></select>
     </div>
     <div class="linkbox">
       <input id="tLink" readonly aria-label="Game link">
@@ -105,7 +113,7 @@
     { cat: "logic", title: "Pattern Builder", icon: "crayon" },
     { cat: "logic", title: "Number Logic", icon: "trophy" },
     { cat: "speed", title: "Rapid Order", icon: "rocket" },
-    { cat: "speed", title: "Quick Maths", icon: "clock" },
+    { cat: "speed", title: "Quick Maths", id: "quickMaths", page: "games/quick-maths.html", icon: "clock" },
     { cat: "speed", title: "Alphanumeric", icon: "pencil" }
   ];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -129,10 +137,22 @@
   const sel = document.getElementById("tGame"), nm = document.getElementById("tName"), tg = document.getElementById("tTarget"), out = document.getElementById("tLink");
   GAMES.filter((g) => g.page).forEach((g) => { const o = document.createElement("option"); o.value = g.page; o.textContent = g.title; sel.appendChild(o); });
   const base = location.href.replace(/[?#].*$/, "").replace(/index\.html$/, "");
+  // Quick Maths: the teacher can fix level / complexity / questions / seconds in the link.
+  const QM = C.games.quickMaths, qmRow = document.getElementById("tQm");
+  const qmSel = { level: document.getElementById("tLevel"), complexity: document.getElementById("tCx"), questions: document.getElementById("tQs"), seconds: document.getElementById("tSec") };
+  const addOpts = (sel, list) => list.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); });
+  addOpts(qmSel.level, QM.levels.map((l) => [l, "Level " + l]));
+  addOpts(qmSel.complexity, QM.complexities.map((c) => [c.id, c.label]));
+  addOpts(qmSel.questions, QM.questionCounts.map((n) => [n, n + " questions"]));
+  addOpts(qmSel.seconds, QM.speeds.map((x) => [x.seconds, x.seconds + " seconds each"]));
+  Object.values(qmSel).forEach((e) => e.addEventListener("input", build));
   function build() {
     const p = new URLSearchParams();
     if (nm.value.trim()) p.set("name", nm.value.trim());
     if (tg.value !== "") p.set("target", Math.max(0, Math.min(100, Math.round(+tg.value))));
+    const isQm = sel.value.includes("quick-maths");
+    qmRow.hidden = !isQm;
+    if (isQm) Object.entries(qmSel).forEach(([k, e]) => { if (e.value) p.set(k, e.value); });
     out.value = base + sel.value + (p.toString() ? "?" + p.toString() : "");
   }
   [sel, nm, tg].forEach((e) => e.addEventListener("input", build));

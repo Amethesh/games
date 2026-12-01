@@ -106,6 +106,7 @@
     const target = targetParam != null && targetParam !== "" && !isNaN(+targetParam) ? Math.max(0, Math.min(100, Math.round(+targetParam))) : null;
     let player = (params.get("name") || Store.get("tenx.player", "") || "").trim().slice(0, 40);
     let runId = 0;
+    let setupApi = null, settings = null;
 
     document.title = `${def.title} · The 10X School Brain Games`;
 
@@ -145,7 +146,8 @@
         <h2>${esc(def.title)}</h2>
         <div class="muted" style="font-weight:600">Trains: ${esc(cfg.measures || "")}</div>
         <ol class="howto">${def.howTo.map((s) => `<li>${s}</li>`).join("")}</ol>
-        ${def.preview ? `<div style="margin-top:12px">${def.preview}</div>` : ""}`));
+        ${def.preview ? `<div style="margin-top:12px">${def.preview}</div>` : ""}
+        ${def.setup ? `<div id="setupBox" class="setup-box"></div>` : ""}`));
       const side = h("section", { class: "panel" });
       side.innerHTML = `
         <div class="field"><label for="pname">Your name</label>
@@ -164,6 +166,8 @@
       wrap.appendChild(grid);
       app.appendChild(wrap);
 
+      // Optional game settings (e.g. level / speed). def.setup(box, params) returns { get() }.
+      if (def.setup) setupApi = def.setup($("#setupBox"), params);
       const inp = $("#pname");
       const refresh = () => {
         player = inp.value.trim();
@@ -175,6 +179,7 @@
         player = inp.value.trim();
         if (!practice && !player) { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.focus(); Sound.bad(); return; }
         if (player) Store.set("tenx.player", player);
+        if (setupApi) settings = setupApi.get();
         Sound.tap();
         run(practice);
       };
@@ -205,7 +210,7 @@
 
       const alive = () => my === runId;
       const ctx = {
-        stage, practice, cfg, sound: Sound, shuffle, pick, h, esc, FAST,
+        stage, practice, cfg, settings, sound: Sound, shuffle, pick, h, esc, FAST,
         icon: window.TenXIcons.icon, icons: window.TenXIcons,
         alive,
         sleep(ms) {
@@ -306,6 +311,9 @@
         targetMet: target == null ? null : scorePct >= target,
         rounds: out.rounds || [],
         raw: out.raw || null,
+        settings: out.settings || settings || null,
+        summary: out.summary || null,
+        note: out.note || null,
         attempt,
         bestToday,
         startedAt: startedAt.toISOString(),
@@ -352,6 +360,7 @@
             </div>
             ${verdict}
             <div class="meta">
+              ${(r.summary || []).map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v)}</b>`).join("")}
               <span>Target</span><b>${r.target == null ? "–" : r.target + "%"}</b>
               <span>Try today</span><b>#${r.attempt}</b>
               <span>Best today</span><b>${r.bestToday}%</b>
@@ -365,6 +374,7 @@
             <table class="rounds-table"><thead><tr><th>Round</th><th>Details</th><th>Score</th></tr></thead>
               <tbody>${r.rounds.map((x) => `<tr><td>${esc(x.label)}</td><td class="muted">${esc(x.detail || "")}</td><td><b>${Math.round(x.pct)}%</b></td></tr>`).join("")}</tbody>
               <tfoot><tr><td colspan="2"><b>Total</b></td><td><b>${r.scorePct}%</b></td></tr></tfoot></table>
+            ${r.note ? `<p class="muted" style="margin:10px 0 0">${esc(r.note)}</p>` : ""}
             <p class="muted" style="margin:14px 0 0">📸 Playing at home? Take a screenshot of the score card and send it to your teacher.</p>
             <div class="actions">
               <button class="btn ghost" id="rHome">All games</button>
