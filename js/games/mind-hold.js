@@ -44,8 +44,7 @@
         // 2) Hide
         grid.innerHTML = "";
         note.textContent = "Think… 🤔";
-        ctx.setMsg("");
-        await ctx.sleep(900);
+        await ctx.pause(cfg.pauseSeconds ?? 3);
 
         // 3) Pick from the bigger set
         grid.style.setProperty("--cols", colsFor(total, W));

@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 2,  // bump whenever scoring rules change (saved with every result)
+  version: 3,  // bump whenever scoring rules change (saved with every result)
 
   categories: {
     memory:   { name: "Memory Games",       color: "#0e6ba8" },
@@ -98,6 +98,8 @@ window.TENX_CONFIG = {
         { cards: 8, show: 11, answer: 22 }
       ],
       choicesPerCard: 2,
+      // Seconds of blank screen after the pictures hide, before the answer options appear.
+      pauseSeconds: 3,
       practice: { cards: 3, show: 6, answer: 20 },
       wrongTable: {
         3: [100, 60, 0],
@@ -125,6 +127,8 @@ window.TENX_CONFIG = {
         { chars: 8, show: 6, answer: 8 }
       ],
       options: 4,
+      // Seconds of blank screen after the pictures hide, before the answer options appear.
+      pauseSeconds: 3,
       // Letters and numbers used. O/0, I/1 and Q are left out so a code is never ambiguous.
       alphabet: "ABCDEFGHJKLMNPRSTUVWXYZ23456789",
       practice: { chars: 3, show: 4, answer: 10 }
@@ -139,6 +143,8 @@ window.TENX_CONFIG = {
         { targets: 6, items: 24, seconds: 10 },
         { targets: 10, items: 40, seconds: 20 }
       ],
+      // Seconds of blank screen after the target is shown, before the shapes appear.
+      pauseSeconds: 3,
       practice: { targets: 4, items: 16, seconds: 20 }
     },
 
@@ -155,6 +161,8 @@ window.TENX_CONFIG = {
         { level: "hard", show: 3, answer: 6 }
       ],
       choices: 3,
+      // Seconds of blank screen after the pictures hide, before the answer options appear.
+      pauseSeconds: 3,
       practice: { level: "easy", show: 6, answer: 15 }
     },
 

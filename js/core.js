@@ -211,6 +211,11 @@
         sleep(ms) {
           return new Promise((res, rej) => setTimeout(() => (alive() ? res() : rej(new Aborted())), ms * FAST));
         },
+        /** Blank pause (e.g. between hiding and showing the answer options) with a small 3-2-1 in the HUD. */
+        async pause(seconds, label) {
+          for (let s = Math.round(seconds); s > 0; s--) { ctx.setMsg(`${label || "Get ready…"} ${s}`); await ctx.sleep(1000); }
+          ctx.setMsg("");
+        },
         setRound(i, n, label) { $("#hudRound").textContent = label || `Round ${i} / ${n}`; },
         setMsg(t) { const m = $("#hudMsg"); m.textContent = t || ""; m.classList.remove("pop"); void m.offsetWidth; if (t) m.classList.add("pop"); },
         /** Starts the time bar. Returns { done: Promise<"timeout">, stop(), elapsed() (real seconds) }. */

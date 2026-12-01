@@ -78,9 +78,9 @@
         // 2) Hide
         box.innerHTML = tiles("?".repeat(R.chars));
         box.classList.add("hidden-code");
+        note.textContent = "Think… 🤔";
+        await ctx.pause(cfg.pauseSeconds ?? 3);
         note.textContent = "Which one was it?";
-        ctx.setMsg("");
-        await ctx.sleep(500);
 
         // 3) Choose
         opts.innerHTML = options.map((o, i) => `<button class="ce-opt pop" data-i="${i}" style="--len:${R.chars}">${tiles(o)}</button>`).join("");

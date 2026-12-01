@@ -13,8 +13,9 @@
     lashes: [false, true]
   };
   // Which features may change at each level (easy = big, obvious changes; hard = small details).
+  // The body colour never changes: every face in a round is the same colour as the one shown.
   const LEVEL = {
-    easy: { feats: ["body", "eye", "beak", "brow"], changes: 2 },
+    easy: { feats: ["eye", "beak", "brow", "tuft"], changes: 2 },
     medium: { feats: ["brow", "beak", "eye", "tuft", "cheeks"], changes: 1 },
     hard: { feats: ["pupil", "size", "lashes", "tuft"], changes: 1 }
   };
@@ -37,7 +38,7 @@
     }
     return null;
   }
-  let ctxShuffle = (a) => a.slice();
+  let ctxShuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 
   // ---------- drawing ----------
   function heart(cx, cy, s, fill) {
@@ -102,7 +103,7 @@
       "Three faces appear that look almost the same. Tap the one you saw.",
       "In the hard round, only a tiny detail is different!"
     ],
-    preview: `<div style="display:flex;gap:10px;justify-content:center">${[0, 1, 2].map(() => `<div style="width:84px">${faceSvg(randomFace())}</div>`).join("")}</div>`,
+    preview: (() => { const b = randomFace(), seen = new Set([key(b)]); const fs = [b]; for (let i = 0; i < 2; i++) { const v = variant(b, "easy", seen); if (v) { seen.add(key(v)); fs.push(v); } } return `<div style="display:flex;gap:10px;justify-content:center">${fs.map((f) => `<div style="width:84px">${faceSvg(f)}</div>`).join("")}</div>`; })(),
     async play(ctx) {
       ctxShuffle = ctx.shuffle;
       const cfg = ctx.cfg;
@@ -132,10 +133,10 @@
 
         // 2) Hide
         tgt.innerHTML = ""; tgt.classList.add("gone");
-        note.textContent = "Which face was it?";
-        ctx.setMsg("");
-        await ctx.sleep(600);
+        note.textContent = "Think… 🤔";
+        await ctx.pause(cfg.pauseSeconds ?? 3);
         tgt.style.display = "none";
+        note.textContent = "Which face was it?";
 
         // 3) Choose
         opts.innerHTML = order.map((fi, i) => `<button class="fm-opt pop" data-i="${i}" aria-label="Face ${"ABC"[i]}">${faceSvg(faces[fi])}<span class="fm-letter">${"ABCDE"[i]}</span></button>`).join("");

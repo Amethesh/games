@@ -60,6 +60,7 @@
         // Show what to find
         ctx.stage.innerHTML = "";
         await ctx.overlay(`<div>Find all the</div><div style="margin:10px auto;width:110px">${shapeSvg(tShape, tColor)}</div><div style="text-transform:capitalize">${label}!</div>`, 2200);
+        await ctx.pause(cfg.pauseSeconds ?? 3);
 
         const tilt = ri > 0 || ctx.practice ? 0 : 1; // round 1: gentle; later rounds: more rotation
         ctx.stage.innerHTML = `<div class="st-wrap">

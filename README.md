@@ -45,10 +45,11 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
   - Each round is scored from the "wrong table" in the brief: for example, 4 items gives 0 wrong → 100%, 1 → 80%, 2 → 50%, 3 → 0%.
   - The last item is automatic (only one choice is left), so the maximum is n−1 wrong, as in the tables.
   - 8 rounds per game: 3× 3 items, 3× 4 items, 2× 5 items. The game score is the average of the 8 rounds.
+- **3-second pause:** In Mind Hold, Code Echo, Face Match and Spot the Target, the screen stays blank for 3 seconds (with a small "Get ready… 3, 2, 1") after the pictures hide and before the answer options appear. Change it with `pauseSeconds` in `js/scoring-config.js`.
 - **Mind Hold:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 cards). The child picks the cards they saw from twice as many cards. Each wrong pick, or card not picked in time, counts as wrong, and the round is scored from the brief's wrong table.
 - **Code Echo:** 8 rounds (2× 3, 2× 4, 2× 5, 1× 6, 1× 8 characters). The child picks the exact code from 4 look-alikes. 1 for correct, 0 for wrong; `% = correct ÷ 8`.
 - **Spot the Target:** 2 rounds (6 targets in 10 s, then 10 targets in 20 s). Round `% = (correct taps − wrong taps) ÷ targets`, never below 0. The game score is the average of the 2 rounds.
-- **Face Match:** 5 rounds (2 easy, 2 medium, 1 hard). An original bird face is shown, then the child picks it from 3 look-alikes. 1 for correct, 0 for wrong.
+- **Face Match:** 5 rounds (2 easy, 2 medium, 1 hard). An original bird face is shown, then the child picks it from 3 look-alikes. 1 for correct, 0 for wrong. All faces in a round are the same colour as the one shown, so the child has to look at the eyes, eyebrows, beak and feathers.
 - **Odd One Out:** 8 rounds (3 easy, 3 medium, 2 hard) from a bank of 50 questions. Questions used in the last 5 games on the device are skipped. 1 for correct, 0 for wrong.
 - **Spot the Difference:** 3 rounds (6, 8 and 10 differences; 60, 75 and 90 seconds). Pictures are generated fresh every round from 6 scene themes, so they never repeat. Round `% = found ÷ differences`; a wrong tap costs 3 seconds.
 
@@ -58,7 +59,7 @@ Every finished game produces a result record:
 
 ```json
 {
-  "type": "tenx:brain-game-result", "schema": 1, "configVersion": 2,
+  "type": "tenx:brain-game-result", "schema": 1, "configVersion": 3,
   "gameId": "hideSeek", "gameTitle": "Hide & Seek", "category": "memory",
   "measures": "Associative memory", "player": "Aarav", "target": 70,
   "scorePct": 97, "targetMet": true, "attempt": 1, "bestToday": 97,
