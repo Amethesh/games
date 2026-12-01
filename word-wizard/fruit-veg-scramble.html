@@ -876,7 +876,7 @@ function renderEnd() {
   else {
     const top = ranked[0].score, winners = ranked.filter((t) => t.score === top);
     title = top === 0 ? "No points this time!" : winners.length > 1 ? "It's a tie!" : `${esc(winners[0].name)} win!`;
-    sub = `${h.length} words played · ${got} unscrambled`;
+    sub = `${h.length} word${h.length === 1 ? "" : "s"} played · ${got} unscrambled`;
   }
   const places = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
   const rots = [-5, 3, -2, 6, -4, 2, -6, 4];
