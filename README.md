@@ -84,5 +84,8 @@ Stand-alone classroom quizzes in `word-wizard/` (one HTML file each, no other fi
 - `animal-scramble.html`
 - `fruit-veg-scramble.html`
 - `country-scramble.html`
+- `doodle-guess.html` (a drawing-and-guessing game for ages 4–6: picture cards, no reading needed)
 
 Up to 6 teams (or the whole class). Teacher keys: **Space** reveal, **H** hint, **S** shuffle, **P** pause, **1–6** give points to a team, **0** nobody.
+
+**Doodle Guess:** one child presses and holds the secret card to peek at a picture, then draws it on the screen (or on the whiteboard) while the class guesses. Keys: **Space** start / show answer, **S** swap picture, **H** clue, **U** undo, **P** pause, **1–6** who guessed, **0** nobody. Each right guess gives a star to the guessers and a star to the artist's team. The end screen shows the class's drawings as a gallery.
