@@ -116,7 +116,7 @@
       <a class="home" href="${root}/index.html" title="All games" aria-label="All games">${ICON.home}</a>
       <div class="title"><h1>${esc(def.title)}</h1><small style="color:${cat.color}">${esc(cat.name)} · ${esc(cfg.measures || "")}</small></div>
       <button class="icon-btn" id="muteBtn" aria-label="Sound on/off">${Sound.muted ? ICON.mute : ICON.sound}</button>
-      <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img src="${root}/assets/logo-mark.png" alt="The 10X School"><span>THE 10X<br>SCHOOL</span></a>`;
+      <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="${root}/assets/logo-line.png" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="${root}/assets/logo-mark.png" alt="The 10X School"></a>`;
     document.body.prepend(top);
     $("#muteBtn").addEventListener("click", (e) => {
       Sound.muted = !Sound.muted; Store.set("tenx.muted", Sound.muted);
@@ -349,7 +349,7 @@
       wrap.innerHTML = `
         <div class="result">
           <section class="panel result-card" id="resultCard">
-            <div class="brandline"><img src="${root}/assets/logo-mark.png" alt=""><b>THE 10X SCHOOL · Brain Games</b></div>
+            <div class="brandline"><img src="${root}/assets/logo-line.png" alt="The 10X School"><b>Brain Games</b></div>
             <h3>${esc(def.title)}</h3>
             <div class="who">${esc(r.player)}</div>
             <div class="ring">
