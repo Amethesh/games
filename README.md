@@ -86,6 +86,7 @@ Stand-alone classroom quizzes in `word-wizard/` (one HTML file each, no other fi
 - `fruit-veg-scramble.html`
 - `country-scramble.html`
 - `peekaboo-pictures.html` (ages 4–6, for online classes: the teacher shares the screen and runs it, children answer out loud)
+- `picture-puzzles.html` (ages 4–6, for online classes: What's Missing?, Who Am I?, Count It! and What Comes Next?)
 - `doodle-guess.html` (a drawing-and-guessing game for ages 4–6: picture cards, no reading needed)
 
 Up to 6 teams (or the whole class). Teacher keys: **Space** reveal, **H** hint, **S** shuffle, **P** pause, **1–6** give points to a team, **0** nobody.
@@ -93,3 +94,5 @@ Up to 6 teams (or the whole class). Teacher keys: **Space** reveal, **H** hint, 
 **Doodle Guess:** one child presses and holds the secret card to peek at a picture, then draws it on the screen (or on the whiteboard) while the class guesses. Keys: **Space** start / show answer, **S** swap picture, **H** clue, **U** undo, **P** pause, **1–6** who guessed, **0** nobody. Each right guess gives a star to the guessers and a star to the artist's team. The end screen shows the class's drawings as a gallery.
 
 **Peekaboo Pictures:** made for online classes where only the teacher shares and controls the screen. Two round types: *Peekaboo* (a picture fills a card hidden behind 9 numbered windows; children call out a number to open one, and the middle window 5 stays locked until the other 8 are open) and *Zoom Detective* (starts zoomed right in, then zooms out step by step). The earlier a team guesses, the more stars it wins (up to 3). 246 pictures in 4 topics (about 60 each); a picture only comes back after every other picture in its topic has been shown, so a topic lasts about 10 games of 6 pictures. Keys: **Space** open a window / zoom out, **1–9** open that window, **G** they got it, **A** show answer, **H** clue, **Enter** next picture.
+
+**Picture Puzzles:** a second teacher-led game for online classes, using the same 246 pictures, teams and stars as Peekaboo Pictures. Four round types, mixed in turn: *What's Missing?* (remember 4–6 pictures, eyes closed for a 3-second countdown, then say which one disappeared), *Who Am I?* (40 riddles with three clues each, read aloud by the game; 3, 2 or 1 stars depending on how many clues were needed), *Count It!* (a scattered scene; children show how many of one picture with their fingers and the teacher taps that number; the answer is counted out with numbered badges) and *What Comes Next?* (AB, AAB/ABB, then ABC/AABB patterns). Each team's turns get a little harder, the same for every team. Keys: **Space** close eyes / next clue, **1–9, 0** count answer (0 = 10), **G** they got it, **H** help, **A** show answer, **Enter** next.

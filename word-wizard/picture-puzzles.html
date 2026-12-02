@@ -1,0 +1,1008 @@
+<title>Picture Puzzles</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* VOICE  occasion: a teacher sharing their screen with an online class of five-year-olds
+   IDEA   a big picture card on the classroom easel that changes trick each round: hide one, give clues, count, finish the pattern
+   PICTURE the card itself, very large, so it reads clearly through a video call
+   COLOUR warm art-paper ground, white card, topic colour round the card, sun-yellow buttons, team colours as in the other games
+   TYPE   Baloo 2 + Nunito (same family as Peekaboo Pictures)
+   LAYOUT laptop: turn info, the big card, one line of help, controls, scores; phone: same order, stacked
+   The teacher drives everything; children answer out loud or with fingers on camera.
+   Deliberately single-theme (bright, screen-share friendly), every colour set explicitly. */
+:root {
+  color-scheme: light;
+  --sky: #fbefd5; --dot1: rgba(236, 95, 160, 0.16); --dot2: rgba(30, 136, 229, 0.14);
+  --ink: #2b2140; --ink-soft: #6a5f7d; --paper: #fffdf7; --paper-edge: #dccdb0; --line: #ecd9b4;
+  --sun: #ffbe1a; --sun-deep: #d99700; --white: #ffffff; --shade: rgba(43, 33, 64, 0.16);
+  --star: #ffb300; --star-off: #e7dcc6; --good: #2e9e57; --good-deep: #1d7440; --good-soft: #dcf2e2;
+  --hard: #cc2d66; --hard-deep: #9c1f4d; --hard-soft: #fadbe6;
+  --animals: #23924a; --animals-deep: #17703a; --animals-soft: #dcf2e2;
+  --food: #e2701a; --food-deep: #b0540e; --food-soft: #fde6d2;
+  --home: #2b78c2; --home-deep: #1d5b98; --home-soft: #dbeafa;
+  --outdoors: #cc2d66; --outdoors-deep: #9c1f4d; --outdoors-soft: #fadbe6;
+  --mixed: #7b3fa8; --mixed-deep: #5e2c84; --mixed-soft: #eddff7;
+  --team-1: #2d6bd9; --team-2: #7a4bd4; --team-3: #0d8a80; --team-4: #c26f00; --team-5: #c23b3b; --team-6: #4d7a12;
+  --miss: #8a9bab;
+  --font-display: "Baloo 2", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background-color: var(--sky); background-image: radial-gradient(circle at 14px 16px, var(--dot1) 3.5px, transparent 4.5px), radial-gradient(circle at 52px 48px, var(--dot2) 3px, transparent 4px); background-size: 76px 76px; color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45; }
+.app { max-width: 1240px; margin: 0 auto; min-height: 100%; box-sizing: border-box; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 1.35rem var(--font-display); }
+.brand svg { width: 34px; height: 34px; flex: none; }
+.top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; }
+.school-logo { display: block; height: 52px; width: auto; flex: none; margin-left: 6px; }
+.icon-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); color: var(--ink); border: 2px solid var(--line); border-radius: 999px; padding: 6px 12px; font: 700 0.9rem var(--font-body); cursor: pointer; }
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover { border-color: var(--ink-soft); }
+.icon-btn.danger { color: var(--hard-deep); }
+.icon-btn.confirm { background: var(--hard); color: var(--white); border-color: var(--hard); }
+button:focus-visible, input:focus-visible + span, input[type="text"]:focus-visible, .pick-card:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.btn { --b: var(--paper); --b-edge: var(--paper-edge); --c: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: var(--b); color: var(--c); border: 0; border-radius: 16px; box-shadow: 0 5px 0 var(--b-edge); padding: 14px 22px; min-height: 56px; font: 800 1.15rem var(--font-display); cursor: pointer; transition: transform 0.08s, box-shadow 0.08s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 0 var(--b-edge); }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--b-edge); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn.primary { --b: var(--sun); --b-edge: var(--sun-deep); }
+.btn.go { --b: var(--good); --b-edge: var(--good-deep); --c: var(--white); }
+.btn.big { font-size: 1.4rem; padding: 16px 34px; min-height: 64px; }
+kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 1.5px solid currentColor; border-radius: 6px; padding: 1px 6px; line-height: 1.3; }
+
+/* ---------- setup ---------- */
+.setup { display: grid; gap: 22px; }
+.hero { text-align: center; padding-block: 4px; }
+.hero-cards { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
+.hero-cards span { width: 84px; height: 84px; border-radius: 18px; background: var(--white); box-shadow: 0 4px 0 var(--paper-edge), 0 10px 18px var(--shade); display: grid; place-items: center; font: 800 2.6rem/1 var(--font-display); }
+.hero h1 { font: 800 clamp(2.2rem, 6vw, 4rem)/1 var(--font-display); margin: 0; text-wrap: balance; }
+.hero p { margin: 10px auto 0; max-width: 60ch; color: var(--ink-soft); font-size: 1.08rem; text-wrap: balance; }
+.panel { background: var(--paper); border-radius: 22px; padding: 22px; box-shadow: 0 2px 0 var(--line), 0 14px 30px var(--shade); display: grid; gap: 22px; }
+.field { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.field > legend { font: 800 0.78rem var(--font-body); text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-soft); padding: 0; margin-bottom: 10px; }
+.cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.cards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pick-card { position: relative; cursor: pointer; display: block; }
+.pick-card input { position: absolute; opacity: 0; pointer-events: none; }
+.pick-card .card { display: grid; gap: 4px; align-content: start; height: 100%; box-sizing: border-box; border: 3px solid var(--line); border-radius: 16px; padding: 14px; background: var(--white); transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.pick-card:hover .card { transform: translateY(-2px); }
+.pick-card input:checked + .card { border-color: var(--lvl, var(--ink)); background: var(--lvl-soft, #f3eefb); }
+.pick-card .tick { position: absolute; top: 10px; right: 12px; width: 24px; height: 24px; border-radius: 7px; border: 2.5px solid var(--line); background: var(--white); display: grid; place-items: center; font: 800 0.9rem var(--font-body); color: transparent; }
+.pick-card input:checked ~ .tick { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.card-emo { font-size: 1.7rem; line-height: 1.2; letter-spacing: 0.08em; }
+.card-name { font: 800 1.35rem/1.05 var(--font-display); color: var(--lvl-deep, var(--ink)); }
+.card-meta { font-size: 0.9rem; color: var(--ink-soft); }
+.mini { height: 52px; min-width: 84px; justify-self: start; border-radius: 10px; background: var(--white); border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 3px; padding: 0 8px; font-size: 1.35rem; margin-bottom: 4px; }
+.mini b { font: 800 1.2rem/1 var(--font-display); color: var(--mixed); }
+.mini .gap { width: 22px; height: 26px; border: 2px dashed var(--mixed); border-radius: 6px; display: grid; place-items: center; font: 800 0.9rem/1 var(--font-display); color: var(--mixed); }
+.row-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: inline-block; min-width: 3.2rem; text-align: center; padding: 9px 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--white); font: 800 1rem var(--font-body); }
+.seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.teams-grid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.team-input { display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 12px; padding: 4px 4px 4px 10px; background: var(--white); min-width: 0; }
+.team-input i { width: 14px; height: 14px; border-radius: 50%; background: var(--tc); flex: none; }
+.team-input input { border: 0; background: transparent; font: 700 1rem var(--font-body); color: var(--ink); padding: 8px 4px; width: 100%; min-width: 0; }
+.team-input input:focus { outline: none; }
+.team-input:focus-within { border-color: var(--ink); }
+.note { color: var(--ink-soft); margin: 0; }
+.start-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+.keys-help { color: var(--ink-soft); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.keys-help b { color: var(--ink); }
+
+/* ---------- play ---------- */
+.play { display: grid; gap: 14px; }
+.play-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.progress { display: grid; gap: 6px; }
+.count { font: 800 1.35rem/1 var(--font-display); }
+.count small { font-size: 0.95rem; color: var(--ink-soft); font-weight: 700; }
+.dots { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.dots li { width: 12px; height: 12px; border-radius: 50%; background: var(--white); border: 2px solid var(--line); box-sizing: border-box; }
+.dots li.done { background: var(--tc); border-color: var(--tc); }
+.dots li.now { border-color: var(--tc); border-width: 3px; transform: scale(1.25); }
+.stamp { justify-self: center; rotate: -3deg; border: 3px dashed var(--tc); border-radius: 14px; padding: 6px 16px; color: var(--tc); background: var(--paper); text-align: center; font: 800 1rem/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; }
+.stamp b { display: block; font-size: 1.7rem; letter-spacing: 0.02em; }
+.meter { justify-self: end; display: grid; justify-items: end; gap: 2px; }
+.meter small { font: 800 0.72rem var(--font-body); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+.stars { display: flex; gap: 2px; }
+.stars svg { width: 34px; height: 34px; }
+.stars .on { fill: var(--star); stroke: #c98a00; }
+.stars .off { fill: var(--star-off); stroke: #d5c6a8; }
+.stars.drop svg.off { animation: drop 0.4s ease-out; }
+.stage { position: relative; width: min(100%, max(420px, calc((100svh - 400px) * 1.6))); aspect-ratio: 16 / 10; margin-inline: auto; border-radius: 22px; background: var(--white); box-shadow: 0 3px 0 var(--paper-edge), 0 16px 34px var(--shade); overflow: hidden; container-type: size; border: 6px solid var(--white); outline: 3px solid var(--lvl); }
+.stage.count-stage { width: min(100%, max(420px, calc((100svh - 470px) * 1.6))); }
+.stage.next-stage { aspect-ratio: 16 / 4.6; width: min(100%, 1100px); }
+
+/* What's Missing? */
+.mgrid { position: absolute; inset: 0; display: grid; place-content: center; grid-template-columns: repeat(var(--cols), var(--cw)); gap: 3cqh 2.4cqw; }
+.mcard { width: var(--cw); aspect-ratio: 4 / 5; border-radius: 2.4cqh; background: var(--paper); border: 0.6cqh solid var(--line); display: grid; place-content: center; justify-items: center; gap: 1cqh; box-shadow: 0 0.8cqh 0 var(--paper-edge); }
+.mcard i { font-style: normal; font-size: calc(var(--cw) * 0.56); line-height: 1; }
+.mcard b { font: 800 calc(var(--cw) * 0.12)/1 var(--font-display); text-align: center; }
+.mcard.gap { background: var(--mixed-soft); border: 0.6cqh dashed var(--mixed); box-shadow: none; }
+.mcard.gap i { font: 800 calc(var(--cw) * 0.5)/1 var(--font-display); color: var(--mixed); }
+.mcard.found { background: var(--good-soft); border: 0.6cqh solid var(--good); animation: pop 0.5s ease-out; }
+.eyes { position: absolute; inset: 0; background: var(--mixed); color: var(--white); display: grid; place-content: center; justify-items: center; gap: 2cqh; text-align: center; animation: fade 0.3s ease-out; }
+.eyes i { font-style: normal; font-size: 24cqh; line-height: 1; }
+.eyes b { font: 800 9cqh/1 var(--font-display); }
+.eyes span { font: 800 16cqh/1 var(--font-display); color: var(--sun); }
+
+/* Who Am I? */
+.who { position: absolute; inset: 0; display: grid; grid-template-columns: 38cqw minmax(0, 1fr); gap: 4cqw; align-items: center; padding: 6cqh 5cqw; }
+.mbox { aspect-ratio: 1; border-radius: 4cqh; background: var(--mixed); color: var(--white); display: grid; place-items: center; font: 800 34cqh/1 var(--font-display); box-shadow: inset 0 -1.6cqh 0 rgba(0, 0, 0, 0.18); }
+.mbox.open { background: var(--paper); border: 0.8cqh solid var(--lvl); box-shadow: none; font: 400 30cqh/1 var(--font-body); animation: pop 0.5s ease-out; }
+.clues { list-style: none; margin: 0; padding: 0; display: grid; gap: 3cqh; }
+.clues li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2.4cqw; font: 800 5.6cqh/1.15 var(--font-display); }
+.clues li em { font-style: normal; width: 9cqh; height: 9cqh; border-radius: 50%; display: grid; place-items: center; background: var(--lvl); color: var(--white); font: 800 5cqh/1 var(--font-display); }
+.clues li.wait { color: var(--line); }
+.clues li.wait em { background: var(--line); }
+.clues li.new span { animation: pop 0.45s ease-out; }
+.who .answer-name { grid-column: 1; text-align: center; font: 800 6cqh/1 var(--font-display); color: var(--lvl-deep); margin-top: -2cqh; }
+
+/* Count It! */
+.scene { position: absolute; inset: 0; }
+.obj { position: absolute; font-size: 11cqh; line-height: 1; translate: -50% -50%; transition: opacity 0.4s; }
+.obj.dim { opacity: 0.12; }
+.obj .b { position: absolute; right: -1.6cqh; top: -1.6cqh; width: 6cqh; height: 6cqh; border-radius: 50%; background: var(--good); color: var(--white); font: 800 3.8cqh/6cqh var(--font-display); text-align: center; rotate: calc(-1 * var(--r, 0deg)); animation: pop 0.35s ease-out; box-shadow: 0 0 0 0.5cqh var(--white); }
+.pad { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.num { width: 58px; height: 58px; border-radius: 50%; border: 0; background: var(--paper); color: var(--ink); font: 800 1.6rem/1 var(--font-display); cursor: pointer; box-shadow: 0 4px 0 var(--paper-edge); }
+.num:hover { background: var(--white); }
+.num.wrong { opacity: 0.3; animation: shake 0.4s; pointer-events: none; }
+.num.right { background: var(--good); color: var(--white); box-shadow: 0 4px 0 var(--good-deep); }
+.ask { display: inline-flex; align-items: center; gap: 10px; }
+.ask i { font-style: normal; font-size: 2.6rem; line-height: 1; }
+
+/* What Comes Next? */
+.pat { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--g); padding: 0 3cqw; }
+.pcard { width: var(--s); aspect-ratio: 1; flex: none; border-radius: 2cqh; background: var(--paper); border: 0.6cqh solid var(--line); display: grid; place-items: center; font-size: calc(var(--s) * 0.66); line-height: 1; transition: background 0.3s, border-color 0.3s; }
+.pat.hinted .pcard.u0 { background: #fff3c4; border-color: #e0b100; }
+.pat.hinted .pcard.u1 { background: #d9ecff; border-color: #6aa8e8; }
+.pcard.q { background: var(--mixed-soft); border: 0.6cqh dashed var(--mixed); color: var(--mixed); font: 800 calc(var(--s) * 0.6)/1 var(--font-display); }
+.pcard.q.found { background: var(--good-soft); border: 0.6cqh solid var(--good); color: inherit; font: 400 calc(var(--s) * 0.66)/1 var(--font-body); animation: pop 0.5s ease-out; }
+
+.statusrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; min-height: 44px; text-align: center; }
+.say { margin: 0; font: 800 1.3rem/1.2 var(--font-display); color: var(--ink); text-wrap: balance; }
+.clue { border: 2px dashed var(--line); border-radius: 14px; padding: 6px 14px; background: rgba(255, 255, 255, 0.5); color: var(--miss); font: 700 1.05rem/1.3 var(--font-body); }
+.clue.on { border-style: solid; border-color: var(--lvl); background: var(--paper); color: var(--ink); animation: pop 0.35s ease-out; }
+.clue b { color: var(--lvl-deep); }
+.answer { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 16px; animation: pop 0.45s ease-out; }
+.answer h2 { margin: 0; font: 800 clamp(2rem, 5vw, 3.2rem)/1 var(--font-display); color: var(--lvl-deep); }
+.answer .won { font: 800 1.3rem var(--font-display); color: var(--tc); }
+.answer .won.none { color: var(--ink-soft); }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.score { display: flex; align-items: center; gap: 10px; background: var(--paper); border-radius: 999px; padding: 6px 8px 6px 16px; border: 2px solid var(--line); font-weight: 800; }
+.score i { width: 12px; height: 12px; border-radius: 50%; background: var(--tc); }
+.score b { min-width: 2.2rem; text-align: center; background: var(--tc); color: var(--white); border-radius: 999px; padding: 2px 10px; font: 800 1.15rem/1.4 var(--font-display); font-variant-numeric: tabular-nums; }
+.score.bump { animation: pop 0.5s ease-out; }
+.score.turn { border-color: var(--tc); box-shadow: 0 0 0 2px var(--tc); }
+
+/* ---------- end ---------- */
+.end { display: grid; gap: 22px; }
+.end-head { text-align: center; }
+.end-head .eyebrow { font: 800 0.85rem var(--font-body); text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-soft); margin: 0; }
+.end-head h1 { margin: 4px 0 6px; font: 800 clamp(2.4rem, 7vw, 4.4rem)/1 var(--font-display); text-wrap: balance; }
+.end-head p { margin: 0; color: var(--ink-soft); font-size: 1.1rem; }
+.podium { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.podium li { display: grid; justify-items: center; gap: 2px; min-width: 150px; background: var(--paper); border-radius: 18px; padding: 14px 20px; border-top: 8px solid var(--tc); box-shadow: 0 10px 24px var(--shade); }
+.podium .place { font: 800 0.75rem var(--font-body); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+.podium .nm { font: 800 1.3rem var(--font-display); }
+.podium .pts { font: 800 2.4rem/1 var(--font-display); color: var(--tc); font-variant-numeric: tabular-nums; }
+.podium li.first { transform: translateY(-6px); }
+.found-box { background: var(--paper); border-radius: 22px; padding: 20px; box-shadow: 0 2px 0 var(--line), 0 14px 30px var(--shade); display: grid; gap: 14px; }
+.found-box h2 { margin: 0; font: 800 1.3rem var(--font-display); }
+.found-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
+.fcard { background: var(--white); border: 3px solid var(--lvl); border-radius: 16px; padding: 10px; display: grid; justify-items: center; gap: 2px; text-align: center; }
+.fcard .e { font-size: 2.6rem; line-height: 1.1; }
+.fcard small { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); }
+.fcard b { font: 800 1.1rem/1.1 var(--font-display); color: var(--lvl-deep); }
+.fcard span { font-size: 0.8rem; font-weight: 800; color: var(--tc); }
+.fcard .stars svg { width: 20px; height: 20px; }
+.end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; width: 100%; height: 100%; }
+
+[data-topic="animals"] { --lvl: var(--animals); --lvl-deep: var(--animals-deep); --lvl-soft: var(--animals-soft); }
+[data-topic="food"] { --lvl: var(--food); --lvl-deep: var(--food-deep); --lvl-soft: var(--food-soft); }
+[data-topic="home"] { --lvl: var(--home); --lvl-deep: var(--home-deep); --lvl-soft: var(--home-soft); }
+[data-topic="outdoors"] { --lvl: var(--outdoors); --lvl-deep: var(--outdoors-deep); --lvl-soft: var(--outdoors-soft); }
+[data-topic="mixed"] { --lvl: var(--mixed); --lvl-deep: var(--mixed-deep); --lvl-soft: var(--mixed-soft); }
+[data-team="0"] { --tc: var(--team-1); } [data-team="1"] { --tc: var(--team-2); } [data-team="2"] { --tc: var(--team-3); }
+[data-team="3"] { --tc: var(--team-4); } [data-team="4"] { --tc: var(--team-5); } [data-team="5"] { --tc: var(--team-6); }
+[data-team="-1"] { --tc: var(--miss); }
+@keyframes pop { 0% { scale: 0.92; } 60% { scale: 1.06; } 100% { scale: 1; } }
+@keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -8px; } 75% { translate: 8px; } }
+@keyframes drop { 0% { scale: 1.4; } 100% { scale: 1; } }
+@keyframes fade { from { opacity: 0; } }
+
+@media (max-width: 960px) {
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cards.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stage, .stage.count-stage { width: 100%; }
+}
+@media (max-width: 620px) {
+  .cards, .cards.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .row-fields { grid-template-columns: 1fr; }
+  .school-logo { height: 40px; margin-left: 0; }
+  .play-head { grid-template-columns: 1fr auto; }
+  .play-head .stamp { grid-column: 1 / -1; grid-row: 2; }
+  .stars svg { width: 26px; height: 26px; }
+  .stage { aspect-ratio: 4 / 3; }
+  .stage.next-stage { aspect-ratio: 16 / 7; }
+  .num { width: 46px; height: 46px; font-size: 1.3rem; }
+  .panel { padding: 16px; }
+  .btn { padding: 12px 16px; font-size: 1.05rem; }
+  .btn kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M6 10h11a3 3 0 0 1 6 0h11v11a3 3 0 0 0 0 6v7H23a3 3 0 0 0-6 0H6V27a3 3 0 0 1 0-6z" fill="#7b3fa8"></path>
+        <circle cx="20" cy="20" r="5" fill="#ffbe1a"></circle>
+      </svg>
+      Picture Puzzles
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true"></button>
+      <button class="icon-btn" id="fsBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+        Full screen
+      </button>
+      <button class="icon-btn danger" id="endBtn" type="button" hidden>End game</button>
+      <img class="school-logo" alt="The 10X School: Empowering Minds, Transforming Futures" width="319" height="52" src="data:image/png;base64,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">
+    </div>
+  </header>
+  <main id="screen"></main>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+{
+/* ---------------- pictures: the same 246 cards as Peekaboo Pictures ---------------- */
+const TOPICS = {
+  animals: { label: "Animals", kind: "an animal", data: `
+🐱|Cat|It says meow and has whiskers
+🐶|Dog|It barks and wags its tail
+🐟|Fish|It swims in water and has fins
+🐦|Bird|It has wings and sings in the trees
+🐍|Snake|It is long and wiggly and goes hiss
+🐌|Snail|It is slow and carries a shell
+🕷️|Spider|It has eight legs and makes webs
+🐢|Turtle|It hides inside its hard shell
+🐷|Pig|It is pink and says oink
+🐰|Rabbit|It has long ears and hops
+🦆|Duck|It swims in the pond and says quack
+🦋|Butterfly|It has pretty wings and flies to flowers
+🐭|Mouse|It is tiny and squeaks
+🐝|Bee|It buzzes and makes honey
+🐘|Elephant|It is very big and has a long trunk
+🦒|Giraffe|It has a very long neck
+🐸|Frog|It is green and jumps and says ribbit
+🦉|Owl|It says hoo-hoo at night
+🦁|Lion|The king of the jungle; it roars
+🐄|Cow|It gives us milk and says moo
+🐴|Horse|You can ride it, and it says neigh
+🐑|Sheep|It is woolly and says baa
+🐐|Goat|It has a little beard and loves to climb
+🐔|Hen|It lays eggs on the farm
+🐤|Chick|A tiny yellow baby bird that says cheep
+🐧|Penguin|A black and white bird that swims but cannot fly
+🐻|Bear|It is big and furry and loves honey
+🐼|Panda|A black and white bear that eats bamboo
+🐨|Koala|It sleeps in trees in Australia
+🐯|Tiger|A big orange cat with black stripes
+🦓|Zebra|It looks like a horse with black and white stripes
+🐒|Monkey|It swings in trees and loves bananas
+🦍|Gorilla|A very big, strong ape
+🐫|Camel|It has humps and walks in the desert
+🦘|Kangaroo|It hops and keeps its baby in a pouch
+🦔|Hedgehog|It is small and covered in spikes
+🐿️|Squirrel|It has a bushy tail and hides nuts
+🦊|Fox|It is orange with a bushy tail
+🐺|Wolf|It howls at the moon
+🦌|Deer|It has antlers on its head
+🦏|Rhino|It has a big horn on its nose
+🦛|Hippo|It is huge and loves the river
+🐊|Crocodile|It has a long mouth with lots of teeth
+🦎|Lizard|A small reptile that runs up walls
+🦖|Dinosaur|It lived a very, very long time ago
+🐳|Whale|The biggest animal in the sea; it sprays water
+🐬|Dolphin|A clever sea animal that jumps and clicks
+🦈|Shark|A big fish with sharp teeth
+🐙|Octopus|It lives in the sea and has eight arms
+🦀|Crab|It walks sideways and has claws
+🐞|Ladybird|A little red bug with black spots
+🐜|Ant|A tiny insect that works very hard
+🐛|Caterpillar|It wiggles, then turns into a butterfly
+🦜|Parrot|A colourful bird that can talk
+🦚|Peacock|A bird with a big, beautiful tail
+🦩|Flamingo|A pink bird that stands on one leg
+🦢|Swan|A white bird with a long neck
+🦇|Bat|It flies at night and sleeps upside down
+🦥|Sloth|It is very, very slow and hangs in trees
+🦦|Otter|It floats on its back in the water
+🦄|Unicorn|A magic horse with a horn
+🦃|Turkey|A big farm bird that says gobble gobble
+🦅|Eagle|A big bird with sharp eyes that flies high
+🐆|Leopard|A big cat with spots` },
+  food: { label: "Food", kind: "something to eat", data: `
+🍎|Apple|It is round and red and grows on trees
+🍌|Banana|It is long and yellow, and monkeys love it
+🍦|Ice cream|It is cold and sweet in a cone
+🎂|Cake|You blow out the candles on your birthday
+🍕|Pizza|It is cut into triangle slices
+🥚|Egg|A hen lays it
+🥕|Carrot|It is orange, and rabbits love it
+🍇|Grapes|They are small and round and grow in bunches
+🍒|Cherry|Two little red balls on a stalk
+🍉|Watermelon|It is green outside and red inside
+🍪|Cookie|It is round and has chocolate chips
+🍭|Lollipop|A sweet candy on a stick
+🍞|Bread|You make sandwiches with it
+🧀|Cheese|It is yellow and has holes, and mice love it
+🍄|Mushroom|It looks like a little umbrella
+🍓|Strawberry|It is red with tiny seeds on the outside
+🍍|Pineapple|It is spiky with green leaves on top
+🥛|Milk|A white drink that comes from cows
+🍊|Orange|A round fruit with the same name as its colour
+🍋|Lemon|It is yellow and very sour
+🍐|Pear|A green fruit, thin at the top and round at the bottom
+🍑|Peach|A soft fruit with fuzzy skin
+🥭|Mango|A sweet orange fruit, the king of fruits
+🥥|Coconut|It is hairy and brown, with water inside
+🥝|Kiwi|It is brown and fuzzy outside, green inside
+🍅|Tomato|It is red and juicy, and makes ketchup
+🍆|Aubergine|A shiny purple vegetable, also called brinjal
+🥑|Avocado|It is green with a big seed in the middle
+🌽|Corn|Yellow kernels on a cob
+🥦|Broccoli|It looks like a little green tree
+🥒|Cucumber|It is long, green and cool
+🌶️|Chilli|It is red and very hot to eat
+🧅|Onion|Chopping it can make you cry
+🧄|Garlic|It smells very strong
+🥔|Potato|You make chips and mash from it
+🥜|Peanuts|Small nuts that grow in a shell
+🍔|Burger|A round bun with a patty inside
+🍟|Fries|Long thin potato sticks, eaten with ketchup
+🌭|Hot dog|A sausage in a long bun
+🥪|Sandwich|Two slices of bread with something in between
+🌮|Taco|A folded shell filled with yummy things
+🍝|Spaghetti|Long, thin noodles with tomato sauce
+🍜|Noodles|Long and slurpy, eaten from a bowl
+🍚|Rice|Lots of tiny white grains in a bowl
+🍩|Doughnut|A sweet round cake with a hole in the middle
+🧁|Cupcake|A small cake with icing on top
+🍫|Chocolate|A sweet brown treat in a bar
+🍬|Sweet|A candy wrapped in shiny paper
+🍿|Popcorn|You eat it at the cinema
+🥨|Pretzel|A salty snack tied in a knot
+🥐|Croissant|A curly pastry for breakfast
+🥞|Pancakes|A stack of flat cakes with syrup
+🧇|Waffle|A crispy cake with little squares
+🍯|Honey|Sweet and sticky, made by bees
+🥧|Pie|It has a crust with fruit inside
+🧃|Juice box|A drink in a little box with a straw
+☕|Tea|A hot drink in a cup
+🍗|Chicken leg|A piece of chicken you hold by the bone
+🍈|Melon|A big round fruit with a soft inside
+🥗|Salad|A bowl of fresh green leaves
+🧈|Butter|Yellow and soft, you spread it on toast` },
+  home: { label: "Home & toys", kind: "a thing at home", data: `
+🎈|Balloon|You blow it up and it floats
+🪁|Kite|It flies in the sky on a string
+🧸|Teddy bear|A soft toy you hug at bedtime
+🏠|House|People live in it; it has a door and windows
+🛏️|Bed|You sleep in it at night
+🪑|Chair|You sit on it
+📖|Book|It has pages and stories inside
+⏰|Clock|It tells you the time
+🔑|Key|It opens a door
+👓|Glasses|You wear them to see better
+🎩|Hat|You wear it on your head
+👟|Shoe|You wear it on your foot
+☂️|Umbrella|It keeps you dry in the rain
+🎁|Present|A box with a bow on top
+✂️|Scissors|You cut paper with them
+✏️|Pencil|You write and draw with it
+🤖|Robot|A machine that walks and beeps
+👑|Crown|A king or queen wears it
+⚽|Football|You kick it into the goal
+🧦|Socks|You wear them on your feet, inside your shoes
+👕|T-shirt|You wear it on your body
+👖|Jeans|Blue trousers you wear on your legs
+👗|Dress|A pretty thing to wear to a party
+🧤|Gloves|They keep your hands warm
+🧣|Scarf|It keeps your neck warm in winter
+🎒|School bag|You carry your books to school in it
+💍|Ring|You wear it on your finger
+🪀|Yo-yo|A toy that goes up and down on a string
+🎲|Dice|A cube with dots you roll in a game
+🧩|Puzzle|Pieces that fit together to make a picture
+🎨|Paints|Colours you use to make a picture
+🖍️|Crayon|A colourful stick you draw with
+📏|Ruler|You draw straight lines with it
+📦|Box|You put things inside it
+🔨|Hammer|You bang in nails with it
+🛁|Bath|You wash in it with bubbles
+🚪|Door|You open it to go into a room
+🛋️|Sofa|A soft seat for the whole family
+💡|Light bulb|It lights up the room
+🕯️|Candle|It has a little flame on top
+📺|Television|You watch cartoons on it
+📱|Phone|You call people with it
+💻|Computer|You type and play games on it
+⌚|Watch|You wear it on your wrist to tell the time
+🔔|Bell|It goes ding-dong
+🥁|Drum|You bang it, boom boom
+🎸|Guitar|You strum its strings to play music
+🎺|Trumpet|You blow into it, toot toot
+🎻|Violin|You play it with a bow
+🎹|Piano|It has black and white keys
+🏀|Basketball|You bounce it and throw it into a hoop
+🛹|Skateboard|A board with wheels you ride on
+🧹|Broom|You sweep the floor with it
+🧺|Basket|You carry things in it
+🔦|Torch|It shines a light in the dark
+✉️|Letter|You send it in the post
+📷|Camera|You take photos with it
+🎀|Ribbon|A pretty bow for your hair or a present
+🧲|Magnet|It sticks to metal
+🥄|Spoon|You eat soup with it
+🧽|Sponge|It is soft and soaks up water` },
+  outdoors: { label: "Outdoors", kind: "something outside", data: `
+☀️|Sun|It is hot and bright in the sky
+🌙|Moon|You see it in the sky at night
+⭐|Star|It twinkles at night
+🌈|Rainbow|It has lots of colours after the rain
+🌳|Tree|It is tall with leaves and branches
+🌻|Sunflower|A tall yellow flower that looks at the sun
+⛄|Snowman|You build it with snow
+🚗|Car|It has four wheels and goes vroom
+⛵|Boat|It floats on the water
+🚂|Train|It goes choo-choo on the tracks
+🚀|Rocket|It flies up to space
+✈️|Aeroplane|It flies high with big wings
+🚲|Bicycle|It has two wheels and pedals
+🚌|Bus|A big vehicle that takes you to school
+🚒|Fire engine|A red truck that puts out fires
+🏰|Castle|A king and queen live here
+☁️|Cloud|It is white and fluffy in the sky
+🌧️|Rain|Drops of water falling from the clouds
+❄️|Snowflake|A tiny piece of snow
+⚡|Lightning|A bright flash in a storm
+🌊|Wave|The sea rolls in and splashes
+🌋|Volcano|A mountain with fire inside
+⛰️|Mountain|It is very, very tall and pointy
+🏝️|Island|Land with water all around it
+🏖️|Beach|Sand and sea where you build sandcastles
+🌵|Cactus|A prickly plant in the desert
+🌴|Palm tree|A tall tree with coconuts at the beach
+🍁|Leaf|It falls from trees in autumn
+🍀|Clover|A little green plant with four leaves for luck
+🌷|Tulip|A colourful spring flower shaped like a cup
+🌹|Rose|A red flower with thorns
+🌼|Daisy|A small white and yellow flower
+🌲|Pine tree|A tall green tree with needles
+🔥|Fire|It is hot and orange
+💧|Water drop|One tiny drop of water
+🌍|Earth|The planet we live on
+🪐|Planet|It has a ring around it, far away in space
+🌪️|Tornado|A spinning wind storm
+🐚|Seashell|You find it on the beach
+🚑|Ambulance|It takes sick people to hospital
+🚓|Police car|It goes nee-naw with flashing lights
+🚕|Taxi|A yellow car that you pay to ride in
+🚜|Tractor|A farmer drives it in the field
+🚚|Lorry|A big truck that carries things
+🏍️|Motorbike|It has two wheels and goes very fast
+🛴|Scooter|You push it along with one foot
+🚁|Helicopter|It flies with spinning blades on top
+🚢|Ship|A very big boat on the sea
+🛸|UFO|A flying saucer from space
+🚦|Traffic light|Red means stop, green means go
+⛺|Tent|You sleep in it when you go camping
+🎡|Big wheel|A giant wheel you ride at the fair
+⛲|Fountain|Water shoots up in the park
+🏫|School|You go there to learn
+🏥|Hospital|Doctors and nurses work here
+🌉|Bridge|You cross over the river on it
+🎪|Circus|A big tent with clowns and tricks
+⚓|Anchor|It stops a ship from floating away
+🛶|Canoe|A small boat you paddle
+🪂|Parachute|It helps you float down from the sky` },
+};
+const POOL = { all: [] };
+Object.entries(TOPICS).forEach(([key, t]) => {
+  POOL[key] = t.data.trim().split("\n").map((line) => {
+    const [emo, word, clue] = line.split("|").map((s) => s.trim());
+    return { emo, word, clue, topic: key };
+  });
+  POOL.all.push(...POOL[key]);
+});
+const BY_WORD = new Map(POOL.all.map((p) => [p.word, p]));
+
+/* ---------------- Who Am I? riddles: three clues each, hardest first ---------------- */
+const RIDDLES = `
+Cow|I live on a farm.|I am black and white.|I give you milk and I say moo!
+Cat|I have soft fur and whiskers.|I like to chase mice.|I say meow!
+Dog|I love to go for walks.|I wag my tail when I am happy.|I say woof woof!
+Duck|I have two legs and feathers.|I like to swim in the pond.|I say quack quack!
+Elephant|I am very, very big and grey.|I have big floppy ears.|I have a long trunk!
+Giraffe|I live in Africa and I eat leaves.|I have brown spots.|I have a very, very long neck!
+Lion|I am a big wild cat.|I have a big fluffy mane.|I am the king of the jungle and I roar!
+Monkey|I live in the trees.|I have a long tail and I love to climb.|I love to eat bananas!
+Penguin|I am a bird, but I cannot fly.|I live where it is very cold.|I am black and white and I waddle!
+Frog|I can jump very far.|I am green and I live near the pond.|I say ribbit!
+Bee|I am small and I can fly.|I am yellow and black.|I buzz and I make honey!
+Kangaroo|I live in Australia.|I hop on my big back legs.|I carry my baby in my pouch!
+Owl|I am a bird with big round eyes.|I wake up at night.|I say hoo-hoo!
+Snake|I have no legs.|I am long and I wiggle on the ground.|I say hiss!
+Fish|I live in the water.|I have fins and a tail.|I swim and swim, and I cannot walk!
+Rabbit|I am small and fluffy.|I have a little round tail.|I have long ears, I hop and I love carrots!
+Banana|I am a fruit.|You peel me before you eat me.|I am long and yellow, and monkeys love me!
+Apple|I am a fruit that grows on a tree.|I am round and crunchy.|I am red or green, and one a day keeps the doctor away!
+Ice cream|I am a sweet treat.|I am very cold and I melt in the sun.|You lick me from a cone!
+Carrot|I am a vegetable that grows under the ground.|I am long and pointy.|I am orange and rabbits love me!
+Egg|I am white or brown.|You can boil me or fry me.|A hen lays me!
+Pizza|I am round and flat.|I have tomato and cheese on top.|You cut me into triangle slices!
+Watermelon|I am a big fruit.|I have lots of black seeds.|I am green outside and red inside!
+Lemon|I am a fruit.|I am yellow.|I am very, very sour!
+Teddy bear|I am a toy.|I am soft and fluffy.|You hug me when you go to bed!
+Clock|I hang on the wall.|I have hands but no fingers.|I tell you the time, tick tock!
+Umbrella|I open up wide.|I have a long handle.|I keep you dry in the rain!
+Bed|I am in your bedroom.|I have a pillow and a blanket.|You sleep in me at night!
+Scissors|I have two holes for your fingers.|I open and close, snip snip.|You cut paper with me!
+Balloon|I am round and colourful.|You blow air into me.|I float, and I go pop!
+Book|I have a cover.|I have lots of pages.|I have stories inside to read!
+Shoe|You have two of me.|I have laces or straps.|You wear me on your foot!
+Sun|I am up in the sky.|I am very, very hot.|I am yellow and bright and I shine in the day!
+Moon|I am up in the sky.|Sometimes I am round, sometimes I look like a banana.|You see me at night!
+Rainbow|I am up in the sky.|I come when there is sun and rain.|I have lots of colours in a curve!
+Snowman|I am cold and white.|I have a carrot nose.|You build me with snow!
+Train|I am very long.|I run on tracks.|I go choo-choo!
+Fire engine|I am a big truck.|I am red and I have a ladder.|I go nee-naw and put out fires!
+Rocket|I am very fast.|I go 3, 2, 1, blast off!|I fly up to space!
+Tree|I am very tall.|Birds make nests in me.|I have a trunk, branches and green leaves!
+`.trim().split("\n").map((l) => { const [word, ...clues] = l.split("|"); return { ...BY_WORD.get(word), clues }; });
+
+const TYPES = {
+  missing: { label: "What's Missing?", meta: "Remember the pictures; one disappears", mini: '🐱🍎<span class="gap">?</span>🚗' },
+  who: { label: "Who Am I?", meta: "Three clues, guess early for more stars", mini: '<b>1</b>·<b>2</b>·<b>3</b> 🐮' },
+  count: { label: "Count It!", meta: "How many? Hold up your fingers", mini: '🍎🍎🍎 <b>= 3</b>' },
+  next: { label: "What Comes Next?", meta: "Finish the pattern", mini: '🍎🍌🍎🍌<span class="gap">?</span>' },
+};
+const DEFAULT_NAMES = ["Lions", "Pandas", "Eagles", "Dolphins", "Tigers", "Owls"];
+const CONFETTI = ["#e53935", "#fb8c00", "#f9a825", "#43a047", "#1e88e5", "#8e24aa", "#ec5fa0", "#00897b"];
+
+/* ---------------- helpers ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+const STAR = '<svg viewBox="0 0 24 24" class="CLS" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"></path></svg>';
+const starsHTML = (n, max = 3) => Array.from({ length: max }, (_, i) => STAR.replace("CLS", i < n ? "on" : "off")).join("");
+
+/* ---------------- sound ---------------- */
+let actx = null;
+function tone(freq, dur = 0.15, type = "sine", vol = 0.14, when = 0) {
+  if (S.muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+const sfx = {
+  pop: () => { tone(620, 0.08, "sine", 0.16); tone(940, 0.1, "sine", 0.12, 0.05); },
+  tick: () => tone(880, 0.08, "square", 0.06),
+  count: (i) => tone(392 * Math.pow(2, i / 12), 0.14, "triangle", 0.12),
+  hint: () => { tone(660, 0.12, "triangle", 0.1); tone(880, 0.16, "triangle", 0.1, 0.1); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, "triangle", 0.12, i * 0.09)),
+  miss: () => tone(250, 0.3, "triangle", 0.1),
+  show: () => [440, 523, 659].forEach((f, i) => tone(f, 0.2, "triangle", 0.08, i * 0.1)),
+  fanfare: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.6 : 0.18, "square", 0.06, i * 0.15)),
+};
+function say(text) {
+  if (S.muted) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.85; u.pitch = 1.1; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ---------------- state ---------------- */
+let S = {
+  screen: "setup",
+  settings: Object.assign({ topic: "mixed", types: ["missing", "who", "count", "next"], turns: 2, pics: 6, teamCount: 2, names: DEFAULT_NAMES.slice() }, store.get("pz-settings", {})),
+  teams: [], queue: [], idx: 0, history: [], cur: null,
+  muted: store.get("pz-muted", false),
+};
+S.settings.types = (S.settings.types || []).filter((t) => TYPES[t]);
+if (!S.settings.types.length) S.settings.types = Object.keys(TYPES);
+const oneTeam = () => S.teams.length === 1;
+const teamOf = (i) => i % S.teams.length;
+const poolOf = (topic) => POOL[topic === "mixed" ? "all" : topic];
+
+/* least-recently used first, so pictures don't repeat until the list has been used up */
+function pickFresh(list, n, key) {
+  const used = store.get(key, []).filter((w) => typeof w === "string");
+  const seen = new Set(used), byWord = new Map(list.map((c) => [c.word, c]));
+  const fresh = shuffle(list.filter((c) => !seen.has(c.word)));
+  const oldest = used.filter((w) => byWord.has(w)).map((w) => byWord.get(w));
+  const picks = fresh.concat(oldest).slice(0, n);
+  const pw = new Set(picks.map((p) => p.word));
+  store.set(key, used.filter((w) => !pw.has(w)).concat(picks.map((p) => p.word)));
+  return shuffle(picks);
+}
+const others = (pool, not, n) => shuffle(pool.filter((p) => !not.includes(p.word))).slice(0, n);
+
+function makeRound(type, item, level, pool) {
+  if (type === "missing") {
+    const n = 4 + level, set = [item, ...others(pool, [item.word], n - 1)];
+    shuffle(set);
+    return { type, topic: item.topic, answer: item, cards: set.map((p) => ({ emo: p.emo, word: p.word })), gone: set.indexOf(item) };
+  }
+  if (type === "count") {
+    const lo = [2, 4, 5][level], hi = [5, 7, 10][level], n = rint(lo, hi);
+    const extras = others(pool, [item.word], level === 0 ? 1 : 2).map((p) => ({ emo: p.emo, n: rint(2, 5) }));
+    const objs = [{ emo: item.emo, n }, ...extras].flatMap((g, gi) => Array.from({ length: g.n }, () => ({ emo: g.emo, t: gi === 0 })));
+    const cells = shuffle([...Array(28).keys()]).slice(0, objs.length);
+    shuffle(objs);
+    objs.forEach((o, k) => { const c = cells[k]; o.x = ((c % 7) + 0.5 + (Math.random() - 0.5) * 0.5) / 7 * 100; o.y = (Math.floor(c / 7) + 0.5 + (Math.random() - 0.5) * 0.4) / 4 * 100; o.r = rint(-15, 15); o.s = (90 + rint(0, 25)) / 100; });
+    let k = 0; objs.forEach((o) => { if (o.t) o.k = ++k; });
+    return { type, topic: item.topic, answer: item, n, objs };
+  }
+  if (type === "next") {
+    const shapes = [["AB"], ["AAB", "ABB"], ["ABC", "AABB"]][level], shape = shapes[rint(0, shapes.length - 1)];
+    const letters = [...new Set(shape)], els = [item, ...others(pool, [item.word], letters.length - 1)];
+    const unit = [...shape].map((ch) => els[letters.indexOf(ch)]);
+    const shown = unit.length * (unit.length >= 4 ? 2 : unit.length === 3 ? 2 : 3);
+    const seq = Array.from({ length: shown + 1 }, (_, i) => unit[i % unit.length]);
+    const ans = seq.pop();
+    return { type, topic: item.topic, answer: ans, shape, seq: seq.map((p, i) => ({ emo: p.emo, u: Math.floor(i / unit.length) % 2 })), unitLen: unit.length };
+  }
+  return { type, topic: item.topic, answer: item, clues: item.clues };
+}
+function buildQueue() {
+  const st = S.settings, tc = st.teamCount, total = tc === 1 ? st.pics : tc * st.turns;
+  const types = shuffle(st.types.slice());
+  const plan = Array.from({ length: total }, (_, i) => types[(i + Math.floor(i / tc)) % types.length]);
+  const pool = poolOf(st.topic);
+  const riddles = RIDDLES.filter((r) => st.topic === "mixed" || r.topic === st.topic);
+  const whoPicks = pickFresh(riddles, plan.filter((t) => t === "who").length, "pz-who-used");
+  const picPicks = pickFresh(pool, plan.filter((t) => t !== "who").length, "pz-used");
+  return plan.map((type, i) => makeRound(type, type === "who" ? whoPicks.shift() || riddles[rint(0, riddles.length - 1)] : picPicks.shift(), Math.min(2, Math.floor(i / Math.max(2, tc))), poolOf(st.topic === "mixed" ? "mixed" : st.topic)));
+}
+function startGame() {
+  const st = S.settings;
+  store.set("pz-settings", st);
+  S.teams = st.teamCount === 1 ? [{ name: "Whole class", score: 0 }]
+    : Array.from({ length: st.teamCount }, (_, i) => ({ name: (st.names[i] || "").trim() || DEFAULT_NAMES[i], score: 0 }));
+  S.queue = buildQueue(); S.idx = 0; S.history = []; S.screen = "play";
+  loadTurn();
+}
+function loadTurn() {
+  const q = S.queue[S.idx];
+  S.cur = { phase: q.type === "missing" ? "look" : "play", clue: 0, hint: false, wrong: [], stars: 0, counted: 0 };
+  render();
+  if (q.type === "who") setTimeout(() => say(q.clues[0]), 400);
+}
+function potential() {
+  const c = S.cur, q = S.queue[S.idx];
+  if (q.type === "who") return 3 - c.clue;
+  if (q.type === "count") return c.wrong.length ? 1 : c.hint ? 2 : 3;
+  return c.hint ? 2 : 3;
+}
+
+/* ---------------- actions ---------------- */
+let eyesTimer = null;
+function step() {
+  const c = S.cur, q = S.queue[S.idx]; if (!c) return;
+  if (q.type === "missing" && c.phase === "look") {
+    c.phase = "eyes"; sfx.pop(); renderStage(); renderPhase();
+    let n = 3; const tick = () => { const el = $(".eyes span"); if (el) el.textContent = n; sfx.tick(); };
+    tick(); clearInterval(eyesTimer);
+    eyesTimer = setInterval(() => { n--; if (n > 0) tick(); else { clearInterval(eyesTimer); c.phase = "play"; sfx.pop(); say("Open your eyes! What's missing?"); renderStage(); renderPhase(); } }, reduced ? 700 : 1000);
+  } else if (q.type === "who" && c.phase === "play" && c.clue < 2) {
+    c.clue++; sfx.hint(); renderStage(); renderMeter(true); renderPhase(); say(q.clues[c.clue]);
+  }
+}
+function showHint() {
+  const c = S.cur, q = S.queue[S.idx];
+  if (!c || c.phase !== "play" || c.hint || q.type === "who") return;
+  c.hint = true; sfx.hint(); renderStage(); renderMeter(true); renderPhase();
+}
+function pickNumber(k) {
+  const c = S.cur, q = S.queue[S.idx];
+  if (!c || c.phase !== "play" || q.type !== "count" || c.wrong.includes(k)) return;
+  if (k === q.n) { finish(potential()); return; }
+  c.wrong.push(k); sfx.miss(); renderPad(); renderMeter(true);
+  if (c.wrong.length >= 2) setTimeout(() => finish(0), 700);
+}
+let countTimer = null;
+function countUp() {
+  const q = S.queue[S.idx], c = S.cur; clearInterval(countTimer);
+  if (reduced) { c.counted = q.n; renderStage(); return; }
+  countTimer = setInterval(() => {
+    if (!S.cur || S.cur !== c || c.counted >= q.n) { clearInterval(countTimer); return; }
+    c.counted++; sfx.count(c.counted); renderStage();
+  }, 450);
+}
+function finish(stars) {
+  const c = S.cur; if (!c || c.phase === "reveal") return;
+  clearInterval(eyesTimer);
+  const q = S.queue[S.idx], t = teamOf(S.idx);
+  c.phase = "reveal"; c.stars = stars;
+  if (stars) { S.teams[t].score += stars; const chip = document.querySelector(`.score[data-team="${t}"]`); if (chip) { chip.querySelector("b").textContent = S.teams[t].score; chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump"); } sfx.win(); }
+  else sfx.show();
+  S.history.push({ type: q.type, topic: q.topic, emo: q.answer.emo, word: q.answer.word, n: q.n, team: t, stars });
+  if (q.type === "count") { countUp(); setTimeout(() => say(String(q.n)), q.n * 450 + 300); }
+  else setTimeout(() => say(q.answer.word + "!"), 500);
+  renderStage(); renderMeter(); renderPhase(); renderPad();
+  setTimeout(() => { const b = $("#nextBtn"); if (b) b.focus({ preventScroll: true }); }, 50);
+}
+function next() { const c = S.cur; if (!c || c.phase !== "reveal") return; clearInterval(countTimer); S.idx++; if (S.idx >= S.queue.length) endGame(); else loadTurn(); }
+function endGame() { clearInterval(eyesTimer); clearInterval(countTimer); S.screen = "end"; S.cur = null; render(); if (S.history.length) { sfx.fanfare(); confetti(); } }
+
+/* ---------------- rendering ---------------- */
+const screen = $("#screen");
+function render() {
+  $("#endBtn").hidden = S.screen !== "play";
+  resetEndBtn();
+  if (S.screen === "setup") renderSetup(); else if (S.screen === "play") renderPlay(); else renderEnd();
+  renderSound();
+}
+const seg = (name, opts, val) => `<div class="seg">${opts.map(([v, l]) =>
+  `<label><input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${String(val) === String(v) ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>`;
+
+function renderSetup() {
+  const st = S.settings;
+  const topicCard = (key, name, emos, meta) => `<label class="pick-card" data-topic="${key}">
+    <input type="radio" name="topic" id="topic-${key}" value="${key}" ${st.topic === key ? "checked" : ""}>
+    <span class="card"><span class="card-emo" aria-hidden="true">${emos}</span><span class="card-name">${name}</span><span class="card-meta">${meta}</span></span></label>`;
+  const sample = (k) => POOL[k].slice(0, 4).map((p) => p.emo).join("");
+  screen.innerHTML = `
+  <section class="setup">
+    <div class="hero">
+      <div class="hero-cards" aria-hidden="true"><span style="rotate:-6deg">🐱</span><span style="rotate:4deg;color:#7b3fa8">?</span><span style="rotate:-3deg;color:#2e9e57">3</span><span style="rotate:5deg">🍌</span></div>
+      <h1>Think, count and remember!</h1>
+      <p>Four quick puzzles for little ones. Share your screen and run it yourself; the children answer out loud or hold up fingers. Faster answers win more stars.</p>
+    </div>
+    <form class="panel" id="setupForm">
+      <fieldset class="field"><legend>Pictures about</legend><div class="cards">
+        ${Object.entries(TOPICS).map(([k, t]) => topicCard(k, t.label, sample(k), `${POOL[k].length} pictures`)).join("")}
+        ${topicCard("mixed", "Mix it up", "🐱🍎🎈☀️", `All ${POOL.all.length} pictures`)}
+      </div></fieldset>
+      <fieldset class="field"><legend>Puzzles to play (pick one or more)</legend><div class="cards four">
+        ${Object.entries(TYPES).map(([k, t]) => `<label class="pick-card"><input type="checkbox" name="types" id="type-${k}" value="${k}" ${st.types.includes(k) ? "checked" : ""}>
+          <span class="card"><span class="mini" aria-hidden="true">${t.mini}</span><span class="card-name">${t.label}</span><span class="card-meta">${t.meta}</span></span><span class="tick" aria-hidden="true">✓</span></label>`).join("")}
+      </div></fieldset>
+      <div class="row-fields">
+        <fieldset class="field"><legend>Teams</legend>${seg("teamCount", [[1, "Whole class"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]], st.teamCount)}</fieldset>
+        <fieldset class="field"><legend id="turnsLegend"></legend><div id="turnsBox"></div></fieldset>
+      </div>
+      <div id="teamNames"></div>
+      <div class="start-row">
+        <div class="keys-help"><span><b>Space</b> close eyes / next clue</span><span><b>1–9, 0</b> count answer (0 = 10)</span><span><b>G</b> they got it</span><span><b>H</b> help</span><span><b>A</b> show answer</span><span><b>Enter</b> next</span></div>
+        <button class="btn primary big" type="submit" id="startBtn">Let's play →</button>
+      </div>
+    </form>
+  </section>`;
+  const renderTeams = () => {
+    const one = st.teamCount === 1;
+    $("#turnsLegend").textContent = one ? "How many puzzles" : "Turns for each team";
+    $("#turnsBox").innerHTML = one ? seg("pics", [[4, "4"], [6, "6"], [8, "8"], [10, "10"]], st.pics) : seg("turns", [[1, "1"], [2, "2"], [3, "3"]], st.turns);
+    const box = $("#teamNames");
+    if (one) { box.innerHTML = `<p class="note">The whole class plays together and collects stars. The puzzles get a little harder as you go.</p>`; return; }
+    box.innerHTML = `<div class="teams-grid" style="--cols:${st.teamCount === 2 || st.teamCount === 4 ? 2 : 3}">${Array.from({ length: st.teamCount }, (_, i) => `
+      <label class="team-input" data-team="${i}"><i></i><input type="text" id="team-${i}" maxlength="18" value="${esc(st.names[i] || DEFAULT_NAMES[i])}" aria-label="Team ${i + 1} name"></label>`).join("")}</div>
+      <p class="note" style="margin-top:10px">Teams take turns, and only that team answers. Each new turn is a little harder, the same for every team.</p>`;
+    box.querySelectorAll("input").forEach((inp, i) => inp.addEventListener("input", () => { st.names[i] = inp.value; store.set("pz-settings", st); }));
+  };
+  renderTeams();
+  const form = $("#setupForm");
+  form.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.name === "types") {
+      const sel = [...form.querySelectorAll('input[name="types"]:checked')].map((x) => x.value);
+      if (!sel.length) { t.checked = true; return; }
+      st.types = sel;
+    }
+    if (t.name === "topic") st.topic = t.value;
+    if (t.name === "turns") st.turns = +t.value;
+    if (t.name === "pics") st.pics = +t.value;
+    if (t.name === "teamCount") { st.teamCount = +t.value; renderTeams(); }
+    store.set("pz-settings", st);
+  });
+  form.addEventListener("submit", (e) => { e.preventDefault(); sfx.pop(); startGame(); });
+}
+
+function renderPlay() {
+  const q = S.queue[S.idx], t = teamOf(S.idx);
+  const dots = S.queue.map((_, i) => `<li data-team="${teamOf(i)}" class="${i < S.idx ? "done" : i === S.idx ? "now" : ""}"></li>`).join("");
+  screen.innerHTML = `
+  <section class="play" data-topic="${q.topic}" data-team="${t}">
+    <div class="play-head">
+      <div class="progress"><span class="count">Puzzle ${S.idx + 1} <small>of ${S.queue.length}</small></span><ol class="dots" aria-hidden="true">${dots}</ol></div>
+      <div class="stamp">${oneTeam() ? "<b>Everyone</b>" : `<b>${esc(S.teams[t].name)}</b>`}${TYPES[q.type].label}</div>
+      <div class="meter" id="meter"></div>
+    </div>
+    <div class="stage ${q.type === "count" ? "count-stage" : q.type === "next" ? "next-stage" : ""}" id="stage" aria-live="polite"></div>
+    ${q.type === "count" ? `<div class="pad" id="pad"></div>` : ""}
+    <div id="status"></div>
+    <div id="actions"></div>
+    <div class="scores">${S.teams.map((tm, i) => `<div class="score ${i === t && !oneTeam() ? "turn" : ""}" data-team="${i}"><i></i>${esc(tm.name)}<b>${tm.score}</b></div>`).join("")}</div>
+  </section>`;
+  renderStage(); renderPad(); renderMeter(); renderPhase();
+}
+function renderStage() {
+  const q = S.queue[S.idx], c = S.cur, st = $("#stage"), done = c.phase === "reveal";
+  if (!st) return;
+  if (q.type === "missing") {
+    const n = q.cards.length, cols = n <= 5 ? n : 3, cw = n <= 5 ? `min(${(86 / n).toFixed(1)}cqw, 60cqh)` : "34cqh";
+    if (c.phase === "eyes") { st.innerHTML = `<div class="eyes"><i>🙈</i><b>Close your eyes!</b><span>3</span></div>`; return; }
+    st.innerHTML = `<div class="mgrid" style="--cols:${cols};--cw:${cw}">${q.cards.map((p, i) => {
+      if (i === q.gone && c.phase === "play") return `<div class="mcard gap"><i>?</i></div>`;
+      return `<div class="mcard ${i === q.gone && done ? "found" : ""}"><i>${p.emo}</i><b>${esc(p.word)}</b></div>`;
+    }).join("")}</div>`;
+  } else if (q.type === "who") {
+    st.innerHTML = `<div class="who"><div><div class="mbox ${done ? "open" : ""}">${done ? q.answer.emo : "?"}</div>${done ? `<p class="answer-name">${esc(q.answer.word)}</p>` : ""}</div>
+      <ol class="clues">${q.clues.map((cl, i) => i <= c.clue || done ? `<li class="${i === c.clue && !done ? "new" : ""}"><em>${i + 1}</em><span>${esc(cl)}</span></li>` : `<li class="wait"><em>${i + 1}</em><span>…</span></li>`).join("")}</ol></div>`;
+  } else if (q.type === "count") {
+    st.innerHTML = `<div class="scene">${q.objs.map((o) => `<span class="obj ${(c.hint || done) && !o.t ? "dim" : ""}" style="left:${o.x.toFixed(1)}%;top:${o.y.toFixed(1)}%;rotate:${o.r}deg;scale:${o.s};--r:${o.r}deg">${o.emo}${done && o.t && o.k <= c.counted ? `<b class="b">${o.k}</b>` : ""}</span>`).join("")}</div>`;
+  } else {
+    const n = q.seq.length + 1;
+    st.innerHTML = `<div class="pat ${c.hint || done ? "hinted" : ""}" style="--s:min(calc((96cqw - ${n - 1} * 1.4cqw) / ${n}), 70cqh);--g:1.4cqw">${q.seq.map((p) => `<div class="pcard u${p.u}">${p.emo}</div>`).join("")}<div class="pcard q ${done ? "found" : ""}">${done ? q.answer.emo : "?"}</div></div>`;
+  }
+}
+function renderPad() {
+  const pad = $("#pad"), q = S.queue[S.idx], c = S.cur; if (!pad) return;
+  pad.innerHTML = Array.from({ length: 10 }, (_, i) => i + 1).map((k) => `<button class="num ${c.wrong.includes(k) ? "wrong" : ""} ${c.phase === "reveal" && k === q.n ? "right" : ""}" type="button" data-num="${k}" ${c.phase === "reveal" ? "disabled" : ""} aria-label="${k}">${k}</button>`).join("");
+  pad.querySelectorAll("[data-num]").forEach((b) => b.addEventListener("click", (e) => { pickNumber(+b.dataset.num); if (e.detail) b.blur(); }));
+}
+function renderMeter(animate) {
+  const c = S.cur, m = $("#meter"); if (!m) return;
+  m.innerHTML = c.phase !== "reveal"
+    ? `<small>Guess now for</small><div class="stars ${animate ? "drop" : ""}">${starsHTML(potential())}</div>`
+    : `<small>Stars won</small><div class="stars">${starsHTML(c.stars)}</div>`;
+}
+function renderPhase() {
+  const c = S.cur, q = S.queue[S.idx], t = teamOf(S.idx), who = esc(oneTeam() ? "Everyone" : S.teams[t].name);
+  const status = $("#status"), actions = $("#actions");
+  const btn = (id, label, key, cls = "", dis = false) => `<button class="btn ${cls}" id="${id}" type="button" ${dis ? "disabled" : ""}>${label} <kbd>${key}</kbd></button>`;
+  const got = btn("gotBtn", "They got it!", "G", "go"), show = btn("showBtn", "Show answer", "A");
+  if (c.phase === "reveal") {
+    const name = q.type === "count" ? `${q.n} ${q.answer.emo}` : esc(q.answer.word);
+    status.innerHTML = `<div class="answer"><h2>${name}</h2>
+      <span class="won ${c.stars ? "" : "none"}" data-team="${t}">${c.stars ? `+${c.stars} star${c.stars > 1 ? "s" : ""} for ${who === "Everyone" ? "the class" : who}!` : "Good try! No stars this time."}</span></div>`;
+    actions.innerHTML = `<div class="controls"><button class="btn primary" id="nextBtn" type="button">${S.idx + 1 >= S.queue.length ? "See the results" : "Next puzzle"} → <kbd>Enter</kbd></button></div>`;
+  } else if (q.type === "missing") {
+    if (c.phase === "look") {
+      status.innerHTML = `<div class="statusrow"><p class="say">${who}, look carefully and remember all ${q.cards.length} pictures!</p></div>`;
+      actions.innerHTML = `<div class="controls">${btn("stepBtn", "Close your eyes!", "Space", "primary")}</div>`;
+    } else if (c.phase === "eyes") {
+      status.innerHTML = `<div class="statusrow"><p class="say">Eyes closed… no peeking!</p></div>`; actions.innerHTML = "";
+    } else {
+      status.innerHTML = `<div class="statusrow"><p class="say">Open your eyes! Which picture is missing?</p>
+        <div class="clue ${c.hint ? "on" : ""}">${c.hint ? `<b>Clue:</b> ${esc(q.answer.clue)}` : "Clue hidden · press H"}</div></div>`;
+      actions.innerHTML = `<div class="controls">${btn("hintBtn", "Clue", "H", "", c.hint)}${got}${show}</div>`;
+    }
+  } else if (q.type === "who") {
+    status.innerHTML = `<div class="statusrow"><p class="say">${who}, listen to the clue. Who am I?</p></div>`;
+    actions.innerHTML = `<div class="controls">${btn("stepBtn", "Next clue", "Space", "", c.clue >= 2)}${got}${show}</div>`;
+  } else if (q.type === "count") {
+    status.innerHTML = `<div class="statusrow"><p class="say ask">${who}, how many <i>${q.answer.emo}</i> can you count? Show your fingers!</p></div>`;
+    actions.innerHTML = `<div class="controls">${btn("hintBtn", "Fade the others", "H", "", c.hint)}${show}</div>`;
+  } else {
+    status.innerHTML = `<div class="statusrow"><p class="say">${who}, what comes next?</p>
+      <div class="clue ${c.hint ? "on" : ""}">${c.hint ? "<b>Help:</b> say the pattern out loud together, one colour at a time" : "Help hidden · press H"}</div></div>`;
+    actions.innerHTML = `<div class="controls">${btn("hintBtn", "Show the repeats", "H", "", c.hint)}${got}${show}</div>`;
+  }
+  const bind = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener("click", (e) => { fn(); if (e.detail) b.blur(); }); };
+  bind("stepBtn", step); bind("hintBtn", showHint); bind("gotBtn", () => finish(potential())); bind("showBtn", () => finish(0)); bind("nextBtn", next);
+}
+
+function renderEnd() {
+  const h = S.history, one = oneTeam();
+  const ranked = S.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
+  const solved = h.filter((x) => x.stars > 0).length, total = h.reduce((a, x) => a + x.stars, 0);
+  let title, sub;
+  if (!h.length) { title = "Game ended"; sub = "No puzzles were played this time."; }
+  else if (one) { title = solved === h.length ? "Super thinkers!" : "Well done, class!"; sub = `You solved ${solved} of ${h.length} puzzle${h.length === 1 ? "" : "s"} and won ${total} star${total === 1 ? "" : "s"}.`; }
+  else {
+    const top = ranked[0].score, winners = ranked.filter((t) => t.score === top);
+    title = top === 0 ? "Great try, everyone!" : winners.length > 1 ? "It's a tie!" : `${esc(winners[0].name)} win!`;
+    sub = `${h.length} puzzle${h.length === 1 ? "" : "s"} · ${solved} solved`;
+  }
+  const places = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+  screen.innerHTML = `
+  <section class="end">
+    <div class="end-head"><p class="eyebrow">Puzzle results</p><h1>${title}</h1><p>${sub}</p></div>
+    ${one ? "" : `<ol class="podium">${ranked.map((t, r) => `<li data-team="${t.i}" class="${r === 0 && t.score > 0 ? "first" : ""}">
+      <span class="place">${places[ranked.findIndex((x) => x.score === t.score)]}</span><span class="nm">${esc(t.name)}</span><span class="pts">${t.score} ★</span></li>`).join("")}</ol>`}
+    ${h.length ? `<div class="found-box"><h2>Our puzzles</h2><div class="found-grid">${h.map((x) => `<div class="fcard" data-topic="${x.topic}">
+      <small>${TYPES[x.type].label}</small><span class="e">${x.emo}</span><b>${x.type === "count" ? `${x.n} to count` : esc(x.word)}</b><div class="stars">${starsHTML(x.stars)}</div>
+      ${one ? "" : `<span data-team="${x.team}">${esc(S.teams[x.team].name)}</span>`}</div>`).join("")}</div></div>` : ""}
+    <div class="end-actions">
+      <button class="btn primary big" id="againBtn" type="button">Play again</button>
+      <button class="btn big" id="settingsBtn" type="button">Change settings</button>
+    </div>
+  </section>`;
+  $("#againBtn").addEventListener("click", startGame);
+  $("#settingsBtn").addEventListener("click", () => { S.screen = "setup"; render(); });
+}
+
+/* ---------------- top bar ---------------- */
+function renderSound() {
+  const b = $("#soundBtn");
+  b.setAttribute("aria-pressed", String(!S.muted));
+  b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 9h4l5-4v14l-5-4H4z"></path>${S.muted ? '<path d="M17 9l5 6M22 9l-5 6"></path>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"></path>'}</svg>${S.muted ? "Sound off" : "Sound on"}`;
+}
+$("#soundBtn").addEventListener("click", (e) => { S.muted = !S.muted; store.set("pz-muted", S.muted); renderSound(); if (S.muted) { try { speechSynthesis.cancel(); } catch (err) {} } else sfx.hint(); if (e.detail) e.currentTarget.blur(); });
+$("#fsBtn").addEventListener("click", (e) => {
+  try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen?.(); if (p && p.catch) p.catch(() => {}); } } catch (err) {}
+  if (e.detail) e.currentTarget.blur();
+});
+let endArmed = null;
+function resetEndBtn() { clearTimeout(endArmed); endArmed = null; const b = $("#endBtn"); b.textContent = "End game"; b.classList.remove("confirm"); }
+$("#endBtn").addEventListener("click", (e) => {
+  if (endArmed) { resetEndBtn(); endGame(); return; }
+  e.currentTarget.textContent = "Click again to end"; e.currentTarget.classList.add("confirm");
+  endArmed = setTimeout(resetEndBtn, 3000);
+});
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener("keydown", (e) => {
+  if (S.screen !== "play" || !S.cur || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea") return;
+  const k = e.key.toLowerCase(), c = S.cur, type = S.queue[S.idx].type, onBtn = tag === "button";
+  if (c.phase === "reveal") { if ((k === "enter" || k === " ") && !onBtn) { e.preventDefault(); next(); } return; }
+  if (c.phase === "eyes") return;
+  if (k === " " && !onBtn) { e.preventDefault(); step(); }
+  else if (/^[0-9]$/.test(k) && type === "count") pickNumber(k === "0" ? 10 : +k);
+  else if (k === "g" && type !== "count" && c.phase === "play") finish(potential());
+  else if (k === "a") finish(0);
+  else if (k === "h") showHint();
+});
+
+/* ---------------- confetti ---------------- */
+function confetti() {
+  if (reduced) return;
+  const cvs = $("#confetti"), g = cvs.getContext("2d");
+  cvs.hidden = false;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cvs.width = innerWidth * dpr; cvs.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const bits = Array.from({ length: 160 }, () => ({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.5, vx: Math.random() * 2 - 1, vy: 2 + Math.random() * 3, r: Math.random() * Math.PI, vr: Math.random() * 0.2 - 0.1, w: 8 + Math.random() * 6, h: 10 + Math.random() * 8, c: CONFETTI[Math.floor(Math.random() * CONFETTI.length)] }));
+  const t0 = performance.now();
+  (function frame(now) {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    bits.forEach((b) => { b.x += b.vx; b.y += b.vy; b.r += b.vr; b.vy += 0.03; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.cos(now / 200 + b.x)); g.restore(); });
+    if (now - t0 < 4200) requestAnimationFrame(frame); else { g.clearRect(0, 0, innerWidth, innerHeight); cvs.hidden = true; }
+  })(t0);
+}
+
+/* ---------------- boot (keeps a running game across page updates) ---------------- */
+function start(data) {
+  if (data && data.S && data.S.screen) S = Object.assign(S, data.S);
+  if (S.cur && S.cur.phase === "eyes") S.cur.phase = "play";
+  render();
+}
+window.claude?.hot?.snapshot?.(() => ({ S: JSON.parse(JSON.stringify(S)) }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
