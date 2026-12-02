@@ -66,8 +66,6 @@ body { margin: 0; background-color: var(--sky); background-image: radial-gradien
 .peek i { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.45); display: grid; place-items: center; color: #fff; font: 800 1.1rem/1 var(--font-display); font-style: normal; position: relative; z-index: 1; }
 .peek i.open { background: transparent !important; color: transparent; box-shadow: none; }
 .peek .pic { position: absolute; inset: 0; display: grid; place-items: center; font-size: 104px; line-height: 1; }
-.shadow-chip { position: absolute; right: 18px; bottom: 16px; width: 54px; height: 54px; border-radius: 12px; background: var(--white); display: grid; place-items: center; font-size: 36px; rotate: 6deg; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25); }
-.shadow-chip span { filter: brightness(0); }
 .zoom-chip { position: absolute; left: 18px; top: 16px; width: 54px; height: 54px; border-radius: 12px; background: var(--white); overflow: hidden; display: grid; place-items: center; font-size: 150px; rotate: -6deg; box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25); }
 .l-doodle { background: #fdf3dc; }
 .sheet { width: 170px; height: 112px; background: var(--white); border-radius: 10px; box-shadow: 0 3px 0 var(--paper-edge), 0 10px 18px rgba(0, 0, 0, 0.12); }
@@ -119,12 +117,11 @@ body { margin: 0; background-color: var(--sky); background-image: radial-gradien
         <div class="lid l-peek" aria-hidden="true">
           <div class="zoom-chip">🍓</div>
           <div class="peek"><div class="pic">🐶</div><i style="background:#e53935">1</i><i class="open">2</i><i style="background:#f9a825">3</i><i style="background:#43a047">4</i><i style="background:#1e88e5">5</i><i class="open">6</i><i style="background:#ec5fa0">7</i><i style="background:#00897b">8</i><i style="background:#6d4c41">9</i></div>
-          <div class="shadow-chip"><span>🦒</span></div>
         </div>
         <div class="body">
           <h3>Peekaboo Pictures</h3>
-          <p>Guess the hidden picture: open numbered windows, match a shadow, or zoom out bit by bit. Guess early for more stars.</p>
-          <ul class="facts"><li>Online class</li><li>Answer out loud or with fingers</li><li>Up to 6 teams</li></ul>
+          <p>Guess the hidden picture: open numbered windows one by one, or zoom out bit by bit. Guess early for more stars.</p>
+          <ul class="facts"><li>Online class</li><li>246 pictures</li><li>Up to 6 teams</li></ul>
           <a class="play" href="peekaboo-pictures.html">Play →</a>
         </div>
       </article>

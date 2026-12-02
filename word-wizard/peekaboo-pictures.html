@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
 <style>
 /* VOICE  occasion: a teacher sharing their screen with an online class of five-year-olds
-   IDEA   a magic picture card: hidden behind numbered windows, as a shadow, or zoomed in too close
+   IDEA   a magic picture card: hidden behind numbered windows, or zoomed in too close
    PICTURE the card itself, very large, so it reads clearly through a video call
    COLOUR warm art-paper ground, white card, bright crayon windows, sun-yellow buttons, team colours as in the other games
    TYPE   Baloo 2 + Nunito (same family as the Scramble games)
@@ -60,7 +60,6 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .hero-cards span { width: 92px; height: 92px; border-radius: 18px; background: var(--white); box-shadow: 0 4px 0 var(--paper-edge), 0 10px 18px var(--shade); display: grid; place-items: center; font-size: 3.2rem; overflow: hidden; position: relative; }
 .hero-cards .h-peek::after { content: ""; position: absolute; inset: 0; background: conic-gradient(from 0deg, #e53935 0 25%, transparent 0 50%, #1e88e5 0 75%, #fdd835 0); opacity: 0.95; }
 .hero-cards i { font-style: normal; }
-.hero-cards .h-shadow i { filter: brightness(0); }
 .hero-cards .h-zoom { font-size: 9rem; }
 .hero h1 { font: 800 clamp(2.2rem, 6vw, 4rem)/1 var(--font-display); margin: 0; text-wrap: balance; }
 .hero p { margin: 10px auto 0; max-width: 60ch; color: var(--ink-soft); font-size: 1.08rem; text-wrap: balance; }
@@ -68,7 +67,7 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .field { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
 .field > legend { font: 800 0.78rem var(--font-body); text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-soft); padding: 0; margin-bottom: 10px; }
 .cards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
-.cards.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pick-card { position: relative; cursor: pointer; display: block; }
 .pick-card input { position: absolute; opacity: 0; pointer-events: none; }
 .pick-card .card { display: grid; gap: 4px; height: 100%; box-sizing: border-box; border: 3px solid var(--line); border-radius: 16px; padding: 14px; background: var(--white); transition: border-color 0.15s, background 0.15s, transform 0.15s; }
@@ -82,7 +81,6 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .mini { height: 56px; width: 84px; border-radius: 10px; background: var(--white); border: 2px solid var(--line); display: grid; place-items: center; font-size: 2.2rem; overflow: hidden; position: relative; margin-bottom: 4px; }
 .mini.m-peek { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; place-items: stretch; }
 .mini.m-peek i { border-radius: 3px; }
-.mini.m-shadow span { filter: brightness(0); }
 .mini.m-zoom span { font-size: 7rem; }
 .row-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -123,7 +121,6 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .stage { position: relative; width: min(100%, max(420px, calc((100svh - 400px) * 1.6))); aspect-ratio: 16 / 10; margin-inline: auto; border-radius: 22px; background: var(--white); box-shadow: 0 3px 0 var(--paper-edge), 0 16px 34px var(--shade); overflow: hidden; container-type: size; border: 6px solid var(--white); outline: 3px solid var(--lvl); }
 .pic { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
 .emo { display: block; font-size: 66cqh; line-height: 1; transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1), filter 1.1s ease; }
-.emo.shadow { filter: brightness(0); }
 .tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 0; padding: 0; }
 .tile { border: 0; border-radius: 0; background: var(--c); color: var(--white); font: 800 18cqh/1 var(--font-display); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45), inset 0 -6px 0 rgba(0, 0, 0, 0.16); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); transition: transform 0.45s cubic-bezier(0.5, -0.4, 0.6, 1), opacity 0.45s; }
 .tile:hover { filter: brightness(1.08); }
@@ -136,18 +133,6 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 /* Peekaboo: a square card with the picture filling it edge to edge, so every window hides an equal share */
 .stage.square { aspect-ratio: 1 / 1; width: min(100%, max(340px, calc(100svh - 390px))); }
 .stage.square .emo { font-size: 100cqh; transform: scale(1.04); }
-.choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; width: min(100%, 760px); margin-inline: auto; }
-.choice { position: relative; border: 4px solid var(--line); background: var(--white); border-radius: 20px; padding: 10px 8px 12px; cursor: pointer; display: grid; justify-items: center; gap: 2px; box-shadow: 0 5px 0 var(--paper-edge); font-family: var(--font-body); color: var(--ink); }
-.choice .n { position: absolute; top: -14px; left: -10px; width: 44px; height: 44px; border-radius: 50%; background: var(--ink); color: var(--white); display: grid; place-items: center; font: 800 1.6rem/1 var(--font-display); }
-.choice .e { font-size: clamp(2.6rem, 7vw, 4.4rem); line-height: 1.1; }
-.choice b { font: 800 1.25rem/1 var(--font-display); }
-.choice:hover { border-color: var(--ink-soft); }
-.choice.wrong { opacity: 0.35; border-style: dashed; animation: shake 0.4s; pointer-events: none; }
-.choice.right { border-color: var(--animals); background: var(--animals-soft); }
-.duo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 270px); gap: 22px; align-items: center; width: min(100%, 1060px); margin-inline: auto; }
-.duo .stage { width: min(100%, max(360px, calc((100svh - 400px) * 1.6))); }
-.duo .choices { grid-template-columns: 1fr; width: auto; gap: 16px; }
-.duo .choice { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 12px; padding: 8px 14px 8px 34px; }
 .statusrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; min-height: 44px; text-align: center; }
 .say { margin: 0; font: 800 1.3rem/1.2 var(--font-display); color: var(--ink); text-wrap: balance; }
 .clue { border: 2px dashed var(--line); border-radius: 14px; padding: 6px 14px; background: rgba(255, 255, 255, 0.5); color: var(--miss); font: 700 1.05rem/1.3 var(--font-body); }
@@ -203,13 +188,10 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 @media (max-width: 960px) {
   .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .teams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stage, .duo .stage { width: 100%; }
-  .duo { grid-template-columns: minmax(0, 1fr); }
-  .duo .choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .duo .choice { grid-template-columns: 1fr; justify-items: center; padding: 10px 8px 12px; }
+  .stage { width: 100%; }
 }
 @media (max-width: 620px) {
-  .cards, .cards.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .row-fields { grid-template-columns: 1fr; }
   .school-logo { height: 40px; margin-left: 0; }
   .play-head { grid-template-columns: 1fr auto; }
@@ -217,8 +199,6 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
   .stars svg { width: 26px; height: 26px; }
   .stage { aspect-ratio: 4 / 3; }
   .stage.square { aspect-ratio: 1 / 1; }
-  .choices { gap: 10px; }
-  .choice b { font-size: 1rem; }
   .panel { padding: 16px; }
   .btn { padding: 12px 16px; font-size: 1.05rem; }
   .btn kbd { display: none; }
@@ -275,7 +255,51 @@ const TOPICS = {
 🐸|Frog|It is green and jumps and says ribbit
 🦉|Owl|It says hoo-hoo at night
 🦁|Lion|The king of the jungle; it roars
-🐄|Cow|It gives us milk and says moo` },
+🐄|Cow|It gives us milk and says moo
+🐴|Horse|You can ride it, and it says neigh
+🐑|Sheep|It is woolly and says baa
+🐐|Goat|It has a little beard and loves to climb
+🐔|Hen|It lays eggs on the farm
+🐤|Chick|A tiny yellow baby bird that says cheep
+🐧|Penguin|A black and white bird that swims but cannot fly
+🐻|Bear|It is big and furry and loves honey
+🐼|Panda|A black and white bear that eats bamboo
+🐨|Koala|It sleeps in trees in Australia
+🐯|Tiger|A big orange cat with black stripes
+🦓|Zebra|It looks like a horse with black and white stripes
+🐒|Monkey|It swings in trees and loves bananas
+🦍|Gorilla|A very big, strong ape
+🐫|Camel|It has humps and walks in the desert
+🦘|Kangaroo|It hops and keeps its baby in a pouch
+🦔|Hedgehog|It is small and covered in spikes
+🐿️|Squirrel|It has a bushy tail and hides nuts
+🦊|Fox|It is orange with a bushy tail
+🐺|Wolf|It howls at the moon
+🦌|Deer|It has antlers on its head
+🦏|Rhino|It has a big horn on its nose
+🦛|Hippo|It is huge and loves the river
+🐊|Crocodile|It has a long mouth with lots of teeth
+🦎|Lizard|A small reptile that runs up walls
+🦖|Dinosaur|It lived a very, very long time ago
+🐳|Whale|The biggest animal in the sea; it sprays water
+🐬|Dolphin|A clever sea animal that jumps and clicks
+🦈|Shark|A big fish with sharp teeth
+🐙|Octopus|It lives in the sea and has eight arms
+🦀|Crab|It walks sideways and has claws
+🐞|Ladybird|A little red bug with black spots
+🐜|Ant|A tiny insect that works very hard
+🐛|Caterpillar|It wiggles, then turns into a butterfly
+🦜|Parrot|A colourful bird that can talk
+🦚|Peacock|A bird with a big, beautiful tail
+🦩|Flamingo|A pink bird that stands on one leg
+🦢|Swan|A white bird with a long neck
+🦇|Bat|It flies at night and sleeps upside down
+🦥|Sloth|It is very, very slow and hangs in trees
+🦦|Otter|It floats on its back in the water
+🦄|Unicorn|A magic horse with a horn
+🦃|Turkey|A big farm bird that says gobble gobble
+🦅|Eagle|A big bird with sharp eyes that flies high
+🐆|Leopard|A big cat with spots` },
   food: { label: "Food", kind: "something to eat", data: `
 🍎|Apple|It is round and red and grows on trees
 🍌|Banana|It is long and yellow, and monkeys love it
@@ -294,7 +318,50 @@ const TOPICS = {
 🍄|Mushroom|It looks like a little umbrella
 🍓|Strawberry|It is red with tiny seeds on the outside
 🍍|Pineapple|It is spiky with green leaves on top
-🥛|Milk|A white drink that comes from cows` },
+🥛|Milk|A white drink that comes from cows
+🍊|Orange|A round fruit with the same name as its colour
+🍋|Lemon|It is yellow and very sour
+🍐|Pear|A green fruit, thin at the top and round at the bottom
+🍑|Peach|A soft fruit with fuzzy skin
+🥭|Mango|A sweet orange fruit, the king of fruits
+🥥|Coconut|It is hairy and brown, with water inside
+🥝|Kiwi|It is brown and fuzzy outside, green inside
+🍅|Tomato|It is red and juicy, and makes ketchup
+🍆|Aubergine|A shiny purple vegetable, also called brinjal
+🥑|Avocado|It is green with a big seed in the middle
+🌽|Corn|Yellow kernels on a cob
+🥦|Broccoli|It looks like a little green tree
+🥒|Cucumber|It is long, green and cool
+🌶️|Chilli|It is red and very hot to eat
+🧅|Onion|Chopping it can make you cry
+🧄|Garlic|It smells very strong
+🥔|Potato|You make chips and mash from it
+🥜|Peanuts|Small nuts that grow in a shell
+🍔|Burger|A round bun with a patty inside
+🍟|Fries|Long thin potato sticks, eaten with ketchup
+🌭|Hot dog|A sausage in a long bun
+🥪|Sandwich|Two slices of bread with something in between
+🌮|Taco|A folded shell filled with yummy things
+🍝|Spaghetti|Long, thin noodles with tomato sauce
+🍜|Noodles|Long and slurpy, eaten from a bowl
+🍚|Rice|Lots of tiny white grains in a bowl
+🍩|Doughnut|A sweet round cake with a hole in the middle
+🧁|Cupcake|A small cake with icing on top
+🍫|Chocolate|A sweet brown treat in a bar
+🍬|Sweet|A candy wrapped in shiny paper
+🍿|Popcorn|You eat it at the cinema
+🥨|Pretzel|A salty snack tied in a knot
+🥐|Croissant|A curly pastry for breakfast
+🥞|Pancakes|A stack of flat cakes with syrup
+🧇|Waffle|A crispy cake with little squares
+🍯|Honey|Sweet and sticky, made by bees
+🥧|Pie|It has a crust with fruit inside
+🧃|Juice box|A drink in a little box with a straw
+☕|Tea|A hot drink in a cup
+🍗|Chicken leg|A piece of chicken you hold by the bone
+🍈|Melon|A big round fruit with a soft inside
+🥗|Salad|A bowl of fresh green leaves
+🧈|Butter|Yellow and soft, you spread it on toast` },
   home: { label: "Home & toys", kind: "a thing at home", data: `
 🎈|Balloon|You blow it up and it floats
 🪁|Kite|It flies in the sky on a string
@@ -314,7 +381,49 @@ const TOPICS = {
 ✏️|Pencil|You write and draw with it
 🤖|Robot|A machine that walks and beeps
 👑|Crown|A king or queen wears it
-⚽|Football|You kick it into the goal` },
+⚽|Football|You kick it into the goal
+🧦|Socks|You wear them on your feet, inside your shoes
+👕|T-shirt|You wear it on your body
+👖|Jeans|Blue trousers you wear on your legs
+👗|Dress|A pretty thing to wear to a party
+🧤|Gloves|They keep your hands warm
+🧣|Scarf|It keeps your neck warm in winter
+🎒|School bag|You carry your books to school in it
+💍|Ring|You wear it on your finger
+🪀|Yo-yo|A toy that goes up and down on a string
+🎲|Dice|A cube with dots you roll in a game
+🧩|Puzzle|Pieces that fit together to make a picture
+🎨|Paints|Colours you use to make a picture
+🖍️|Crayon|A colourful stick you draw with
+📏|Ruler|You draw straight lines with it
+📦|Box|You put things inside it
+🔨|Hammer|You bang in nails with it
+🛁|Bath|You wash in it with bubbles
+🚪|Door|You open it to go into a room
+🛋️|Sofa|A soft seat for the whole family
+💡|Light bulb|It lights up the room
+🕯️|Candle|It has a little flame on top
+📺|Television|You watch cartoons on it
+📱|Phone|You call people with it
+💻|Computer|You type and play games on it
+⌚|Watch|You wear it on your wrist to tell the time
+🔔|Bell|It goes ding-dong
+🥁|Drum|You bang it, boom boom
+🎸|Guitar|You strum its strings to play music
+🎺|Trumpet|You blow into it, toot toot
+🎻|Violin|You play it with a bow
+🎹|Piano|It has black and white keys
+🏀|Basketball|You bounce it and throw it into a hoop
+🛹|Skateboard|A board with wheels you ride on
+🧹|Broom|You sweep the floor with it
+🧺|Basket|You carry things in it
+🔦|Torch|It shines a light in the dark
+✉️|Letter|You send it in the post
+📷|Camera|You take photos with it
+🎀|Ribbon|A pretty bow for your hair or a present
+🧲|Magnet|It sticks to metal
+🥄|Spoon|You eat soup with it
+🧽|Sponge|It is soft and soaks up water` },
   outdoors: { label: "Outdoors", kind: "something outside", data: `
 ☀️|Sun|It is hot and bright in the sky
 🌙|Moon|You see it in the sky at night
@@ -331,7 +440,51 @@ const TOPICS = {
 🚲|Bicycle|It has two wheels and pedals
 🚌|Bus|A big vehicle that takes you to school
 🚒|Fire engine|A red truck that puts out fires
-🏰|Castle|A king and queen live here` },
+🏰|Castle|A king and queen live here
+☁️|Cloud|It is white and fluffy in the sky
+🌧️|Rain|Drops of water falling from the clouds
+❄️|Snowflake|A tiny piece of snow
+⚡|Lightning|A bright flash in a storm
+🌊|Wave|The sea rolls in and splashes
+🌋|Volcano|A mountain with fire inside
+⛰️|Mountain|It is very, very tall and pointy
+🏝️|Island|Land with water all around it
+🏖️|Beach|Sand and sea where you build sandcastles
+🌵|Cactus|A prickly plant in the desert
+🌴|Palm tree|A tall tree with coconuts at the beach
+🍁|Leaf|It falls from trees in autumn
+🍀|Clover|A little green plant with four leaves for luck
+🌷|Tulip|A colourful spring flower shaped like a cup
+🌹|Rose|A red flower with thorns
+🌼|Daisy|A small white and yellow flower
+🌲|Pine tree|A tall green tree with needles
+🔥|Fire|It is hot and orange
+💧|Water drop|One tiny drop of water
+🌍|Earth|The planet we live on
+🪐|Planet|It has a ring around it, far away in space
+🌪️|Tornado|A spinning wind storm
+🐚|Seashell|You find it on the beach
+🚑|Ambulance|It takes sick people to hospital
+🚓|Police car|It goes nee-naw with flashing lights
+🚕|Taxi|A yellow car that you pay to ride in
+🚜|Tractor|A farmer drives it in the field
+🚚|Lorry|A big truck that carries things
+🏍️|Motorbike|It has two wheels and goes very fast
+🛴|Scooter|You push it along with one foot
+🚁|Helicopter|It flies with spinning blades on top
+🚢|Ship|A very big boat on the sea
+🛸|UFO|A flying saucer from space
+🚦|Traffic light|Red means stop, green means go
+⛺|Tent|You sleep in it when you go camping
+🎡|Big wheel|A giant wheel you ride at the fair
+⛲|Fountain|Water shoots up in the park
+🏫|School|You go there to learn
+🏥|Hospital|Doctors and nurses work here
+🌉|Bridge|You cross over the river on it
+🎪|Circus|A big tent with clowns and tricks
+⚓|Anchor|It stops a ship from floating away
+🛶|Canoe|A small boat you paddle
+🪂|Parachute|It helps you float down from the sky` },
 };
 const POOL = { all: [] };
 Object.entries(TOPICS).forEach(([key, t]) => {
@@ -343,7 +496,6 @@ Object.entries(TOPICS).forEach(([key, t]) => {
 });
 const TYPES = {
   peek: { label: "Peekaboo", meta: "Open the windows one by one; window 5 opens last" },
-  shadow: { label: "Shadow Match", meta: "Whose shadow? Hold up 1, 2 or 3 fingers" },
   zoom: { label: "Zoom Detective", meta: "Starts super close, then zooms out" },
 };
 const DEFAULT_NAMES = ["Lions", "Pandas", "Eagles", "Dolphins", "Tigers", "Owls"];
@@ -393,22 +545,27 @@ function say(text) {
 /* ---------------- state ---------------- */
 let S = {
   screen: "setup",
-  settings: Object.assign({ topic: "mixed", types: ["peek", "shadow", "zoom"], turns: 2, pics: 6, teamCount: 2, names: DEFAULT_NAMES.slice() }, store.get("pp-settings", {})),
+  settings: Object.assign({ topic: "mixed", types: ["peek", "zoom"], turns: 2, pics: 6, teamCount: 2, names: DEFAULT_NAMES.slice() }, store.get("pp-settings", {})),
   teams: [], queue: [], idx: 0, history: [], cur: null,
   muted: store.get("pp-muted", false),
 };
+S.settings.types = S.settings.types.filter((t) => TYPES[t]);
+if (!S.settings.types.length) S.settings.types = ["peek", "zoom"];
 const oneTeam = () => S.teams.length === 1;
 const teamOf = (i) => i % S.teams.length;
 const poolOf = (topic) => POOL[topic === "mixed" ? "all" : topic];
 
 function buildQueue() {
   const st = S.settings, total = st.teamCount === 1 ? st.pics : st.teamCount * st.turns;
-  const used = new Set(store.get("pp-used", [])), pool = poolOf(st.topic);
-  let fresh = pool.filter((c) => !used.has(c.word));
-  if (fresh.length < total) { pool.forEach((c) => used.delete(c.word)); fresh = pool.slice(); }
-  const picks = shuffle(fresh).slice(0, total);
-  picks.forEach((c) => used.add(c.word));
-  store.set("pp-used", [...used]);
+  /* "pp-used" lists shown pictures, oldest first. New pictures come first; when they run out,
+     the ones shown longest ago come back, so nothing repeats until the whole topic has been seen. */
+  const used = store.get("pp-used", []).filter((w) => typeof w === "string"), pool = poolOf(st.topic);
+  const seen = new Set(used), byWord = new Map(pool.map((c) => [c.word, c]));
+  const fresh = shuffle(pool.filter((c) => !seen.has(c.word)));
+  const oldest = used.filter((w) => byWord.has(w)).map((w) => byWord.get(w));
+  const picks = shuffle(fresh.concat(oldest).slice(0, total));
+  const pickedWords = new Set(picks.map((p) => p.word));
+  store.set("pp-used", used.filter((w) => !pickedWords.has(w)).concat(picks.map((p) => p.word)));
   const types = shuffle(st.types.slice()), tc = st.teamCount;
   return picks.map((p, i) => ({ ...p, type: types[(i + Math.floor(i / tc)) % types.length] }));
 }
@@ -422,10 +579,8 @@ function startGame() {
 }
 function loadTurn() {
   const it = S.queue[S.idx];
-  const others = shuffle(poolOf(it.topic).filter((p) => p.word !== it.word)).slice(0, 2);
   S.cur = {
-    phase: "play", popped: [], zoom: 0, tried: [], hint: false, stars: 0,
-    choices: shuffle([it, ...others].map((p) => ({ emo: p.emo, word: p.word }))),
+    phase: "play", popped: [], zoom: 0, hint: false, stars: 0,
     ox: 30 + Math.round(Math.random() * 40), oy: 30 + Math.round(Math.random() * 40),
   };
   render();
@@ -433,8 +588,7 @@ function loadTurn() {
 function potential() {
   const c = S.cur, t = S.queue[S.idx].type;
   if (t === "peek") return c.popped.length <= 3 ? 3 : c.popped.length <= 6 ? 2 : 1;
-  if (t === "zoom") return c.zoom <= 1 ? 3 : c.zoom <= 3 ? 2 : 1;
-  return c.tried.length === 0 ? 3 : 1;
+  return c.zoom <= 1 ? 3 : c.zoom <= 3 ? 2 : 1;
 }
 
 /* ---------------- actions ---------------- */
@@ -451,13 +605,6 @@ function zoomOut() {
   c.zoom++; sfx.zoom(); updateStage(); renderMeter(true); renderPhase();
 }
 function step() { const t = S.queue[S.idx].type; if (t === "peek") popTile(); else if (t === "zoom") zoomOut(); }
-function choose(k) {
-  const c = S.cur; if (!c || c.phase !== "play" || S.queue[S.idx].type !== "shadow" || c.tried.includes(k)) return;
-  if (c.choices[k].word === S.queue[S.idx].word) { finish(potential()); return; }
-  c.tried.push(k); sfx.miss();
-  if (c.tried.length >= 2) { setTimeout(() => finish(0), 700); }
-  updateStage(); renderMeter(true); renderPhase();
-}
 function showHint() { const c = S.cur; if (!c || c.phase !== "play" || c.hint) return; c.hint = true; sfx.hint(); renderPhase(); }
 function finish(stars) {
   const c = S.cur; if (!c || c.phase !== "play") return;
@@ -491,14 +638,13 @@ function renderSetup() {
     <span class="card"><span class="card-emo" aria-hidden="true">${emos}</span><span class="card-name">${name}</span><span class="card-meta">${meta}</span></span></label>`;
   const minis = {
     peek: `<span class="mini m-peek">${TILE_COLORS.map((c, i) => `<i style="background:${i === 4 ? "transparent" : c}"></i>`).join("")}</span>`,
-    shadow: `<span class="mini m-shadow"><span>🐘</span></span>`,
     zoom: `<span class="mini m-zoom"><span>🍓</span></span>`,
   };
   const sample = (k) => POOL[k].slice(0, 4).map((p) => p.emo).join("");
   screen.innerHTML = `
   <section class="setup">
     <div class="hero">
-      <div class="hero-cards" aria-hidden="true"><span class="h-peek" style="rotate:-6deg">🐶</span><span class="h-shadow" style="rotate:3deg"><i>🦒</i></span><span class="h-zoom" style="rotate:-2deg">🍉</span></div>
+      <div class="hero-cards" aria-hidden="true"><span class="h-peek" style="rotate:-6deg">🐶</span><span class="h-zoom" style="rotate:-2deg">🍉</span></div>
       <h1>What's the picture?</h1>
       <p>Share your screen and run the game yourself. The children answer by calling out, or by holding up fingers to the camera. Guess early to win more stars!</p>
     </div>
@@ -507,7 +653,7 @@ function renderSetup() {
         ${Object.entries(TOPICS).map(([k, t]) => topicCard(k, t.label, sample(k), `${POOL[k].length} pictures`)).join("")}
         ${topicCard("mixed", "Mix it up", "🐱🍎🎈☀️", `All ${POOL.all.length} pictures`)}
       </div></fieldset>
-      <fieldset class="field"><legend>Games to play (pick one or more)</legend><div class="cards three">
+      <fieldset class="field"><legend>Games to play (pick one or more)</legend><div class="cards two">
         ${Object.entries(TYPES).map(([k, t]) => `<label class="pick-card"><input type="checkbox" name="types" id="type-${k}" value="${k}" ${st.types.includes(k) ? "checked" : ""}>
           <span class="card">${minis[k]}<span class="card-name">${t.label}</span><span class="card-meta">${t.meta}</span></span><span class="tick" aria-hidden="true">✓</span></label>`).join("")}
       </div></fieldset>
@@ -517,7 +663,7 @@ function renderSetup() {
       </div>
       <div id="teamNames"></div>
       <div class="start-row">
-        <div class="keys-help"><span><b>Space</b> open / zoom</span><span><b>1–9</b> pick a window or a shadow</span><span><b>G</b> they got it</span><span><b>A</b> show answer</span><span><b>H</b> clue</span><span><b>Enter</b> next</span></div>
+        <div class="keys-help"><span><b>Space</b> open / zoom</span><span><b>1–9</b> open that window</span><span><b>G</b> they got it</span><span><b>A</b> show answer</span><span><b>H</b> clue</span><span><b>Enter</b> next</span></div>
         <button class="btn primary big" type="submit" id="startBtn">Let's play →</button>
       </div>
     </form>
@@ -557,8 +703,7 @@ function renderPlay() {
   let stage = "";
   if (it.type === "peek") stage = `<div class="pic"><span class="emo">${it.emo}</span></div>
     <div class="tiles">${TILE_COLORS.map((col, i) => `<button class="tile" type="button" data-tile="${i}" style="--c:${col}" aria-label="Window ${i + 1}">${i + 1}${i === MIDDLE ? '<small class="lock">opens last</small>' : ""}</button>`).join("")}</div>`;
-  else if (it.type === "zoom") stage = `<div class="pic"><span class="emo" style="transform-origin:${c.ox}% ${c.oy}%">${it.emo}</span></div>`;
-  else stage = `<div class="pic"><span class="emo shadow">${it.emo}</span></div>`;
+  else stage = `<div class="pic"><span class="emo" style="transform-origin:${c.ox}% ${c.oy}%">${it.emo}</span></div>`;
   screen.innerHTML = `
   <section class="play" data-topic="${it.topic}" data-team="${t}">
     <div class="play-head">
@@ -566,15 +711,12 @@ function renderPlay() {
       <div class="stamp">${oneTeam() ? "<b>Everyone</b>" : `<b>${esc(S.teams[t].name)}</b>`}${TYPES[it.type].label}</div>
       <div class="meter" id="meter"></div>
     </div>
-    ${it.type === "shadow" ? `<div class="duo">` : ""}
     <div class="stage ${it.type === "peek" ? "square" : ""}" id="stage" aria-label="Mystery picture">${stage}</div>
-    ${it.type === "shadow" ? `<div class="choices">${c.choices.map((ch, k) => `<button class="choice" type="button" data-choice="${k}"><span class="n">${k + 1}</span><span class="e">${ch.emo}</span><b>${esc(ch.word)}</b></button>`).join("")}</div></div>` : ""}
     <div id="status"></div>
     <div id="actions"></div>
     <div class="scores">${S.teams.map((tm, i) => `<div class="score ${i === t && !oneTeam() ? "turn" : ""}" data-team="${i}"><i></i>${esc(tm.name)}<b>${tm.score}</b></div>`).join("")}</div>
   </section>`;
   document.querySelectorAll("[data-tile]").forEach((b) => b.addEventListener("click", (e) => { popTile(+b.dataset.tile); if (e.detail) b.blur(); }));
-  document.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", (e) => { choose(+b.dataset.choice); if (e.detail) b.blur(); }));
   updateStage(); renderMeter(); renderPhase();
 }
 function updateStage() {
@@ -584,12 +726,6 @@ function updateStage() {
   if (mid) { mid.classList.toggle("locked", lockMid); mid.setAttribute("aria-label", lockMid ? "Window 5, opens last" : "Window 5"); }
   const emo = $("#stage .emo");
   if (it.type === "zoom") emo.style.transform = `scale(${done ? 1 : ZOOMS[c.zoom]})`;
-  if (it.type === "shadow") emo.classList.toggle("shadow", !done);
-  document.querySelectorAll("[data-choice]").forEach((b) => {
-    const k = +b.dataset.choice;
-    b.classList.toggle("wrong", c.tried.includes(k));
-    b.classList.toggle("right", done && c.choices[k].word === it.word);
-  });
 }
 function renderMeter(animate) {
   const c = S.cur, m = $("#meter"); if (!m) return;
@@ -602,15 +738,14 @@ function renderPhase() {
   const status = $("#status"), actions = $("#actions");
   if (c.phase === "play") {
     const line = it.type === "peek" ? `${esc(who)}, pick a number to open a window!`
-      : it.type === "zoom" ? (c.zoom === 0 ? `Look closely, ${esc(who)}. What can it be?` : c.zoom >= ZOOMS.length - 1 ? "Now can you see it?" : "Zooming out… what is it?")
-      : `${esc(who)}: whose shadow is this? Show 1, 2 or 3 fingers!`;
+      : c.zoom === 0 ? `Look closely, ${esc(who)}. What can it be?` : c.zoom >= ZOOMS.length - 1 ? "Now can you see it?" : "Zooming out… what is it?";
     status.innerHTML = `<div class="statusrow"><p class="say">${line}</p>
       <div class="clue ${c.hint ? "on" : ""}">${c.hint ? `<b>Clue:</b> ${esc(it.clue)}` : "Clue hidden · press H"}</div></div>`;
     const stepBtn = it.type === "peek" ? `<button class="btn" id="stepBtn" type="button" ${c.popped.length >= 9 ? "disabled" : ""}>Open a window <kbd>Space</kbd></button>`
-      : it.type === "zoom" ? `<button class="btn" id="stepBtn" type="button" ${c.zoom >= ZOOMS.length - 1 ? "disabled" : ""}>Zoom out <kbd>Space</kbd></button>` : "";
+      : `<button class="btn" id="stepBtn" type="button" ${c.zoom >= ZOOMS.length - 1 ? "disabled" : ""}>Zoom out <kbd>Space</kbd></button>`;
     actions.innerHTML = `<div class="controls">${stepBtn}
       <button class="btn" id="hintBtn" type="button" ${c.hint ? "disabled" : ""}>Clue <kbd>H</kbd></button>
-      ${it.type === "shadow" ? "" : `<button class="btn go" id="gotBtn" type="button">They got it! <kbd>G</kbd></button>`}
+      <button class="btn go" id="gotBtn" type="button">They got it! <kbd>G</kbd></button>
       <button class="btn" id="showBtn" type="button">Show answer <kbd>A</kbd></button></div>`;
   } else {
     status.innerHTML = `<div class="answer"><h2>${esc(it.word)}</h2>
@@ -679,8 +814,8 @@ document.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase(), c = S.cur, type = S.queue[S.idx].type, onBtn = tag === "button";
   if (c.phase === "reveal") { if ((k === "enter" || k === " ") && !onBtn) { e.preventDefault(); next(); } return; }
   if (k === " " && !onBtn) { e.preventDefault(); step(); }
-  else if (/^[1-9]$/.test(k)) { if (type === "peek") popTile(+k - 1); else if (type === "shadow" && +k <= 3) choose(+k - 1); }
-  else if (k === "g" && type !== "shadow") finish(potential());
+  else if (/^[1-9]$/.test(k)) { if (type === "peek") popTile(+k - 1); }
+  else if (k === "g") finish(potential());
   else if (k === "a") finish(0);
   else if (k === "h") showHint();
 });
