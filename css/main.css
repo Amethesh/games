@@ -1,3 +1,10 @@
+/* Free look-alikes for devices without Palatino / Times New Roman (Android, Chromebook).
+   TeX Gyre Pagella and Termes, GUST Font License: see assets/fonts/. */
+@font-face { font-family: "Pagella 10X"; src: url("../assets/fonts/pagella-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Pagella 10X"; src: url("../assets/fonts/pagella-bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+@font-face { font-family: "Termes 10X"; src: url("../assets/fonts/termes-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Termes 10X"; src: url("../assets/fonts/termes-bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+
 /* The 10X School — Brain Games shared styles */
 :root {
   --blue: #0b4da2;
@@ -16,20 +23,25 @@
   --radius: 18px;
   --shadow: 0 6px 20px rgba(20, 40, 90, .12);
   --shadow-lg: 0 14px 40px rgba(20, 40, 90, .18);
-  --font: "Baloo 2", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Body text: Palatino (Windows: Palatino Linotype / Book Antiqua; Mac & iPad: Palatino). */
+  --font: "Palatino Linotype", Palatino, "Book Antiqua", "Pagella 10X", serif;
+  /* Top-left page titles: Times New Roman, like the logo. */
+  --font-brand: "Times New Roman", Times, "Termes 10X", serif;
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body {
   font-family: var(--font);
+  line-height: 1.4;
   color: var(--ink);
   background: linear-gradient(160deg, var(--bg-1) 0%, var(--bg-2) 100%);
   background-color: var(--bg-2);
   min-height: 100vh;
   -webkit-tap-highlight-color: transparent;
 }
-button { font-family: inherit; }
+button, input, select, textarea { font-family: inherit; }
+.topbar .title h1, .topbar .title small { font-family: var(--font-brand); }
 a { color: var(--blue); }
 
 /* ---------- Top bar ---------- */

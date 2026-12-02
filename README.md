@@ -96,6 +96,10 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
   - Results saved under the old name (`quickMaths`) are counted as FastMaths.
 - **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
 
+## Fonts
+
+Page titles in the top-left corner use **Times New Roman** (like the logo); everything else uses **Palatino**. Devices without these fonts (most Android tablets and Chromebooks) get free look-alikes bundled in `assets/fonts/`: TeX Gyre Termes and TeX Gyre Pagella (GUST Font License, see that folder). Code Echo keeps Atkinson Hyperlegible for its letter-and-number tiles, because that font is designed so look-alike characters (B/8, S/5, Z/2) are easy to tell apart.
+
 ## Connecting to the10xschool.com (for the web developer)
 
 Every finished game produces a result record:
