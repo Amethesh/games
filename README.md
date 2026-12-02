@@ -81,6 +81,7 @@ Raw round data is always included, so scores can be recomputed if the scoring ru
 
 Stand-alone classroom quizzes in `word-wizard/` (one HTML file each, no other files needed; the school logo is built in):
 
+- `index.html`: the Word Wizard hub page, with a card and Play button for each game below
 - `animal-scramble.html`
 - `fruit-veg-scramble.html`
 - `country-scramble.html`
