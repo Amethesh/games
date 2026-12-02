@@ -190,7 +190,7 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .hidden { display: none !important; }
 .muted { color: var(--ink-soft); }
 .footer-note { text-align: center; color: var(--ink-soft); font-size: .85rem; padding: 18px 16px 28px; }
-/* Two-score games (Quick Maths): Accuracy in the ring, Turbo beside it */
+/* Two-score games (FastMaths): Accuracy in the ring, Turbo beside it */
 .ring .val { align-content: center; }
 .ring .ring-label { display: block; font-style: normal; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); font-weight: 800; line-height: 1; margin-top: -6px; text-align: center; }
 .turbo-badge {

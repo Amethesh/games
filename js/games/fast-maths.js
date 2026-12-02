@@ -1,7 +1,7 @@
-/* Quick Maths — calculation speed & accuracy. Questions from the teachers' bank (js/data/quick-maths-bank.js). */
+/* FastMaths — calculation speed & accuracy. Questions from the teachers' bank (js/data/fast-maths-bank.js). */
 (function () {
-  const cfg = window.TENX_CONFIG.games.quickMaths;
-  const BANK = (window.TENX_QM_BANK || { levels: {} }).levels;
+  const cfg = window.TENX_CONFIG.games.fastMaths;
+  const BANK = (window.TENX_FM_BANK || { levels: {} }).levels;
   const CX = Object.fromEntries(cfg.complexities.map((c) => [c.id, c]));
   const SP = Object.fromEntries(cfg.speeds.map((s) => [s.seconds, s]));
   const maxCS = Math.max(...cfg.complexities.map((c) => c.weight)) * Math.max(...cfg.speeds.map((s) => s.weight));
@@ -50,7 +50,7 @@
       if (t !== "" && !isNaN(+t)) p.set("target", Math.max(0, Math.min(100, Math.round(+t))));
       const tt = String(share.turbo).trim();
       if (tt !== "" && !isNaN(+tt)) p.set("turbo", Math.max(0, Math.min(100, Math.round(+tt))));
-      return TenX.siteBase("..") + "games/quick-maths.html?" + p.toString();
+      return TenX.siteBase("..") + "games/fast-maths.html?" + p.toString();
     };
 
     const group = (key, title, opts) => {
@@ -113,8 +113,8 @@
   }
 
   TenX.game({
-    id: "quickMaths",
-    title: "Quick Maths",
+    id: "fastMaths",
+    title: "FastMaths",
     targetLabel: "Accuracy target",
     rounds: "15, 20 or 30 questions.",
     howTo: [

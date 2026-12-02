@@ -8,15 +8,24 @@
  */
 (function () {
   const C = window.TENX_CONFIG, WB = C.wholeBrain || {};
-  const CATS = Object.assign({}, C.categories, { fastMath: { name: "FastMath", color: "#7a4bd4" } });
+  const CATS = C.categories;
   const CAT_KEYS = Object.keys(CATS);
-  const WEIGHTS = WB.weights || {};
+  const FM = "fastMaths";
+  const BRAIN = CAT_KEYS.filter((c) => c !== FM);           // the six brain-game areas
+  const AREA_W = WB.areaWeights || {};
+  const W_FM = WB.fastMathsWeight ?? 65, W_BG = WB.brainGamesWeight ?? 35;
+  const TSHARE = (WB.fastMathsTurboShare ?? 0) / 100;
   const CARRY = WB.carryWeeks ?? 4;
   const MODE = WB.weeklyGameScore || "average";
   const TREND_WEEKS = 12;
-  const TURBO_LEVELS = ((C.games.quickMaths || {}).turbo || {}).levels || [[0, ""]];
+  const TURBO_LEVELS = ((C.games.fastMaths || {}).turbo || {}).levels || [[0, ""]];
   const turboLevel = (t) => TURBO_LEVELS.filter(([min]) => t >= min).pop()[1];
   const turboOf = (r) => (r.turbo && typeof r.turbo.score === "number" ? r.turbo.score : null);
+  const ALIAS = { quickMaths: FM };                           // results saved before the rename
+  const gidOf = (r) => ALIAS[r.gameId] || r.gameId;
+  const catOf = (r) => (C.games[gidOf(r)] || {}).category || r.category;
+  /** A try's score for the Whole Brain Score: FastMaths can blend in Turbo (fastMathsTurboShare). */
+  const tryScore = (r) => (gidOf(r) === FM && TSHARE > 0 && turboOf(r) != null ? (1 - TSHARE) * r.scorePct + TSHARE * turboOf(r) : r.scorePct);
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = {
@@ -83,11 +92,12 @@
         const recs = byWeek.get(wk) || [];
         const games = new Map();
         for (const r of recs) {
-          if (!games.has(r.gameId)) games.set(r.gameId, { id: r.gameId, title: r.gameTitle || r.gameId, cat: r.category, tries: [] });
-          games.get(r.gameId).tries.push(r);
+          const gid = gidOf(r);
+          if (!games.has(gid)) games.set(gid, { id: gid, title: gid === FM ? "FastMaths" : r.gameTitle || gid, cat: catOf(r), tries: [] });
+          games.get(gid).tries.push(r);
         }
         for (const g of games.values()) {
-          const sc = g.tries.map((r) => r.scorePct);
+          const sc = g.tries.map(tryScore);
           g.score = MODE === "best" ? Math.max(...sc) : MODE === "latest" ? sc[sc.length - 1] : mean(sc);
           g.best = Math.max(...sc);
           const withT = g.tries.filter((r) => r.target != null);
@@ -102,21 +112,27 @@
           if (gs.length) { const v = mean(gs.map((g) => g.score)); cats[c] = { v, carried: false }; lastFresh[c] = { wi, v }; }
           else if (lastFresh[c] && wi - lastFresh[c].wi <= CARRY) cats[c] = { v: lastFresh[c].v, carried: true };
         }
-        let num = 0, den = 0;
-        for (const [c, x] of Object.entries(cats)) { const w = WEIGHTS[c] ?? 1; num += w * x.v; den += w; }
+        // Whole Brain Score = 65% FastMaths + 35% Brain Games (average of the six areas)
+        let bn = 0, bd = 0;
+        for (const c of BRAIN) if (cats[c]) { const w = AREA_W[c] ?? 1; bn += w * cats[c].v; bd += w; }
+        const brainV = bd ? bn / bd : null;
+        const brain = brainV == null ? null : { v: brainV, carried: BRAIN.filter((c) => cats[c]).every((c) => cats[c].carried) };
+        const fm = cats[FM] || null;
+        const wbs = fm && brain ? (W_FM * fm.v + W_BG * brain.v) / (W_FM + W_BG) : fm ? fm.v : brain ? brain.v : null;
         const targets = recs.filter((r) => r.target != null);
         const tbs = recs.map(turboOf).filter((x) => x != null);
         s.weeks.set(wk, {
           wk, games, cats, plays: recs.length,
-          wbs: den ? num / den : null,
-          coverage: Object.keys(cats).length,
+          wbs, fm, brain,
+          incomplete: wbs != null && (!fm || !brain),
+          coverage: BRAIN.filter((c) => cats[c]).length,
           targetsSet: targets.length, targetsMet: targets.filter((r) => r.targetMet).length,
           turbo: tbs.length ? Math.max(...tbs) : null
         });
       });
     }
     const list = [...students.values()].sort((a, b) => a.name.localeCompare(b.name));
-    const usedCats = CAT_KEYS.filter((c) => c !== "fastMath" || records.some((r) => r.category === "fastMath"));
+    const usedCats = BRAIN;
     const hasTurbo = records.some((r) => turboOf(r) != null);
     return { students: list, weeks, usedCats, hasTurbo };
   }
@@ -137,14 +153,15 @@
         if (rnd() < 0.12 && w > 0) continue; // missed a week
         const plays = 3 + Math.floor(rnd() * 5);
         for (let p = 0; p < plays; p++) {
-          const g = games[Math.floor(rnd() * games.length)];
+          const others = games.filter((x) => x.id !== FM);
+          const g = rnd() < 0.35 ? games.find((x) => x.id === FM) : others[Math.floor(rnd() * others.length)];
           const d = new Date(now); d.setDate(d.getDate() - w * 7 - Math.floor(rnd() * 6)); d.setHours(16 + Math.floor(rnd() * 4), Math.floor(rnd() * 60));
           if (d > now) d.setTime(now.getTime() - 3600e3);
-          const catBias = { memory: 6, working: -4, focus: 3, observe: 8, logic: -6, speed: -2 }[g.cat] || 0;
+          const catBias = { fastMaths: -3, memory: 6, working: -4, focus: 3, observe: 8, logic: -6, speed: -2 }[g.cat] || 0;
           const score = Math.max(5, Math.min(100, Math.round(base + catBias + slope * (9 - w) + (rnd() - 0.5) * 22)));
           const target = rnd() < 0.6 ? 50 + 10 * Math.floor(rnd() * 4) : null;
           const rec = { type: "tenx:brain-game-result", sample: true, gameId: g.id, gameTitle: titles[g.id] || g.title, category: g.cat, player: name, scorePct: score, target, targetMet: target == null ? null : score >= target, finishedAt: d.toISOString(), code: "SAMPLE" };
-          if (g.id === "quickMaths") { const ch = 0.25 + Math.min(0.75, (9 - w) * 0.05 + rnd() * 0.25); const t = score < 60 ? 0 : Math.round(score * ch); rec.turbo = { score: t, level: turboLevel(t) }; }
+          if (g.id === "fastMaths") { const ch = 0.25 + Math.min(0.75, (9 - w) * 0.05 + rnd() * 0.25); const t = score < 60 ? 0 : Math.round(score * ch); rec.turbo = { score: t, level: turboLevel(t) }; }
           out.push(rec);
         }
       }
@@ -218,7 +235,7 @@
     const wbsPrev = mean(rows.filter((r) => r.p && r.p.wbs != null).map((r) => r.p.wbs));
     const tSet = rows.reduce((a, r) => a + (r.w ? r.w.targetsSet : 0), 0), tMet = rows.reduce((a, r) => a + (r.w ? r.w.targetsMet : 0), 0);
     const sortKey = state.sort || "name";
-    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : k === "turbo" ? (r.w && r.w.turbo != null ? r.w.turbo : -1) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
+    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : k === "turbo" ? (r.w && r.w.turbo != null ? r.w.turbo : -1) : k === "fm" ? (r.w && r.w.fm ? r.w.fm.v : -1) : k === "bg" ? (r.w && r.w.brain ? r.w.brain.v : -1) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
     rows.sort((a, b) => { const x = val(a, sortKey), y = val(b, sortKey); return sortKey === "name" ? (x < y ? -1 : 1) : y - x; });
     const th = (k, label) => `<th class="${k === "name" ? "" : "num"}"><button class="sortbtn${sortKey === k ? " on" : ""}" data-sort="${k}">${label}</button></th>`;
     const lastPlayed = (s) => { const r = s.records.filter((x) => weekOf(x.finishedAt) <= wk).pop(); return r ? new Date(r.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "–"; };
@@ -226,19 +243,20 @@
     $("#view").innerHTML = `
       <h2 class="db-h">Class overview <small>${esc(wkRange(wk))}</small></h2>
       <div class="db-kpis">
-        <div class="db-kpi"><small>Average Whole Brain Score</small><b>${wbsNow == null ? "–" : round(wbsNow)}</b>${deltaHtml(wbsNow, wbsPrev)}<span class="db-kpi-sub">vs last week</span></div>
+        <div class="db-kpi"><small>Average Whole Brain Score</small><b>${wbsNow == null ? "–" : round(wbsNow)}</b>${deltaHtml(wbsNow, wbsPrev)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games</span></div>
         <div class="db-kpi"><small>Students who played</small><b>${active.length}<span class="db-of"> / ${rows.length}</span></b></div>
         <div class="db-kpi"><small>Games played</small><b>${plays}</b></div>
         <div class="db-kpi"><small>Teacher targets reached</small><b>${tSet ? `${tMet}<span class="db-of"> / ${tSet}</span>` : "–"}</b></div>
       </div>
       <section class="panel db-card">
-        <div class="db-card-h"><h3>Students this week</h3><span class="db-legend">${RAMP.map((r, i) => `<i style="background:${r[1]}"></i>${i === 0 ? "0" : r[0]}`).join("")}<span class="db-legend-note">↺ = not played this week, last score carried</span></span></div>
+        <div class="db-card-h"><h3>Students this week</h3><span class="db-legend">${RAMP.map((r, i) => `<i style="background:${r[1]}"></i>${i === 0 ? "0" : r[0]}`).join("")}<span class="db-legend-note">↺ = not played this week, last score carried · * = FastMaths or Brain Games missing</span></span></div>
         <div class="db-tablewrap"><table class="db-table">
-          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${th("games", "Games")}<th>Last played</th></tr></thead>
+          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${th("fm", `FastMaths <small>${W_FM}%</small>`)}${th("bg", `Brain Games <small>${W_BG}%</small>`)}${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${th("games", "Games")}<th>Last played</th></tr></thead>
           <tbody>${rows.map((r) => `<tr>
             <td><button class="linkbtn strong" data-student="${esc(r.s.key)}">${esc(r.s.name)}</button></td>
-            ${r.w && r.w.wbs != null ? `<td class="num"><b class="db-wbs">${round(r.w.wbs)}</b></td>` : `<td class="num empty">–</td>`}
+            ${r.w && r.w.wbs != null ? `<td class="num"><b class="db-wbs" ${r.w.incomplete ? `title="${r.w.fm ? "No Brain Games yet" : "No FastMaths yet"}"` : ""}>${round(r.w.wbs)}${r.w.incomplete ? "*" : ""}</b></td>` : `<td class="num empty">–</td>`}
             <td class="num">${deltaHtml(r.w && r.w.wbs, r.p && r.p.wbs)}</td>
+            ${scoreCell(r.w && r.w.fm)}${scoreCell(r.w && r.w.brain)}
             ${M.usedCats.map((c) => scoreCell(r.w && r.w.cats[c])).join("")}
             ${M.hasTurbo ? `<td class="num">${r.w && r.w.turbo != null ? `<span class="db-turbo">⚡${r.w.turbo}</span>` : "–"}</td>` : ""}
             <td class="num">${r.w ? r.w.plays : 0}</td>
@@ -289,20 +307,19 @@
     const wk = state.week, prev = addWeeks(wk, -1);
     const w = s.weeks.get(wk), p = s.weeks.get(prev);
     const trendWeeks = M.weeks.filter((k) => k <= wk).slice(-TREND_WEEKS);
-    const pts = trendWeeks.map((k) => ({ label: wkLabel(k), v: s.weeks.get(k).wbs, wk: k, cov: s.weeks.get(k).coverage, plays: s.weeks.get(k).plays }));
+    const pts = trendWeeks.map((k) => { const x = s.weeks.get(k); return { label: wkLabel(k), v: x.wbs, wk: k, cov: x.coverage, plays: x.plays, fm: x.fm ? x.fm.v : null, bg: x.brain ? x.brain.v : null }; });
     const games = [...w.games.values()].sort((a, b) => b.score - a.score);
     const recent = s.records.filter((r) => weekOf(r.finishedAt) <= wk).slice(-15).reverse();
-    const nCats = M.usedCats.length;
     const best = games[0];
 
     $("#view").innerHTML = `
       <div class="db-back"><button class="linkbtn" id="bBack">← All students</button></div>
       <h2 class="db-h">${esc(s.name)} <small>${esc(wkRange(wk))}</small></h2>
       <div class="db-kpis">
-        <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · from ${w.coverage} of ${nCats} areas</span></div>
+        <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games${w.incomplete ? ` · ⚠ ${w.fm ? "no Brain Games yet" : "no FastMaths yet"}` : ""}</span></div>
         <div class="db-kpi"><small>Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
         <div class="db-kpi"><small>Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
-        ${M.hasTurbo ? `<div class="db-kpi turbo"><small>Best Turbo ⚡ (Quick Maths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No Quick Maths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
+        ${M.hasTurbo ? `<div class="db-kpi turbo"><small>Best Turbo ⚡ (FastMaths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No FastMaths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
         <div class="db-kpi"><small>Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
       </div>
 
@@ -310,10 +327,21 @@
         <div class="db-card-h"><h3>Whole Brain Score, week by week</h3><span class="db-kpi-sub">last ${trendWeeks.length} week${trendWeeks.length === 1 ? "" : "s"}</span></div>
         <div class="db-chart" id="trend"></div>
         <details class="db-tableview"><summary>Show as a table</summary>
-          <table class="db-table compact"><thead><tr><th>Week</th><th class="num">Whole Brain Score</th><th class="num">Areas</th><th class="num">Games</th></tr></thead>
-          <tbody>${pts.slice().reverse().map((q) => `<tr><td>${esc(wkRange(q.wk))}</td><td class="num">${q.v == null ? "–" : round(q.v)}</td><td class="num">${q.cov}</td><td class="num">${q.plays}</td></tr>`).join("")}</tbody></table>
+          <table class="db-table compact"><thead><tr><th>Week</th><th class="num">Whole Brain Score</th><th class="num">FastMaths</th><th class="num">Brain Games</th><th class="num">Games</th></tr></thead>
+          <tbody>${pts.slice().reverse().map((q) => `<tr><td>${esc(wkRange(q.wk))}</td><td class="num">${q.v == null ? "–" : round(q.v)}</td><td class="num">${q.fm == null ? "–" : round(q.fm)}</td><td class="num">${q.bg == null ? "–" : round(q.bg)}</td><td class="num">${q.plays}</td></tr>`).join("")}</tbody></table>
         </details>
       </section>
+
+      <h3 class="db-h3">The two parts of the Whole Brain Score</h3>
+      <div class="db-parts">${[["fm", "FastMaths", W_FM, CATS[FM].color, "Abacus & Vedic Maths practice"], ["brain", "Brain Games", W_BG, "#1fa39a", `average of the ${BRAIN.length} brain areas below`]].map(([k, name, wt, col, sub]) => {
+        const x = w[k], px = p && p[k];
+        const series = trendWeeks.map((wk2) => { const v = s.weeks.get(wk2)[k]; return v ? v.v : null; });
+        return `<div class="db-area db-part">
+          <div class="db-area-h"><i style="background:${col}"></i>${name}<span class="db-weight">${wt}%</span></div>
+          <div class="db-area-v"><b>${x ? round(x.v) : "–"}</b>${x ? deltaHtml(x.v, px && px.v) : ""}</div>
+          <div class="db-kpi-sub">${!x ? "Not played yet" : x.carried ? "↺ not played this week" : sub}</div>
+          ${sparkline(series)}</div>`;
+      }).join("")}</div>
 
       <h3 class="db-h3">Brain areas this week</h3>
       <div class="db-areas">${M.usedCats.map((c) => {
@@ -362,7 +390,7 @@
     const show = (i) => {
       const p = pts[i], vx = pl + (n === 1 ? iw / 2 : (i * iw) / (n - 1));
       cross.setAttribute("x1", vx); cross.setAttribute("x2", vx); cross.style.display = "";
-      tip.innerHTML = `<b>${p.v == null ? "–" : round(p.v)}</b><span>Whole Brain Score</span><small>Week of ${esc(p.label)} · ${p.plays} game${p.plays === 1 ? "" : "s"} · ${p.cov} area${p.cov === 1 ? "" : "s"}</small>`;
+      tip.innerHTML = `<b>${p.v == null ? "–" : round(p.v)}</b><span>Whole Brain Score</span><small>Week of ${esc(p.label)} · FastMaths ${p.fm == null ? "–" : round(p.fm)} · Brain Games ${p.bg == null ? "–" : round(p.bg)} · ${p.plays} game${p.plays === 1 ? "" : "s"}</small>`;
       tip.hidden = false;
       const r = svg.getBoundingClientRect(), sx = r.left + (vx / W) * r.width;
       const tw = tip.offsetWidth;

@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 5,  // bump whenever scoring rules change (saved with every result)
+  version: 6,  // bump whenever scoring rules change (saved with every result)
 
   // Public address of the games folder, used in links that teachers copy and share,
   // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
@@ -19,19 +19,26 @@ window.TENX_CONFIG = {
   // a URL that returns a JSON array of result records (the same objects the games send). Empty = this device only.
   resultsUrl: "",
 
-  // Whole Brain Score, worked out week by week (weeks start on Monday).
-  //  - game score for a week   = the average (or "best" / "latest") of that week's tries
-  //  - area score for a week   = the average of the games played in that area that week;
-  //                              if an area was not played, its last score is carried for up to `carryWeeks` weeks
-  //  - Whole Brain Score       = weighted average of the area scores (FastMath counts once its results arrive
-  //                              with category "fastMath")
+  // Whole Brain Score, worked out week by week (weeks start on Monday):
+  //   Whole Brain Score = 65% FastMaths + 35% Brain Games
+  //   - FastMaths score     = the week's FastMaths score (see fastMathsTurboShare below)
+  //   - Brain Games score   = average of the six brain areas (memory, working memory, focus,
+  //                           observation, logic, speed), each = average of its games that week
+  //   - game score for a week = the average (or "best" / "latest") of that week's tries
+  //   - a part or area not played that week keeps its last score for up to `carryWeeks` weeks;
+  //     if one part has no score at all yet, the Whole Brain Score uses the other part and is marked incomplete.
   wholeBrain: {
+    fastMathsWeight: 65,
+    brainGamesWeight: 35,
+    // Share of Turbo in the FastMaths score: 0 = Accuracy only; 40 = 60% Accuracy + 40% Turbo.
+    fastMathsTurboShare: 0,
     weeklyGameScore: "average",
     carryWeeks: 4,
-    weights: { memory: 1, working: 1, focus: 1, observe: 1, logic: 1, speed: 1, fastMath: 1 }
+    areaWeights: { memory: 1, working: 1, focus: 1, observe: 1, logic: 1, speed: 1 }
   },
 
   categories: {
+    fastMaths: { name: "FastMaths",          color: "#c2185b" },
     memory:   { name: "Memory Games",       color: "#0e6ba8" },
     working:  { name: "Working Memory",     color: "#e8702a" },
     focus:    { name: "Focus & Attention",  color: "#2e7d32" },
@@ -231,11 +238,11 @@ window.TENX_CONFIG = {
       practice: { level: "easy", blue: 2, white: 2, show: 4, move: 4, speed: 0.28, answer: 15 }
     },
 
-    quickMaths: {
-      category: "speed",
+    fastMaths: {
+      category: "fastMaths",
       measures: "Calculation speed & accuracy",
       // The child (or the teacher's link) picks: course level, complexity, number of questions, seconds per question.
-      // Questions come from data/quick-maths-questions.xlsx (see tools/build_quick_maths.py). 4 options each.
+      // Questions come from data/fast-maths-questions.xlsx (see tools/build_fast_maths.py). 4 options each.
       //
       // Two scores, always shown together:
       //   Accuracy Score = % of questions right (0–100). 100% can be reached at any setting.

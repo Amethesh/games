@@ -16,6 +16,7 @@
   .hero p { margin: 6px 0 0; color: var(--ink-soft); font-size: 1.1rem; max-width: 640px; }
   @media (max-width: 560px) { .hero img { width: 76px; } .hero h1 { font-size: 1.7rem; } }
   .cat { margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; }
+  .cat[hidden] { display: none; }
   .cat h2 { margin: 0; font-size: 1.35rem; }
   .cat .dot { width: 14px; height: 14px; border-radius: 50%; }
   .games { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
@@ -29,6 +30,16 @@
   .gcard b { display: block; font-size: 1.2rem; }
   .gcard small { color: var(--ink-soft); font-weight: 600; }
   .gcard.soon { opacity: .55; }
+  .gcard.featured { grid-column: 1 / -1; padding: 20px; border-top-width: 8px; }
+  .gcard.featured .gi { width: 76px; height: 76px; }
+  .gcard.featured .gi svg { width: 56px; height: 56px; }
+  .gcard.featured b { font-size: 1.6rem; color: var(--c); }
+  .gcard.featured small { display: block; }
+  .gcard .wnote b { display: inline; font-size: inherit; color: inherit; }
+  .gcard .wnote { display: inline-block; margin-top: 6px; background: #fff4d6; color: #6b4a00; border-radius: 999px; padding: 2px 12px; font-weight: 700; font-size: .95rem; }
+  .wbs-note { margin-top: 10px !important; background: #fff; border-radius: 14px; padding: 8px 14px; box-shadow: var(--shadow); color: var(--ink) !important; font-size: 1rem !important; }
+  .bg-head h2 { margin: 30px 0 0; font-size: 1.6rem; color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  .bg-head h2 span { font-size: 1rem; color: var(--ink-soft); font-weight: 700; }
   .gcard .play { margin-left: auto; font-weight: 800; color: var(--c); font-size: 1.4rem; }
   .teacher { margin-top: 30px; }
   .teacher h2 { margin: 0 0 4px; color: var(--blue); }
@@ -57,6 +68,7 @@
     <div>
       <h1>Train your whole brain!</h1>
       <p>Short, fun games that grow memory, focus, observation, logic and speed. Pick a game, beat your teacher's target, and watch your Whole Brain Score climb.</p>
+      <p class="wbs-note"><b>Whole Brain Score</b> = <b id="wFm">65</b>% FastMaths (Abacus &amp; Vedic Maths) + <b id="wBg">35</b>% Brain Games, worked out every week.</p>
     </div>
   </section>
 
@@ -101,8 +113,11 @@
 <script>
 (function () {
   const C = window.TENX_CONFIG, icon = window.TenXIcons.icon;
+  document.getElementById("wFm").textContent = C.wholeBrain.fastMathsWeight;
+  document.getElementById("wBg").textContent = C.wholeBrain.brainGamesWeight;
   // Game catalogue. "page" = playable now; others are planned.
   const GAMES = [
+    { cat: "fastMaths", title: "FastMaths", id: "fastMaths", page: "games/fast-maths.html", icon: "abacus", featured: true },
     { cat: "memory", title: "FlipCard", id: "flipcard", page: "games/flipcard.html", icon: "star" },
     { cat: "memory", title: "Hide & Seek", id: "hideSeek", page: "games/hide-and-seek.html", icon: "backpack" },
     { cat: "memory", title: "Swap & Spot", id: "swapSpot", page: "games/swap-and-spot.html", icon: "cat" },
@@ -119,7 +134,6 @@
     { cat: "logic", title: "Pattern Builder", icon: "crayon" },
     { cat: "logic", title: "Number Logic", icon: "trophy" },
     { cat: "speed", title: "Rapid Order", icon: "rocket" },
-    { cat: "speed", title: "Quick Maths", id: "quickMaths", page: "games/quick-maths.html", icon: "clock" },
     { cat: "speed", title: "Alphanumeric", icon: "pencil" }
   ];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -129,14 +143,21 @@
   Object.entries(C.categories).forEach(([key, cat]) => {
     const list = GAMES.filter((g) => g.cat === key);
     const sec = document.createElement("section");
-    sec.innerHTML = `<div class="cat"><span class="dot" style="background:${cat.color}"></span><h2 style="color:${cat.color}">${cat.name}</h2></div>
+    sec.innerHTML = `<div class="cat"${key === "fastMaths" ? " hidden" : ""}><span class="dot" style="background:${cat.color}"></span><h2 style="color:${cat.color}">${cat.name}</h2></div>
       <div class="games">${list.map((g) => {
         const m = g.id && C.games[g.id] ? C.games[g.id].measures : "Coming soon";
+        if (g.featured) return `<a class="gcard featured" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m} · Abacus &amp; Vedic Maths sums, your level, your speed</small><span class="wnote">⭐ Counts for <b>${C.wholeBrain.fastMathsWeight}%</b> of your Whole Brain Score</span></div><span class="play">▶</span></a>`;
         return g.page
           ? `<a class="gcard" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m}</small></div><span class="play">▶</span></a>`
           : `<div class="gcard soon" style="--c:${cat.color}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>Coming soon</small></div></div>`;
       }).join("")}</div>`;
     cats.appendChild(sec);
+    if (key === "fastMaths") {
+      const bg = document.createElement("div");
+      bg.className = "bg-head";
+      bg.innerHTML = `<h2>🧠 Brain Games <span>${C.wholeBrain.brainGamesWeight}% of your Whole Brain Score</span></h2>`;
+      cats.appendChild(bg);
+    }
   });
 
   // ---- teacher link builder ----
@@ -146,8 +167,8 @@
   const base = (C.siteUrl || "").trim() ? C.siteUrl.trim().replace(/\/?$/, "/") : location.href.replace(/[?#].*$/, "").replace(/index\.html$/, "");
   let inFrame = true; try { inFrame = window.top !== window.self; } catch (e) {}
   if (inFrame && !(C.siteUrl || "").trim()) document.getElementById("tPreview").hidden = false;
-  // Quick Maths: the teacher can fix level / complexity / questions / seconds in the link.
-  const QM = C.games.quickMaths, qmRow = document.getElementById("tQm");
+  // FastMaths: the teacher can fix level / complexity / questions / seconds in the link.
+  const QM = C.games.fastMaths, qmRow = document.getElementById("tQm");
   const qmSel = { level: document.getElementById("tLevel"), complexity: document.getElementById("tCx"), questions: document.getElementById("tQs"), seconds: document.getElementById("tSec") };
   const addOpts = (sel, list) => list.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); });
   addOpts(qmSel.level, QM.levels.map((l) => [l, "Level " + l]));
@@ -161,7 +182,7 @@
     const p = new URLSearchParams();
     if (nm.value.trim()) p.set("name", nm.value.trim());
     if (tg.value !== "") p.set("target", Math.max(0, Math.min(100, Math.round(+tg.value))));
-    const isQm = sel.value.includes("quick-maths");
+    const isQm = sel.value.includes("fast-maths");
     qmRow.hidden = !isQm;
     if (isQm) Object.entries(qmSel).forEach(([k, e]) => { if (e.value) p.set(k, e.value); });
     if (isQm && tTurbo.value !== "") p.set("turbo", Math.max(0, Math.min(100, Math.round(+tTurbo.value))));

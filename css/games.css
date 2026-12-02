@@ -295,7 +295,7 @@ button.mh-card:disabled { cursor: default; }
 .fw-ball.bad { outline: 4px solid var(--bad); outline-offset: 2px; }
 .fw-ball.missed { outline: 4px dashed var(--warn); outline-offset: 2px; }
 
-/* ---------- Quick Maths ---------- */
+/* ---------- FastMaths ---------- */
 .setup-box { margin-top: 14px; }
 .qm-setup { display: grid; gap: 14px; }
 .qm-set-t { font-weight: 800; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--ink-soft); margin-bottom: 6px; }
