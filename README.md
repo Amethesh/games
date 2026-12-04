@@ -102,7 +102,7 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
 - **Gentle daily limit:** after 20 minutes of play in a day (`wellbeing.dailyNudgeMinutes`), the next game start shows a friendly "time to rest" message once that day. "One more game" still works; it never blocks.
 - **Pause weeks** (dashboard): a teacher marks a week as a pause for one child or the whole class (school exams, holidays). Pause weeks don't count in averages, the mission habit, or the 4-week carry of area scores. Stored on this device for now; the website should store them once it collects results.
 - **Practice minutes** (dashboard): minutes per week per child, flagged above 90 ("a lot") or below 20 ("little").
-- **Final exam readiness** (dashboard, per child): weekly mission done in at least 8 of the last 12 non-paused weeks, and a Whole Brain Score average of at least 60 over the last 4 non-paused weeks (`eligibility`). Revision tests and the model exam join the checklist when they are on the website. The teacher always decides.
+- **Final exam readiness** (dashboard, per child; rules confirmed for the pilot): weekly mission done in at least 8 of the last 12 non-paused weeks, and a Whole Brain Score average of at least 60 over the last 4 non-paused weeks (`eligibility`). Once on the website, also: all 10 lesson revisions and both level revisions passed (best score ≥ 70%) and the model exam taken. The teacher always decides and can enable the final for any child (override recorded with name, date and reason). Review the Whole Brain Score threshold after 4–6 weeks of pilot data.
 
 ## Fonts
 
