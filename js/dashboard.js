@@ -14,7 +14,6 @@
   const BRAIN = CAT_KEYS.filter((c) => c !== FM);           // the six brain-game areas
   const AREA_W = WB.areaWeights || {};
   const W_FM = WB.fastMathsWeight ?? 65, W_BG = WB.brainGamesWeight ?? 35;
-  const TSHARE = (WB.fastMathsTurboShare ?? 0) / 100;
   const CARRY = WB.carryWeeks ?? 4;
   const MODE = WB.weeklyGameScore || "average";
   const TREND_WEEKS = 12;
@@ -24,8 +23,8 @@
   const ALIAS = { quickMaths: FM };                           // results saved before the rename
   const gidOf = (r) => ALIAS[r.gameId] || r.gameId;
   const catOf = (r) => (C.games[gidOf(r)] || {}).category || r.category;
-  /** A try's score for the Whole Brain Score: FastMaths can blend in Turbo (fastMathsTurboShare). */
-  const tryScore = (r) => (gidOf(r) === FM && TSHARE > 0 && turboOf(r) != null ? (1 - TSHARE) * r.scorePct + TSHARE * turboOf(r) : r.scorePct);
+  /** A try's score for the Whole Brain Score: FastMaths = Accuracy + phased-in Turbo bonus (wholeBrain.fastMathsTurboBonus). */
+  const tryScore = (r) => (gidOf(r) === FM && window.TENX_FM_SCORE ? window.TENX_FM_SCORE(r.scorePct, turboOf(r)) : r.scorePct);
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const store = {

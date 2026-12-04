@@ -210,6 +210,7 @@
         summary: [
           ["Settings", `Level ${S.level} · ${cx.label} · ${sec} s`],
           ["Correct", `${right} / ${n}`],
+          ["Counts in Whole Brain Score as", String(Math.round(window.TENX_FM_SCORE ? window.TENX_FM_SCORE(accPct, turbo) : accPct))],
           ["Average time", answered ? `${round1(timeSum / answered)} s` : "–"]
         ],
         note: accPct < TURBO.minAccuracy

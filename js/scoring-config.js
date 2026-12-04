@@ -21,7 +21,7 @@ window.TENX_CONFIG = {
 
   // Whole Brain Score, worked out week by week (weeks start on Monday):
   //   Whole Brain Score = 65% FastMaths + 35% Brain Games
-  //   - FastMaths score     = the week's FastMaths score (see fastMathsTurboShare below)
+  //   - FastMaths score     = the week's FastMaths score: Accuracy + a Turbo bonus (see fastMathsTurboBonus)
   //   - Brain Games score   = average of the six brain areas (memory, working memory, focus,
   //                           observation, logic, speed), each = average of its games that week
   //   - game score for a week = the average (or "best" / "latest") of that week's tries
@@ -30,8 +30,10 @@ window.TENX_CONFIG = {
   wholeBrain: {
     fastMathsWeight: 65,
     brainGamesWeight: 35,
-    // Share of Turbo in the FastMaths score: 0 = Accuracy only; 40 = 60% Accuracy + 40% Turbo.
-    fastMathsTurboShare: 0,
+    // FastMaths score = Accuracy + share% × Turbo × ramp (never above 100, never below Accuracy).
+    // The ramp phases the bonus in: 0 at rampFrom% Accuracy, full at rampTo% Accuracy and above.
+    // So accuracy comes first; speed is rewarded once accuracy is solid, and rushing barely pays.
+    fastMathsTurboBonus: { share: 20, rampFrom: 60, rampTo: 80 },
     weeklyGameScore: "average",
     carryWeeks: 4,
     areaWeights: { memory: 1, working: 1, focus: 1, observe: 1, logic: 1, speed: 1 }
@@ -350,4 +352,12 @@ window.TENX_CONFIG = {
       practice: { level: "easy", diffs: 3, objects: 8, seconds: 90 }
     }
   }
+};
+
+/** FastMaths score used in the Whole Brain Score (shared by the game and the dashboard). */
+window.TENX_FM_SCORE = function (accuracy, turbo) {
+  const b = (window.TENX_CONFIG.wholeBrain || {}).fastMathsTurboBonus;
+  if (!b || turbo == null || !b.share) return accuracy;
+  const ramp = Math.max(0, Math.min(1, (accuracy - b.rampFrom) / Math.max(1, b.rampTo - b.rampFrom)));
+  return Math.min(100, accuracy + (b.share / 100) * turbo * ramp);
 };

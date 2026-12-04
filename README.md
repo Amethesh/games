@@ -91,7 +91,7 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
   - game score for the week = average of that week's tries (`weeklyGameScore` can be `"best"` or `"latest"` instead)
   - area score = average of the games played in that area that week; an area not played that week keeps its last score for up to 4 weeks (shown with ↺)
   - **Whole Brain Score = 65% FastMaths + 35% Brain Games** (`fastMathsWeight`, `brainGamesWeight`). Brain Games = average of the six brain areas (`areaWeights`, all 1).
-  - The FastMaths score is its Accuracy. `fastMathsTurboShare` can blend in Turbo (e.g. `40` → 60% Accuracy + 40% Turbo); it is `0` until the school decides.
+  - **FastMaths score = Accuracy + 20% × Turbo × ramp**, never above 100 and never below Accuracy (`fastMathsTurboBonus`). The ramp phases the bonus in: nothing at 60% Accuracy, full from 80%. So accuracy comes first, speed is rewarded once accuracy is solid, and rushing at fast settings barely pays. Examples: 60% at Super Easy/20 s → 60; 75% at Medium/10 s → 81; 65% rushing at Super Hard/5 s → 68; 90% at Hard/10 s → 100. The FastMaths result card shows the value as "Counts in Whole Brain Score as".
   - If a child has no FastMaths (or no Brain Games) score yet, the Whole Brain Score uses the part that exists and is marked with `*`.
   - Results saved under the old name (`quickMaths`) are counted as FastMaths.
 - **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
