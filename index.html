@@ -27,6 +27,10 @@
   .gcard b { display: block; font-size: 1.2rem; }
   .gcard small { color: var(--ink-soft); font-weight: 600; }
   .gcard.soon { opacity: .55; }
+  .gcard .recent { display: block; margin-top: 4px; font-size: .9rem; font-weight: 600; color: var(--ink); }
+  .gcard .recent b, .gcard.featured .recent b { display: inline; font-size: inherit; color: var(--blue); }
+  .gcard .recent.none { color: var(--ink-soft); font-weight: 600; }
+  .gcard.featured .recent { margin-top: 8px; font-size: 1rem; }
   .mission { margin: 4px 0 8px; }
   .mission h2 { margin: 0; color: var(--blue); font-size: 1.4rem; }
   .mission .m-sub { color: var(--ink-soft); margin: 2px 0 10px; }
@@ -151,6 +155,27 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const qs = location.search; // keep ?name=&target= when a student comes back to the hub
 
+  // ---- this child's recent results (average of the last 4 per game, shown on each card) ----
+  const ME = (() => {
+    let who = new URLSearchParams(location.search).get("name") || "";
+    if (!who) { try { who = JSON.parse(localStorage.getItem("tenx.player") || '""'); } catch (e) { who = ""; } }
+    let h = [];
+    try { h = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
+    who = (who || "").trim();
+    return { who, hist: who ? h.filter((r) => (r.player || "").toLowerCase() === who.toLowerCase()) : [] };
+  })();
+  function recentHtml(gameId) {
+    if (!ME.who) return "";
+    const mine = ME.hist.filter((r) => (r.gameId === "quickMaths" ? "fastMaths" : r.gameId) === gameId)
+      .sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : 1)).slice(-4);
+    if (!mine.length) return `<span class="recent none">Not played yet</span>`;
+    const avg = (xs) => Math.round(xs.reduce((a, x) => a + x, 0) / xs.length);
+    const label = mine.length === 1 ? "Last game" : `Last ${mine.length} avg`;
+    const acc = avg(mine.map((r) => r.scorePct));
+    const tb = mine.filter((r) => r.turbo && typeof r.turbo.score === "number").map((r) => r.turbo.score);
+    return `<span class="recent" title="${esc(ME.who)}'s ${mine.length === 4 ? "last 4 games" : "games so far"}">${label}: <b>${acc}%</b>${gameId === "fastMaths" ? " accuracy" : ""}${tb.length ? ` · ⚡ Turbo <b>${avg(tb)}</b>` : ""}</span>`;
+  }
+
   const cats = document.getElementById("cats");
   Object.entries(C.categories).forEach(([key, cat]) => {
     const list = GAMES.filter((g) => g.cat === key);
@@ -158,9 +183,9 @@
     sec.innerHTML = `<div class="cat"${key === "fastMaths" ? " hidden" : ""}><span class="dot" style="background:${cat.color}"></span><h2 style="color:${cat.color}">${cat.name}</h2></div>
       <div class="games">${list.map((g) => {
         const m = g.id && C.games[g.id] ? C.games[g.id].measures : "Coming soon";
-        if (g.featured) return `<a class="gcard featured" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m} · Abacus &amp; Vedic Maths sums, your level, your speed</small><span class="wnote">⭐ Counts for <b>${C.wholeBrain.fastMathsWeight}%</b> of your Whole Brain Score</span></div><span class="play">▶</span></a>`;
+        if (g.featured) return `<a class="gcard featured" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m} · Abacus &amp; Vedic Maths sums, your level, your speed</small><span class="wnote">⭐ Counts for <b>${C.wholeBrain.fastMathsWeight}%</b> of your Whole Brain Score</span>${recentHtml(g.id)}</div><span class="play">▶</span></a>`;
         return g.page
-          ? `<a class="gcard" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m}</small></div><span class="play">▶</span></a>`
+          ? `<a class="gcard" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m}</small>${recentHtml(g.id)}</div><span class="play">▶</span></a>`
           : `<div class="gcard soon" style="--c:${cat.color}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>Coming soon</small></div></div>`;
       }).join("")}</div>`;
     cats.appendChild(sec);
