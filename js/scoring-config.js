@@ -297,6 +297,23 @@ window.TENX_CONFIG = {
       // Wrong answers always end in the same digit as the right one (same remainder / denominator too).
       // In about this share of questions the 4th choice is "None of these" — and half of those times
       // the right answer is hidden, so "None of these" is correct.
+      // Programmes. M3 Genius uses levels 1–6 and the child picks complexity (above).
+      // Vedic Maths (confirmed by the school; built when its question bank arrives):
+      //   4 levels × 10 lessons; questions from the child's lesson and earlier lessons of that level
+      //   (about half from the current lesson); complexities mixed in proportion to the bank, not chosen.
+      //   Turbo = Weighted Accuracy × speed level, where Weighted Accuracy = weight of correct answers ÷
+      //   weight of all questions in the quiz (complexity weights above), speed level = speed weight ÷ 2.
+      //   Seconds per question apply to Medium; other complexities are scaled by timeScale.
+      programs: {
+        m3: { label: "M3 Genius Program" },
+        vedic: {
+          label: "Vedic Maths",
+          levels: ["Basics", "Advanced", "Master", "Grandmaster"],
+          lessonsPerLevel: 10,
+          currentLessonShare: 50,
+          timeScale: { superEasy: 0.6, easy: 0.8, medium: 1, hard: 1.3, superHard: 1.6 }
+        }
+      },
       noneChance: 0.2,
       noneLabel: "None of these",
       practice: { questions: 3 }
