@@ -27,6 +27,19 @@
   .gcard b { display: block; font-size: 1.2rem; }
   .gcard small { color: var(--ink-soft); font-weight: 600; }
   .gcard.soon { opacity: .55; }
+  .mission { margin: 4px 0 8px; }
+  .mission h2 { margin: 0; color: var(--blue); font-size: 1.4rem; }
+  .mission .m-sub { color: var(--ink-soft); margin: 2px 0 10px; }
+  .mission .m-bar { height: 12px; border-radius: 999px; background: var(--bg-1); overflow: hidden; margin: 6px 0 12px; }
+  .mission .m-bar i { display: block; height: 100%; background: var(--ok); border-radius: 999px; transition: width .4s; }
+  .mission .m-items { display: flex; flex-wrap: wrap; gap: 8px; }
+  .mission .m-item { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 2px solid rgba(11,77,162,.18); background: #fff; color: var(--ink); text-decoration: none; font-weight: 700; }
+  .mission .m-item .tick { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c, #999); display: inline-grid; place-items: center; font-size: .75rem; color: #fff; }
+  .mission .m-item.done { background: #effaf2; border-color: rgba(47,168,79,.35); }
+  .mission .m-item.done .tick { background: var(--ok); border-color: var(--ok); }
+  .mission .m-item.soon { opacity: .55; }
+  .mission .m-done { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: #effaf2; font-weight: 700; color: #1f7a37; }
+  .mission .m-foot { margin: 10px 0 0; color: var(--ink-soft); font-size: .95rem; }
   .gcard.featured { grid-column: 1 / -1; padding: 20px; border-top-width: 8px; }
   .gcard.featured .gi { width: 76px; height: 76px; }
   .gcard.featured .gi svg { width: 56px; height: 56px; }
@@ -68,6 +81,8 @@
       <p class="wbs-note"><b>Whole Brain Score</b> = <b id="wFm">65</b>% FastMaths (Abacus &amp; Vedic Maths) + <b id="wBg">35</b>% Brain Games, worked out every week.</p>
     </div>
   </section>
+
+  <section class="panel mission" id="mission" aria-live="polite"></section>
 
   <div id="cats"></div>
 
@@ -156,6 +171,39 @@
       cats.appendChild(bg);
     }
   });
+
+  // ---- weekly mission (one FastMaths + one game per Brain Games area; extra play is just for fun) ----
+  (function mission() {
+    const box = document.getElementById("mission"), MI = C.weeklyMission || {};
+    let who = new URLSearchParams(location.search).get("name") || "";
+    if (!who) { try { who = JSON.parse(localStorage.getItem("tenx.player") || '""'); } catch (e) { who = ""; } }
+    who = (who || "").trim();
+    let hist = [];
+    try { hist = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
+    const now = new Date(), wk = new Date(now); wk.setHours(0, 0, 0, 0); wk.setDate(wk.getDate() - ((wk.getDay() + 6) % 7));
+    const mine = hist.filter((r) => who && (r.player || "").toLowerCase() === who.toLowerCase() && new Date(r.finishedAt) >= wk);
+    const gid = (r) => (r.gameId === "quickMaths" ? "fastMaths" : r.gameId);
+    const catOf = (r) => (C.games[gid(r)] || {}).category || r.category;
+    const playable = (cat) => GAMES.filter((g) => g.cat === cat && g.page);
+    const items = [];
+    if (MI.fastMaths) items.push({ label: "FastMaths", color: C.categories.fastMaths.color, done: mine.some((r) => gid(r) === "fastMaths"), href: "games/fast-maths.html" });
+    if (MI.oneGamePerArea) Object.keys(C.categories).filter((k) => k !== "fastMaths").forEach((k) => {
+      const list = playable(k);
+      if (!list.length) return; // areas without games yet are not part of the mission
+      const done = mine.some((r) => catOf(r) === k);
+      const playedIds = new Set(mine.map(gid));
+      const next = list.find((g) => !playedIds.has(g.id)) || list[0];
+      items.push({ label: C.categories[k].name.replace(" Games", ""), color: C.categories[k].color, done, href: next.page });
+    });
+    if (MI.revisionTest) items.push({ label: "Revision test", color: "#0b4da2", done: false, soon: true });
+    const n = items.filter((i) => i.done).length, total = items.length;
+    const mins = Math.round(mine.reduce((a, r) => a + (r.durationSec || 0), 0) / 60);
+    box.innerHTML = `<h2>⭐ ${who ? esc(who) + "'s" : "Your"} mission this week</h2>
+      <p class="m-sub">${who ? `${n} of ${total} done · ${mins} minute${mins === 1 ? "" : "s"} of practice so far` : "Play any game and type your name to start tracking your mission."}</p>
+      <div class="m-bar" aria-hidden="true"><i style="width:${total ? Math.round((n / total) * 100) : 0}%"></i></div>
+      <div class="m-items">${items.map((i) => `<a class="m-item${i.done ? " done" : ""}${i.soon ? " soon" : ""}" style="--c:${i.color}" ${i.href && !i.soon ? `href="${i.href}${qs}"` : ""}><span class="tick">${i.done ? "✓" : ""}</span>${esc(i.label)}</a>`).join("")}</div>
+      ${who && n === total && total ? `<p class="m-done">🎉 Mission complete! That's all you need this week. Any extra games are just for fun.</p>` : `<p class="m-foot">About 45 minutes a week is all it takes. A few minutes a day is perfect, and resting is part of training too. 🌙</p>`}`;
+  })();
 
   // ---- teacher link builder ----
   const sel = document.getElementById("tGame"), nm = document.getElementById("tName"), tg = document.getElementById("tTarget"), out = document.getElementById("tLink");

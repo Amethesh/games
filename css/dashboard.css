@@ -111,3 +111,17 @@
 .db-part .db-area-v b { font-size: 2.4rem; }
 .db-weight { margin-left: auto; font-size: .8rem; font-weight: 800; background: var(--bg-1); color: var(--ink-soft); border-radius: 999px; padding: 1px 8px; }
 .sortbtn small { font-weight: 700; opacity: .8; }
+.db-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
+.db-flag { display: inline-block; font-size: .75rem; font-weight: 800; border-radius: 999px; padding: 0 7px; }
+.db-flag.hi { background: #fff1e6; color: #a85400; }
+.db-flag.lo { background: #eef1fb; color: var(--ink-soft); }
+.db-pause { font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
+.db-checks { list-style: none; margin: 4px 0 8px; padding: 0; display: grid; gap: 8px; }
+.db-checks li { display: flex; gap: 10px; align-items: flex-start; }
+.db-checks li b { display: block; }
+.db-checks li small { color: var(--ink-soft); }
+.db-chk { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c5cde0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: .8rem; margin-top: 2px; }
+.db-checks li.ok .db-chk { background: var(--ok); border-color: var(--ok); }
+.db-checks li.later { opacity: .6; }
+.db-checks li.later .db-chk { border-style: dashed; }
+.db-ready .db-actions { margin: 8px 0 0; }

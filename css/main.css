@@ -212,3 +212,10 @@ a.btn { text-decoration: none; display: inline-flex; align-items: center; justif
 .turbo-badge .tb-k { font-weight: 800; color: #ffd54f; letter-spacing: .04em; }
 .turbo-badge b { font-size: 1.8rem; line-height: 1; }
 .turbo-badge .tb-l { font-weight: 700; color: #cfd8ea; }
+/* Gentle daily limit */
+.rest-modal { position: fixed; inset: 0; z-index: 60; background: rgba(20, 30, 60, .45); display: grid; place-items: center; padding: 16px; }
+.rest-card { background: #fff; border-radius: 22px; box-shadow: var(--shadow-lg); padding: 24px 22px; max-width: 440px; text-align: center; }
+.rest-card h2 { margin: 4px 0 8px; color: var(--blue); }
+.rest-card .actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 14px; }
+.rest-moon { font-size: 3rem; }
+.rest-note { margin: 12px 0 0; padding: 8px 12px; border-radius: 12px; background: #eef1fb; color: var(--ink); font-weight: 600; }

@@ -41,7 +41,9 @@
   };
   const pick = (arr, n) => shuffle(arr).slice(0, n);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const today = () => new Date().toISOString().slice(0, 10);
+  // Local calendar day (not UTC), so "today" starts at midnight where the child is.
+  const dayOf = (d) => { const x = new Date(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+  const today = () => dayOf(new Date());
 
   const Store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
@@ -130,7 +132,30 @@
     function history() { return Store.get("tenx.history", []); }
     function myToday() {
       const p = player.toLowerCase();
-      return history().filter((r) => r.gameId === def.id && (r.player || "").toLowerCase() === p && (r.finishedAt || "").slice(0, 10) === today());
+      return history().filter((r) => r.gameId === def.id && (r.player || "").toLowerCase() === p && r.finishedAt && dayOf(r.finishedAt) === today());
+    }
+
+    /** Minutes this child has played today (all games), from saved results. */
+    function minutesToday() {
+      const p = player.toLowerCase();
+      return history().filter((r) => (r.player || "").toLowerCase() === p && r.finishedAt && dayOf(r.finishedAt) === today())
+        .reduce((a, r) => a + (r.durationSec || 0), 0) / 60;
+    }
+    const WELL = window.TENX_CONFIG.wellbeing || {};
+    /** Friendly "time to rest" message, once a day, after dailyNudgeMinutes of play. Never blocks. */
+    function restNudge(then) {
+      const key = `tenx.nudged.${today()}.${player.toLowerCase()}`;
+      const mins = Math.round(minutesToday());
+      if (!WELL.dailyNudgeMinutes || mins < WELL.dailyNudgeMinutes || Store.get(key, false)) return then();
+      Store.set(key, true);
+      const o = h("div", { class: "rest-modal", role: "dialog", "aria-modal": "true" });
+      o.innerHTML = `<div class="rest-card pop"><div class="rest-moon">🌙</div><h2>Great work today, ${esc(player)}!</h2>
+        <p>You've practised <b>${mins} minutes</b> today. Your brain grows while you rest, so this is a great time to stop.</p>
+        <p class="muted">Your weekly mission only needs a few minutes a day.</p>
+        <div class="actions"><button class="btn green" id="restNow">Rest now 🌙</button><button class="btn ghost" id="oneMore">One more game</button></div></div>`;
+      document.body.appendChild(o);
+      o.querySelector("#restNow").onclick = () => { location.href = `${root}/index.html`; };
+      o.querySelector("#oneMore").onclick = () => { o.remove(); then(); };
     }
 
     // ================= INTRO =================
@@ -181,7 +206,7 @@
         if (player) Store.set("tenx.player", player);
         if (setupApi) settings = setupApi.get();
         Sound.tap();
-        run(practice);
+        if (practice) run(practice); else restNudge(() => run(practice));
       };
       $("#practiceBtn").addEventListener("click", () => go(true));
       $("#startBtn").addEventListener("click", () => go(false));
@@ -379,6 +404,7 @@
               <tbody>${r.rounds.map((x) => `<tr><td>${esc(x.label)}</td><td class="muted">${esc(x.detail || "")}</td><td><b>${Math.round(x.pct)}%</b></td></tr>`).join("")}</tbody>
               <tfoot><tr><td colspan="2"><b>Total</b></td><td><b>${r.scorePct}%</b></td></tr></tfoot></table>
             ${r.note ? `<p class="muted" style="margin:10px 0 0">${esc(r.note)}</p>` : ""}
+            ${WELL.dailyNudgeMinutes && minutesToday() >= WELL.dailyNudgeMinutes ? `<p class="rest-note">🌙 You've practised ${Math.round(minutesToday())} minutes today. Brilliant! Time to rest your brain.</p>` : ""}
             <p class="muted" style="margin:14px 0 0">📸 Playing at home? Take a screenshot of the score card and send it to your teacher.</p>
             <div class="actions">
               <button class="btn ghost" id="rHome">All games</button>

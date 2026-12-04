@@ -65,6 +65,19 @@
     return out;
   }
 
+  // ---------- pause weeks (exams, holidays): not counted against a child ----------
+  const PAUSE_KEY = "tenx.dashboard.pauses";
+  const pauses = () => store.get(PAUSE_KEY, {});
+  const isPaused = (key, wk) => { const p = pauses(); return (p["*"] || []).includes(wk) || (p[key] || []).includes(wk); };
+  const togglePause = (key, wk) => {
+    const p = pauses(), list = new Set(p[key] || []);
+    list.has(wk) ? list.delete(wk) : list.add(wk);
+    p[key] = [...list]; store.set(PAUSE_KEY, p);
+  };
+  const WELL = C.wellbeing || {}, ELIG = C.eligibility || {}, MISSION = C.weeklyMission || {};
+  // Brain Games areas that have at least one game (only those are part of the weekly mission)
+  const AVAIL = BRAIN.filter((c) => Object.values(C.games).some((g) => g.category === c));
+
   /** Builds per-student weekly rows. */
   function model(records) {
     const students = new Map();
@@ -86,9 +99,12 @@
       s.name = s.records[s.records.length - 1].player.trim() || s.name;
       const byWeek = new Map();
       for (const r of s.records) { const k = weekOf(r.finishedAt); if (!byWeek.has(k)) byWeek.set(k, []); byWeek.get(k).push(r); }
-      const lastFresh = {}; // cat → { wk, v }
+      const lastFresh = {}; // cat → { ai, v }  (ai counts only non-paused weeks, so a pause does not use up the carry)
       s.weeks = new Map();
-      weeks.forEach((wk, wi) => {
+      let ai = 0;
+      weeks.forEach((wk) => {
+        const paused = isPaused(s.key, wk);
+        if (!paused) ai++;
         const recs = byWeek.get(wk) || [];
         const games = new Map();
         for (const r of recs) {
@@ -109,8 +125,8 @@
         const cats = {};
         for (const c of CAT_KEYS) {
           const gs = [...games.values()].filter((g) => g.cat === c);
-          if (gs.length) { const v = mean(gs.map((g) => g.score)); cats[c] = { v, carried: false }; lastFresh[c] = { wi, v }; }
-          else if (lastFresh[c] && wi - lastFresh[c].wi <= CARRY) cats[c] = { v: lastFresh[c].v, carried: true };
+          if (gs.length) { const v = mean(gs.map((g) => g.score)); cats[c] = { v, carried: false }; lastFresh[c] = { ai, v }; }
+          else if (lastFresh[c] && ai - lastFresh[c].ai <= CARRY) cats[c] = { v: lastFresh[c].v, carried: true };
         }
         // Whole Brain Score = 65% FastMaths + 35% Brain Games (average of the six areas)
         let bn = 0, bd = 0;
@@ -127,7 +143,16 @@
           incomplete: wbs != null && (!fm || !brain),
           coverage: BRAIN.filter((c) => cats[c]).length,
           targetsSet: targets.length, targetsMet: targets.filter((r) => r.targetMet).length,
-          turbo: tbs.length ? Math.max(...tbs) : null
+          turbo: tbs.length ? Math.max(...tbs) : null,
+          paused,
+          minutes: recs.reduce((a, r) => a + (r.durationSec || 0), 0) / 60,
+          mission: (() => {
+            const items = [];
+            if (MISSION.fastMaths) items.push(games.has(FM));
+            if (MISSION.oneGamePerArea) AVAIL.forEach((c) => items.push(!!(cats[c] && !cats[c].carried)));
+            const done = items.filter(Boolean).length;
+            return { done, total: items.length, complete: items.length > 0 && done === items.length };
+          })()
         });
       });
     }
@@ -135,6 +160,18 @@
     const usedCats = BRAIN;
     const hasTurbo = records.some((r) => turboOf(r) != null);
     return { students: list, weeks, usedCats, hasTurbo };
+  }
+
+  /** Final exam readiness at week wk (only the parts the games can measure; revision tests come with the website). */
+  function readiness(s, wk, weeks) {
+    const active = weeks.filter((k) => k <= wk && !s.weeks.get(k).paused);
+    const win = active.slice(-(ELIG.missionWindowWeeks || 12));
+    const missionWeeks = win.filter((k) => s.weeks.get(k).mission.complete).length;
+    const last = active.slice(-(ELIG.wbsAverageWeeks || 4)).map((k) => s.weeks.get(k).wbs).filter((v) => v != null);
+    const wbsAvg = last.length ? mean(last) : null;
+    const habitOk = missionWeeks >= (ELIG.missionWeeksRequired || 8);
+    const wbsOk = wbsAvg != null && last.length >= (ELIG.wbsAverageWeeks || 4) && wbsAvg >= (ELIG.wbsMin || 60);
+    return { missionWeeks, window: win.length, wbsAvg, wbsWeeks: last.length, habitOk, wbsOk, ready: habitOk && wbsOk };
   }
 
   // ---------- sample data (clearly labelled, never saved) ----------
@@ -160,7 +197,7 @@
           const catBias = { fastMaths: -3, memory: 6, working: -4, focus: 3, observe: 8, logic: -6, speed: -2 }[g.cat] || 0;
           const score = Math.max(5, Math.min(100, Math.round(base + catBias + slope * (9 - w) + (rnd() - 0.5) * 22)));
           const target = rnd() < 0.6 ? 50 + 10 * Math.floor(rnd() * 4) : null;
-          const rec = { type: "tenx:brain-game-result", sample: true, gameId: g.id, gameTitle: titles[g.id] || g.title, category: g.cat, player: name, scorePct: score, target, targetMet: target == null ? null : score >= target, finishedAt: d.toISOString(), code: "SAMPLE" };
+          const rec = { durationSec: 120 + Math.floor(rnd() * 300), type: "tenx:brain-game-result", sample: true, gameId: g.id, gameTitle: titles[g.id] || g.title, category: g.cat, player: name, scorePct: score, target, targetMet: target == null ? null : score >= target, finishedAt: d.toISOString(), code: "SAMPLE" };
           if (g.id === "fastMaths") { const ch = 0.25 + Math.min(0.75, (9 - w) * 0.05 + rnd() * 0.25); const t = score < 60 ? 0 : Math.round(score * ch); rec.turbo = { score: t, level: turboLevel(t) }; }
           out.push(rec);
         }
@@ -221,6 +258,14 @@
   const scoreCell = (x) => x == null ? `<td class="num empty">–</td>`
     : `<td class="num"><span class="db-cell${x.carried ? " carried" : ""}" style="${cellStyle(x.v)}" ${x.carried ? 'title="Not played this week: last score carried"' : ""}>${round(x.v)}${x.carried ? "<i>↺</i>" : ""}</span></td>`;
 
+  function minutesHtml(m) {
+    if (m == null) return "–";
+    const v = Math.round(m);
+    const hi = WELL.weeklyHighMinutes && v > WELL.weeklyHighMinutes, lo = WELL.weeklyLowMinutes != null && v < WELL.weeklyLowMinutes;
+    return `${v}${hi ? ` <span class="db-flag hi" title="More than ${WELL.weeklyHighMinutes} minutes this week">⚠ a lot</span>` : lo ? ` <span class="db-flag lo" title="Less than ${WELL.weeklyLowMinutes} minutes this week">little</span>` : ""}`;
+  }
+  const missionHtml = (m) => (m.complete ? `<span class="db-status good">✓ ${m.done}/${m.total}</span>` : `${m.done}/${m.total}`);
+
   // ---------- class view ----------
   function renderClass() {
     const wk = state.week, prev = addWeeks(wk, -1);
@@ -235,13 +280,15 @@
     const wbsPrev = mean(rows.filter((r) => r.p && r.p.wbs != null).map((r) => r.p.wbs));
     const tSet = rows.reduce((a, r) => a + (r.w ? r.w.targetsSet : 0), 0), tMet = rows.reduce((a, r) => a + (r.w ? r.w.targetsMet : 0), 0);
     const sortKey = state.sort || "name";
-    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : k === "turbo" ? (r.w && r.w.turbo != null ? r.w.turbo : -1) : k === "fm" ? (r.w && r.w.fm ? r.w.fm.v : -1) : k === "bg" ? (r.w && r.w.brain ? r.w.brain.v : -1) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
+    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : k === "mins" ? (r.w ? r.w.minutes : 0) : k === "mission" ? (r.w ? r.w.mission.done : 0) : k === "turbo" ? (r.w && r.w.turbo != null ? r.w.turbo : -1) : k === "fm" ? (r.w && r.w.fm ? r.w.fm.v : -1) : k === "bg" ? (r.w && r.w.brain ? r.w.brain.v : -1) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
     rows.sort((a, b) => { const x = val(a, sortKey), y = val(b, sortKey); return sortKey === "name" ? (x < y ? -1 : 1) : y - x; });
     const th = (k, label) => `<th class="${k === "name" ? "" : "num"}"><button class="sortbtn${sortKey === k ? " on" : ""}" data-sort="${k}">${label}</button></th>`;
     const lastPlayed = (s) => { const r = s.records.filter((x) => weekOf(x.finishedAt) <= wk).pop(); return r ? new Date(r.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "–"; };
 
     $("#view").innerHTML = `
-      <h2 class="db-h">Class overview <small>${esc(wkRange(wk))}</small></h2>
+      <h2 class="db-h">Class overview <small>${esc(wkRange(wk))}${isPaused("*", wk) ? " · ⏸️ pause week for the whole class" : ""}</small></h2>
+      <div class="db-actions"><button class="btn ghost small" id="bPauseAll" type="button">${isPaused("*", wk) ? "▶ Undo pause for the class" : "⏸️ Make this a pause week for the class"}</button>
+        <span class="db-kpi-sub">For school exams or holidays: pause weeks don't count against anyone's average or carried scores.</span></div>
       <div class="db-kpis">
         <div class="db-kpi"><small>Average Whole Brain Score</small><b>${wbsNow == null ? "–" : round(wbsNow)}</b>${deltaHtml(wbsNow, wbsPrev)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games</span></div>
         <div class="db-kpi"><small>Students who played</small><b>${active.length}<span class="db-of"> / ${rows.length}</span></b></div>
@@ -251,7 +298,7 @@
       <section class="panel db-card">
         <div class="db-card-h"><h3>Students this week</h3><span class="db-legend">${RAMP.map((r, i) => `<i style="background:${r[1]}"></i>${i === 0 ? "0" : r[0]}`).join("")}<span class="db-legend-note">↺ = not played this week, last score carried · * = FastMaths or Brain Games missing</span></span></div>
         <div class="db-tablewrap"><table class="db-table">
-          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${th("fm", `FastMaths <small>${W_FM}%</small>`)}${th("bg", `Brain Games <small>${W_BG}%</small>`)}${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${th("games", "Games")}<th>Last played</th></tr></thead>
+          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${th("fm", `FastMaths <small>${W_FM}%</small>`)}${th("bg", `Brain Games <small>${W_BG}%</small>`)}${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${th("mission", "Mission")}${th("mins", "Minutes")}${th("games", "Games")}<th>Last played</th></tr></thead>
           <tbody>${rows.map((r) => `<tr>
             <td><button class="linkbtn strong" data-student="${esc(r.s.key)}">${esc(r.s.name)}</button></td>
             ${r.w && r.w.wbs != null ? `<td class="num"><b class="db-wbs" ${r.w.incomplete ? `title="${r.w.fm ? "No Brain Games yet" : "No FastMaths yet"}"` : ""}>${round(r.w.wbs)}${r.w.incomplete ? "*" : ""}</b></td>` : `<td class="num empty">–</td>`}
@@ -259,12 +306,15 @@
             ${scoreCell(r.w && r.w.fm)}${scoreCell(r.w && r.w.brain)}
             ${M.usedCats.map((c) => scoreCell(r.w && r.w.cats[c])).join("")}
             ${M.hasTurbo ? `<td class="num">${r.w && r.w.turbo != null ? `<span class="db-turbo">⚡${r.w.turbo}</span>` : "–"}</td>` : ""}
+            <td class="num">${r.w ? missionHtml(r.w.mission) : "–"}</td>
+            <td class="num">${r.w ? minutesHtml(r.w.minutes) : "–"}</td>
             <td class="num">${r.w ? r.w.plays : 0}</td>
-            <td>${lastPlayed(r.s)}</td></tr>`).join("")}</tbody>
+            <td>${lastPlayed(r.s)}${r.w && r.w.paused ? ` <span class="db-pause">⏸️ paused</span>` : ""}</td></tr>`).join("")}</tbody>
         </table></div>
       </section>`;
     $("#view").querySelectorAll("[data-student]").forEach((b) => (b.onclick = () => { state.student = b.dataset.student; $("#fStudent").value = state.student; render(); window.scrollTo(0, 0); }));
     $("#view").querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { state.sort = b.dataset.sort; render(); }));
+    $("#bPauseAll").onclick = () => { if (sampleOn) return alert("Pause weeks can't be set on sample data."); togglePause("*", wk); refresh(); };
   }
 
   // ---------- student view ----------
@@ -318,10 +368,26 @@
       <div class="db-kpis">
         <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games${w.incomplete ? ` · ⚠ ${w.fm ? "no Brain Games yet" : "no FastMaths yet"}` : ""}</span></div>
         <div class="db-kpi"><small>Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
+        <div class="db-kpi"><small>Weekly mission</small><b>${w.mission.done}<span class="db-of"> / ${w.mission.total}</span></b>${w.mission.complete ? `<span class="db-status good">✓ complete</span>` : ""}<span class="db-kpi-sub">Practice: ${minutesHtml(w.minutes)} min${w.paused ? " · ⏸️ pause week" : ""}</span></div>
         <div class="db-kpi"><small>Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
         ${M.hasTurbo ? `<div class="db-kpi turbo"><small>Best Turbo ⚡ (FastMaths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No FastMaths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
         <div class="db-kpi"><small>Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
       </div>
+
+      ${(() => {
+        const R = readiness(s, wk, M.weeks);
+        const row = (ok, text, sub) => `<li class="${ok ? "ok" : ""}"><span class="db-chk">${ok ? "✓" : ""}</span><div><b>${text}</b><small>${sub}</small></div></li>`;
+        return `<section class="panel db-card db-ready">
+          <div class="db-card-h"><h3>Final exam readiness</h3><span class="db-status ${R.ready ? "good" : "warn"}">${R.ready ? "✓ Ready so far" : "○ Not yet"}</span></div>
+          <ul class="db-checks">
+            ${row(R.habitOk, `Weekly mission done in ${R.missionWeeks} of the last ${R.window} week${R.window === 1 ? "" : "s"}`, `Needs ${ELIG.missionWeeksRequired} of ${ELIG.missionWindowWeeks}. Pause weeks don't count.`)}
+            ${row(R.wbsOk, `Whole Brain Score average ${R.wbsAvg == null ? "–" : round(R.wbsAvg)}${R.wbsWeeks < ELIG.wbsAverageWeeks ? ` (only ${R.wbsWeeks} week${R.wbsWeeks === 1 ? "" : "s"} so far)` : ""}`, `Needs ${ELIG.wbsMin} or more over the last ${ELIG.wbsAverageWeeks} weeks.`)}
+            <li class="later"><span class="db-chk"></span><div><b>Lesson revisions (10), level revisions (2), model exam</b><small>Added here once the revision tests are on the website.</small></div></li>
+          </ul>
+          <p class="db-kpi-sub">The teacher always decides and can enable the final exam for any child.</p>
+          <div class="db-actions"><button class="btn ghost small" id="bPause" type="button">${isPaused(s.key, wk) ? "▶ Undo pause week" : "⏸️ Make this a pause week for " + esc(s.name)}</button></div>
+        </section>`;
+      })()}
 
       <section class="panel db-card">
         <div class="db-card-h"><h3>Whole Brain Score, week by week</h3><span class="db-kpi-sub">last ${trendWeeks.length} week${trendWeeks.length === 1 ? "" : "s"}</span></div>
@@ -377,6 +443,7 @@
             <td class="mono">${esc(r.code || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No games yet.</p>`}
       </section>`;
     $("#bBack").onclick = () => { state.student = ""; $("#fStudent").value = ""; render(); };
+    $("#bPause").onclick = () => { if (sampleOn) return alert("Pause weeks can't be set on sample data."); togglePause(s.key, wk); refresh(); };
     // draw the chart at its real width so the axis text stays readable on phones
     const box = $("#trend");
     box.innerHTML = lineChart(pts, { w: Math.max(280, Math.round(box.clientWidth)), h: box.clientWidth < 500 ? 200 : 240, aria: `Whole Brain Score for ${s.name}, weekly` });

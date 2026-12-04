@@ -47,6 +47,21 @@ window.TENX_CONFIG = {
     speed:    { name: "Speed & Accuracy",   color: "#0d9bd6" }
   },
 
+  // ---- Keeping it light: the weekly mission and gentle limits ----
+  // One FastMaths game + one game from each Brain Games area (that has games) each week is all a child needs.
+  weeklyMission: { fastMaths: 1, oneGamePerArea: true, revisionTest: false /* true once revision tests are on the website */ },
+  wellbeing: {
+    dailyNudgeMinutes: 20,   // after this many minutes of play in a day, a friendly "time to rest" message (not a block)
+    weeklyHighMinutes: 90,   // dashboard flags weeks above this ("a lot")
+    weeklyLowMinutes: 20     // … and below this ("little practice")
+  },
+  // Final exam readiness (shown on the dashboard; the teacher still enables the exam).
+  // Revision tests and the model exam are added to the checklist once they are on the website.
+  eligibility: {
+    missionWeeksRequired: 8, missionWindowWeeks: 12,   // weekly mission done in at least 8 of the last 12 (non-paused) weeks
+    wbsAverageWeeks: 4, wbsMin: 60                      // Whole Brain Score averaged over the last 4 non-paused weeks
+  },
+
   games: {
     flipcard: {
       category: "memory",

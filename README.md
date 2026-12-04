@@ -96,6 +96,14 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
   - Results saved under the old name (`quickMaths`) are counted as FastMaths.
 - **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
 
+## Keeping it light for children
+
+- **Weekly mission** (hub): one FastMaths game plus one game from each Brain Games area that has games. That is all a child needs each week (about 45 minutes). The card shows what is done, the minutes practised this week, and "Mission complete!" when finished; extra play is just for fun. Settings: `weeklyMission`.
+- **Gentle daily limit:** after 20 minutes of play in a day (`wellbeing.dailyNudgeMinutes`), the next game start shows a friendly "time to rest" message once that day. "One more game" still works; it never blocks.
+- **Pause weeks** (dashboard): a teacher marks a week as a pause for one child or the whole class (school exams, holidays). Pause weeks don't count in averages, the mission habit, or the 4-week carry of area scores. Stored on this device for now; the website should store them once it collects results.
+- **Practice minutes** (dashboard): minutes per week per child, flagged above 90 ("a lot") or below 20 ("little").
+- **Final exam readiness** (dashboard, per child): weekly mission done in at least 8 of the last 12 non-paused weeks, and a Whole Brain Score average of at least 60 over the last 4 non-paused weeks (`eligibility`). Revision tests and the model exam join the checklist when they are on the website. The teacher always decides.
+
 ## Fonts
 
 Page titles in the top-left corner use **Times New Roman** (like the logo); everything else uses **Palatino**. Devices without these fonts (most Android tablets and Chromebooks) get free look-alikes bundled in `assets/fonts/`: TeX Gyre Termes and TeX Gyre Pagella (GUST Font License, see that folder). Code Echo keeps Atkinson Hyperlegible for its letter-and-number tiles, because that font is designed so look-alike characters (B/8, S/5, Z/2) are easy to tell apart.
