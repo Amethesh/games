@@ -67,6 +67,29 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
   - The result card also shows the settings, right answers, points and average answer time.
   - The wrong choices always end in the same digit as the right answer (same remainder for divisions, same denominator for fractions), so a child cannot pick the answer from the last digit alone. In about 1 question in 5 the last choice is "None of these", and half of those times it is the right answer (`noneChance` in the config).
 
+### Two programmes: M3 Genius and Vedic Maths
+
+FastMaths starts with **Your programme**:
+
+- **M3 Genius Program** (Abacus & Vedic Maths): Level 1–6, the child picks complexity, number of questions and seconds (as above).
+- **Vedic Maths**: level (Basics, Advanced, Master, Grandmaster) and lesson (1–10); complexities are **mixed**, not chosen.
+  - Questions come from the child's lesson (about half) and earlier lessons of the level (revision), spread over complexities in proportion to the question file. A teacher link can choose "this lesson only" (`only=1`).
+  - Seconds per question apply to Medium questions; others are scaled (Super Easy 0.6×, Easy 0.8×, Hard 1.3×, Super Hard 1.6×).
+  - **Turbo = weighted accuracy × speed level.** Weighted accuracy = weight of the correct answers ÷ weight of all questions in that quiz (Super Easy 1 … Super Hard 2), so it is fair whatever mix of questions comes up; speed level = 50% at 25 s … 100% at 5 s. Turbo is 0 below 60% accuracy.
+  - Answers: fractions in simplest form with mixed and improper together (`1 2/3 = 5/3`); imperfect square roots as working and simplified form (`56 36/112 = 56 9/28`); decimals exactly as written; "Check with Beejank" questions have two choices (May be correct / Wrong).
+- **A logged-in child's own programme** comes from the website (see below) and is locked. A teacher link with `program=vedic` (or `m3`) sets the quiz programme; when it differs from the child's own programme the quiz is a **proficiency check**: shown on the result card and dashboard, **not** counted in the Whole Brain Score.
+- Teacher links, e.g. `games/fast-maths.html?program=vedic&level=Advanced&lesson=4&only=1&questions=20&seconds=10&target=70&turbo=50`. The hub link builder and the start-screen share box both offer these options.
+
+### Vedic Maths questions
+
+`data/vedic-maths-questions.xlsx`, one sheet per level (Basics, Advanced, Master, Grandmaster), columns Question · Lesson · Technique · Complexity · Correct Answer. After a change run:
+
+```
+python3 tools/build_fast_maths_vedic.py
+```
+
+It recalculates every answer and **stops with a list of rows** if any answer in the file disagrees, so a typing slip never reaches a child. It writes `js/data/fast-maths-vedic-bank.js` and `data/vedic-maths-answers.xlsx` (what the child sees: question, right answer and the wrong choices). Format the Correct Answer column as Text so Excel does not turn fractions like 7/9 into dates.
+
 ### FastMaths questions
 
 The questions live in `data/fast-maths-questions.xlsx` (one sheet per level; column A = question, column B = complexity). After changing it, run:
@@ -109,6 +132,15 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
 Page titles in the top-left corner use **Times New Roman** (like the logo); everything else uses **Palatino**. Devices without these fonts (most Android tablets and Chromebooks) get free look-alikes bundled in `assets/fonts/`: TeX Gyre Termes and TeX Gyre Pagella (GUST Font License, see that folder). Code Echo keeps Atkinson Hyperlegible for its letter-and-number tiles, because that font is designed so look-alike characters (B/8, S/5, Z/2) are easy to tell apart.
 
 ## Connecting to the10xschool.com (for the web developer)
+
+**Logged-in children.** When a logged-in child opens a game page, add this line to the page (before the game scripts), or set it from the parent page if the games are embedded:
+
+```html
+<script>window.TENX_STUDENT = { id: "S1024", name: "Riya Sharma", program: "m3" /* or "vedic" */ };</script>
+```
+
+The child's name is then filled in and locked, FastMaths uses the child's programme, and every result carries `studentId` and `enrolledProgram` (the programme at that moment; editing the programme on the website automatically starts using the new one, and the dashboard shows the change). Keep the programme out of the web address, so children cannot change it.
+
 
 Every finished game produces a result record:
 

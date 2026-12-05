@@ -340,3 +340,7 @@ button.mh-card:disabled { cursor: default; }
 .qm-share-row input { flex: 1; min-width: 150px; }
 .qm-share > input { width: 100%; box-sizing: border-box; background: var(--bg-1); margin-bottom: 6px; }
 .qm-share small { display: block; line-height: 1.35; }
+.qm-note { margin-top: 6px; color: var(--ink-soft); font-size: .92rem; }
+.qm-seg button:disabled { opacity: .4; cursor: not-allowed; }
+.qm-only { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; font-weight: 600; }
+.qm-opts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 520px; }

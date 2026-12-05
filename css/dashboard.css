@@ -125,3 +125,5 @@
 .db-checks li.later { opacity: .6; }
 .db-checks li.later .db-chk { border-style: dashed; }
 .db-ready .db-actions { margin: 8px 0 0; }
+.db-prog { display: block; font-size: .78rem; color: var(--ink-soft); font-weight: 600; }
+.db-switch { margin: -6px 0 12px; padding: 8px 12px; border-radius: 12px; background: #eef1fb; }

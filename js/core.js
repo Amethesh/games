@@ -106,7 +106,9 @@
     const cat = window.TENX_CONFIG.categories[catKey] || { name: "", color: "#1fa39a" };
     const targetParam = params.get("target");
     const target = targetParam != null && targetParam !== "" && !isNaN(+targetParam) ? Math.max(0, Math.min(100, Math.round(+targetParam))) : null;
-    let player = (params.get("name") || Store.get("tenx.player", "") || "").trim().slice(0, 40);
+    // A logged-in child (set by the website): window.TENX_STUDENT = { id, name, program }
+    const STUDENT = window.TENX_STUDENT && window.TENX_STUDENT.name ? window.TENX_STUDENT : null;
+    let player = ((STUDENT && STUDENT.name) || params.get("name") || Store.get("tenx.player", "") || "").trim().slice(0, 40);
     let runId = 0;
     let setupApi = null, settings = null;
 
@@ -176,7 +178,7 @@
       const side = h("section", { class: "panel" });
       side.innerHTML = `
         <div class="field"><label for="pname">Your name</label>
-          <input id="pname" maxlength="40" autocomplete="off" placeholder="Type your name" value="${esc(player)}"></div>
+          <input id="pname" maxlength="40" autocomplete="off" placeholder="Type your name" value="${esc(player)}" ${STUDENT ? "readonly" : ""}></div>
         ${target != null ? `<div class="target-chip">🎯 ${esc(def.targetLabel || "Teacher's target")} <b>${target}%</b></div>` : ""}
         <div class="stats-row">
           <div class="stat"><small>Tries today</small><b id="stTries">${mine.length}</b></div>
@@ -328,6 +330,8 @@
         configVersion: window.TENX_CONFIG.version,
         gameId: def.id,
         gameTitle: def.title,
+        studentId: STUDENT ? STUDENT.id || null : null,
+        enrolledProgram: STUDENT ? STUDENT.program || null : null,
         category: catKey,
         measures: cfg.measures || "",
         player,

@@ -77,11 +77,23 @@
   // Brain Games areas that have at least one game (only those are part of the weekly mission)
   const AVAIL = BRAIN.filter((c) => Object.values(C.games).some((g) => g.category === c));
 
+  // ---------- programmes (M3 Genius / Vedic Maths) ----------
+  const PROGS = (C.games.fastMaths || {}).programs || {};
+  const progLabel = (p) => (PROGS[p] || {}).label || (p === "vedic" ? "Vedic Maths" : p === "m3" ? "M3 Genius Program" : "–");
+  const isCheck = (r) => !!(r.settings && r.settings.proficiencyCheck);
+  /** The child's own programme when this result was saved: from the login, else the FastMaths quiz programme. */
+  const ownProg = (r) => r.enrolledProgram || (gidOf(r) === FM && !isCheck(r) ? (r.settings && r.settings.program) || "m3" : null);
+
   /** Builds per-student weekly rows. */
   function model(records) {
     const students = new Map();
+    // A result without a student ID joins the logged-in student with the same name (e.g. played before logging in).
+    const idByName = {};
+    records.forEach((r) => { if (r.studentId && r.player) idByName[r.player.trim().toLowerCase()] = r.studentId; });
     for (const r of records) {
-      const key = r.studentId ? "id:" + r.studentId : "n:" + r.player.trim().toLowerCase();
+      const nm = (r.player || "").trim().toLowerCase();
+      const sid = r.studentId || idByName[nm];
+      const key = sid ? "id:" + sid : "n:" + nm;
       if (!students.has(key)) students.set(key, { key, name: r.player.trim() || r.studentId, records: [] });
       students.get(key).records.push(r);
     }
@@ -100,13 +112,18 @@
       for (const r of s.records) { const k = weekOf(r.finishedAt); if (!byWeek.has(k)) byWeek.set(k, []); byWeek.get(k).push(r); }
       const lastFresh = {}; // cat → { ai, v }  (ai counts only non-paused weeks, so a pause does not use up the carry)
       s.weeks = new Map();
-      let ai = 0;
+      let ai = 0, curProg = null;
       weeks.forEach((wk) => {
         const paused = isPaused(s.key, wk);
         if (!paused) ai++;
         const recs = byWeek.get(wk) || [];
         const games = new Map();
+        const checks = [];
+        const ownThisWeek = recs.map(ownProg).filter(Boolean);
+        const weekProg = ownThisWeek.length ? ownThisWeek[ownThisWeek.length - 1] : null;
+        if (weekProg) curProg = weekProg;
         for (const r of recs) {
+          if (isCheck(r)) { checks.push(r); continue; } // proficiency checks never count in the Whole Brain Score
           const gid = gidOf(r);
           if (!games.has(gid)) games.set(gid, { id: gid, title: gid === FM ? "FastMaths" : r.gameTitle || gid, cat: catOf(r), tries: [] });
           games.get(gid).tries.push(r);
@@ -124,8 +141,8 @@
         const cats = {};
         for (const c of CAT_KEYS) {
           const gs = [...games.values()].filter((g) => g.cat === c);
-          if (gs.length) { const v = mean(gs.map((g) => g.score)); cats[c] = { v, carried: false }; lastFresh[c] = { ai, v }; }
-          else if (lastFresh[c] && ai - lastFresh[c].ai <= CARRY) cats[c] = { v: lastFresh[c].v, carried: true };
+          if (gs.length) { const v = mean(gs.map((g) => g.score)); cats[c] = { v, carried: false }; lastFresh[c] = { ai, v, prog: c === FM ? weekProg : null }; }
+          else if (lastFresh[c] && ai - lastFresh[c].ai <= CARRY && !(c === FM && lastFresh[c].prog && curProg && lastFresh[c].prog !== curProg)) cats[c] = { v: lastFresh[c].v, carried: true };
         }
         // Whole Brain Score = 65% FastMaths + 35% Brain Games (average of the six areas)
         let bn = 0, bd = 0;
@@ -143,7 +160,8 @@
           coverage: BRAIN.filter((c) => cats[c]).length,
           targetsSet: targets.length, targetsMet: targets.filter((r) => r.targetMet).length,
           turbo: tbs.length ? Math.max(...tbs) : null,
-          paused,
+          paused, checks,
+          program: (() => { const own = recs.map(ownProg).filter(Boolean); return own.length ? own[own.length - 1] : null; })(),
           minutes: recs.reduce((a, r) => a + (r.durationSec || 0), 0) / 60,
           mission: (() => {
             const items = [];
@@ -155,10 +173,18 @@
         });
       });
     }
+    for (const s of students.values()) {
+      // current programme + programme changes over time
+      const own = s.records.map((r) => ({ p: ownProg(r), at: r.finishedAt })).filter((x) => x.p);
+      s.program = own.length ? own[own.length - 1].p : null;
+      s.switches = [];
+      own.forEach((x, i) => { if (i && x.p !== own[i - 1].p) s.switches.push({ from: own[i - 1].p, to: x.p, at: x.at }); });
+    }
     const list = [...students.values()].sort((a, b) => a.name.localeCompare(b.name));
     const usedCats = BRAIN;
     const hasTurbo = records.some((r) => turboOf(r) != null);
-    return { students: list, weeks, usedCats, hasTurbo };
+    const hasChecks = records.some(isCheck);
+    return { students: list, weeks, usedCats, hasTurbo, hasChecks };
   }
 
   /** Final exam readiness at week wk (only the parts the games can measure; revision tests come with the website). */
@@ -206,6 +232,8 @@
   }
 
   // ---------- state ----------
+  /** Students shown under the Programme filter. */
+  const visible = () => (M ? M.students.filter((s) => !state.program || s.program === state.program) : []);
   const state = { week: null, student: "" };
   let M = null;
 
@@ -216,7 +244,9 @@
     if (!state.week || !M.weeks.includes(state.week)) state.week = weeks[0];
     wSel.innerHTML = weeks.map((k, i) => `<option value="${k}" ${k === state.week ? "selected" : ""}>${i === 0 ? "This week · " : ""}${esc(wkRange(k))}</option>`).join("");
     if (state.student && !M.students.some((s) => s.key === state.student)) state.student = "";
-    sSel.innerHTML = `<option value="">All students (${M.students.length})</option>` + M.students.map((s) => `<option value="${esc(s.key)}" ${s.key === state.student ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+    const pSel = $("#fProgram");
+    if (pSel) pSel.value = state.program || "";
+    sSel.innerHTML = `<option value="">All students (${visible().length})</option>` + visible().map((s) => `<option value="${esc(s.key)}" ${s.key === state.student ? "selected" : ""}>${esc(s.name)}</option>`).join("");
     drawSource();
     render();
   }
@@ -268,7 +298,7 @@
   // ---------- class view ----------
   function renderClass() {
     const wk = state.week, prev = addWeeks(wk, -1);
-    const rows = M.students.map((s) => ({ s, w: s.weeks.get(wk), p: s.weeks.get(prev) }));
+    const rows = visible().map((s) => ({ s, w: s.weeks.get(wk), p: s.weeks.get(prev) }));
     if (!rows.length) {
       $("#view").innerHTML = `<section class="panel db-empty"><h2>No results yet</h2><p>Results appear here after children play the games on this device, or when you import their result files.</p><p>Want to see how it will look? Press <b>Show sample data</b>.</p></section>`;
       return;
@@ -297,14 +327,15 @@
       <section class="panel db-card">
         <div class="db-card-h"><h3>Students this week</h3><span class="db-legend">${RAMP.map((r, i) => `<i style="background:${r[1]}"></i>${i === 0 ? "0" : r[0]}`).join("")}<span class="db-legend-note">↺ = not played this week, last score carried · * = FastMaths or Brain Games missing</span></span></div>
         <div class="db-tablewrap"><table class="db-table">
-          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${th("fm", `FastMaths <small>${W_FM}%</small>`)}${th("bg", `Brain Games <small>${W_BG}%</small>`)}${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${th("mission", "Mission")}${th("mins", "Minutes")}${th("games", "Games")}<th>Last played</th></tr></thead>
+          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${th("fm", `FastMaths <small>${W_FM}%</small>`)}${th("bg", `Brain Games <small>${W_BG}%</small>`)}${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${M.hasChecks ? `<th class="num">Proficiency check</th>` : ""}${th("mission", "Mission")}${th("mins", "Minutes")}${th("games", "Games")}<th>Last played</th></tr></thead>
           <tbody>${rows.map((r) => `<tr>
-            <td><button class="linkbtn strong" data-student="${esc(r.s.key)}">${esc(r.s.name)}</button></td>
+            <td><button class="linkbtn strong" data-student="${esc(r.s.key)}">${esc(r.s.name)}</button>${r.s.program ? `<small class="db-prog">${esc(progLabel(r.s.program))}</small>` : ""}</td>
             ${r.w && r.w.wbs != null ? `<td class="num"><b class="db-wbs" ${r.w.incomplete ? `title="${r.w.fm ? "No Brain Games yet" : "No FastMaths yet"}"` : ""}>${round(r.w.wbs)}${r.w.incomplete ? "*" : ""}</b></td>` : `<td class="num empty">–</td>`}
             <td class="num">${deltaHtml(r.w && r.w.wbs, r.p && r.p.wbs)}</td>
             ${scoreCell(r.w && r.w.fm)}${scoreCell(r.w && r.w.brain)}
             ${M.usedCats.map((c) => scoreCell(r.w && r.w.cats[c])).join("")}
             ${M.hasTurbo ? `<td class="num">${r.w && r.w.turbo != null ? `<span class="db-turbo">⚡${r.w.turbo}</span>` : "–"}</td>` : ""}
+            ${M.hasChecks ? `<td class="num">${r.w && r.w.checks.length ? (() => { const b = r.w.checks.reduce((a, x) => (x.scorePct > a.scorePct ? x : a)); return `${esc(progLabel(b.settings.program))}: <b>${b.scorePct}%</b>${turboOf(b) != null ? ` <span class="db-turbo">⚡${turboOf(b)}</span>` : ""}`; })() : "–"}</td>` : ""}
             <td class="num">${r.w ? missionHtml(r.w.mission) : "–"}</td>
             <td class="num">${r.w ? minutesHtml(r.w.minutes) : "–"}</td>
             <td class="num">${r.w ? r.w.plays : 0}</td>
@@ -363,7 +394,8 @@
 
     $("#view").innerHTML = `
       <div class="db-back"><button class="linkbtn" id="bBack">← All students</button></div>
-      <h2 class="db-h">${esc(s.name)} <small>${esc(wkRange(wk))}</small></h2>
+      <h2 class="db-h">${esc(s.name)} <small>${esc(wkRange(wk))}${s.program ? ` · Programme: ${esc(progLabel(s.program))}` : ""}</small></h2>
+      ${s.switches.length ? `<p class="db-switch">🔀 ${s.switches.map((x) => `Changed from ${esc(progLabel(x.from))} to <b>${esc(progLabel(x.to))}</b> on ${new Date(x.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`).join(" · ")}. FastMaths scores after the change use the new programme.</p>` : ""}
       <div class="db-kpis">
         <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games${w.incomplete ? ` · ⚠ ${w.fm ? "no Brain Games yet" : "no FastMaths yet"}` : ""}</span></div>
         <div class="db-kpi"><small>Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
@@ -408,6 +440,22 @@
           ${sparkline(series)}</div>`;
       }).join("")}</div>
 
+      ${(() => {
+        // Techniques: FastMaths answers (own programme) over the last 4 weeks up to this week
+        const from = addWeeks(wk, -3);
+        const t = {};
+        s.records.filter((r) => gidOf(r) === FM && !isCheck(r) && weekOf(r.finishedAt) >= from && weekOf(r.finishedAt) <= wk)
+          .forEach((r) => (r.raw || []).forEach((q) => { if (!q.technique) return; const x = (t[q.technique] = t[q.technique] || { n: 0, ok: 0 }); x.n++; if (q.correct) x.ok++; }));
+        const list = Object.entries(t).map(([k, v]) => ({ k, n: v.n, pct: Math.round((v.ok / v.n) * 100) })).sort((a, b) => a.pct - b.pct || b.n - a.n);
+        const checks = s.records.filter((r) => isCheck(r) && weekOf(r.finishedAt) <= wk).slice(-8).reverse();
+        return (list.length ? `<section class="panel db-card"><div class="db-card-h"><h3>FastMaths techniques</h3><span class="db-kpi-sub">last 4 weeks · weakest first</span></div>
+          <div class="db-tablewrap"><table class="db-table compact"><thead><tr><th>Technique</th><th class="num">Questions</th><th class="num">Right</th><th></th></tr></thead>
+          <tbody>${list.map((x) => `<tr><td>${esc(x.k)}</td><td class="num">${x.n}</td><td class="num"><b>${x.pct}%</b></td><td>${x.pct < 60 ? `<span class="db-status warn">○ practise more</span>` : x.pct >= 85 ? `<span class="db-status good">✓ strong</span>` : ""}</td></tr>`).join("")}</tbody></table></div></section>` : "")
+          + (checks.length ? `<section class="panel db-card"><div class="db-card-h"><h3>Proficiency checks</h3><span class="db-kpi-sub">quizzes from another programme · not counted in the Whole Brain Score</span></div>
+          <div class="db-tablewrap"><table class="db-table compact"><thead><tr><th>When</th><th>Quiz</th><th class="num">Accuracy</th><th class="num">Turbo</th></tr></thead>
+          <tbody>${checks.map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</td><td>${esc(progLabel(r.settings.program))} · ${esc(String(r.settings.level))}${r.settings.lesson ? ` · Lesson ${r.settings.lesson}` : ""}</td><td class="num"><b>${r.scorePct}%</b></td><td class="num">${turboOf(r) != null ? `⚡${turboOf(r)}` : "–"}</td></tr>`).join("")}</tbody></table></div></section>` : "");
+      })()}
+
       <h3 class="db-h3">Brain areas this week</h3>
       <div class="db-areas">${M.usedCats.map((c) => {
         const x = w.cats[c], px = p && p.cats[c];
@@ -437,7 +485,7 @@
         ${recent.length ? `<div class="db-tablewrap"><table class="db-table compact">
           <thead><tr><th>When</th><th>Game</th><th class="num">Score</th><th>Target</th><th>Check code</th></tr></thead>
           <tbody>${recent.map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
-            <td>${esc(r.gameTitle)}</td><td class="num"><b>${r.scorePct}%</b>${turboOf(r) != null ? ` <span class="db-turbo">⚡${turboOf(r)}</span>` : ""}</td>
+            <td>${esc(r.gameTitle)}${isCheck(r) ? ` <span class="db-pause">(${esc(progLabel(r.settings.program))} check)</span>` : gidOf(r) === FM && r.settings && r.settings.program === "vedic" ? ` <span class="db-pause">(Vedic)</span>` : ""}</td><td class="num"><b>${r.scorePct}%</b>${turboOf(r) != null ? ` <span class="db-turbo">⚡${turboOf(r)}</span>` : ""}</td>
             <td>${r.target == null ? "–" : r.targetMet ? `<span class="db-status good">✓ ${r.target}%</span>` : `<span class="db-status warn">○ ${r.target}%</span>`}</td>
             <td class="mono">${esc(r.code || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No games yet.</p>`}
       </section>`;
@@ -481,6 +529,7 @@
   // ---------- controls ----------
   $("#fWeek").onchange = (e) => { state.week = e.target.value; render(); };
   $("#fStudent").onchange = (e) => { state.student = e.target.value; render(); };
+  $("#fProgram").onchange = (e) => { state.program = e.target.value; state.student = ""; refresh(); };
   $("#bPrint").onclick = () => window.print();
   $("#bSample").onclick = () => { sampleOn = !sampleOn; state.week = null; state.student = ""; refresh(); };
   $("#bImport").onclick = () => $("#fileIn").click();

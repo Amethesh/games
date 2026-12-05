@@ -58,7 +58,9 @@
   .teacher { margin-top: 30px; }
   .teacher h2 { margin: 0 0 4px; color: var(--blue); }
   .tgrid { display: grid; gap: 12px; grid-template-columns: 1.2fr 1fr .6fr; margin-top: 12px; }
-  .tgrid.qmrow { grid-template-columns: repeat(5, 1fr); }
+  .tgrid.qmrow { grid-template-columns: repeat(4, 1fr); }
+  .tgrid [hidden] { display: none; }
+  .tonly { display: flex; align-items: center; gap: 8px; font-weight: 700; }
   .tgrid[hidden] { display: none; }
   @media (max-width: 720px) { .tgrid, .tgrid.qmrow { grid-template-columns: 1fr; } }
   .tgrid select, .tgrid input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(11,77,162,.2); width: 100%; background: #fff; }
@@ -99,11 +101,14 @@
       <input id="tTarget" type="number" min="0" max="100" placeholder="Target %" aria-label="Target %">
     </div>
     <div class="tgrid qmrow" id="tQm" hidden>
+      <select id="tProg" aria-label="Programme"><option value="">Programme: child's own</option></select>
       <select id="tLevel" aria-label="Level"><option value="">Level: child chooses</option></select>
+      <select id="tLesson" aria-label="Lesson" hidden><option value="">Lesson: child chooses</option></select>
       <select id="tCx" aria-label="Complexity"><option value="">Complexity: child chooses</option></select>
       <select id="tQs" aria-label="Number of questions"><option value="">Questions: child chooses</option></select>
       <select id="tSec" aria-label="Seconds per question"><option value="">Seconds: child chooses</option></select>
       <input id="tTurbo" type="number" min="0" max="100" placeholder="⚡ Turbo target (optional)" aria-label="Turbo target">
+      <label class="tonly" id="tOnlyWrap" hidden><input type="checkbox" id="tOnly"> This lesson only</label>
     </div>
     <div class="linkbox">
       <input id="tLink" readonly aria-label="Game link">
@@ -239,9 +244,23 @@
   if (inFrame && !(C.siteUrl || "").trim()) document.getElementById("tPreview").hidden = false;
   // FastMaths: the teacher can fix level / complexity / questions / seconds in the link.
   const QM = C.games.fastMaths, qmRow = document.getElementById("tQm");
-  const qmSel = { level: document.getElementById("tLevel"), complexity: document.getElementById("tCx"), questions: document.getElementById("tQs"), seconds: document.getElementById("tSec") };
+  const qmSel = { program: document.getElementById("tProg"), level: document.getElementById("tLevel"), lesson: document.getElementById("tLesson"), complexity: document.getElementById("tCx"), questions: document.getElementById("tQs"), seconds: document.getElementById("tSec") };
   const addOpts = (sel, list) => list.forEach(([v, l]) => { const o = document.createElement("option"); o.value = v; o.textContent = l; sel.appendChild(o); });
-  addOpts(qmSel.level, QM.levels.map((l) => [l, "Level " + l]));
+  const PR = QM.programs || {}, VL = (PR.vedic || {}).levels || [];
+  addOpts(qmSel.program, Object.entries(PR).map(([k, v]) => [k, v.label]));
+  const fillLevels = () => {
+    const keep = qmSel.level.value;
+    qmSel.level.length = 1;
+    if (qmSel.program.value === "vedic") addOpts(qmSel.level, VL.map((l) => [l, l]));
+    else addOpts(qmSel.level, QM.levels.map((l) => [l, "Level " + l]));
+    if ([...qmSel.level.options].some((o) => o.value === keep)) qmSel.level.value = keep;
+    const v = qmSel.program.value === "vedic";
+    qmSel.lesson.hidden = !v; document.getElementById("tOnlyWrap").hidden = !v; qmSel.complexity.hidden = v;
+  };
+  addOpts(qmSel.lesson, Array.from({ length: (PR.vedic || {}).lessonsPerLevel || 10 }, (_, i) => [i + 1, "Lesson " + (i + 1)]));
+  fillLevels();
+  qmSel.program.addEventListener("input", fillLevels);
+  document.getElementById("tOnly").addEventListener("input", () => build());
   addOpts(qmSel.complexity, QM.complexities.map((c) => [c.id, c.label]));
   addOpts(qmSel.questions, QM.questionCounts.map((n) => [n, n + " questions"]));
   addOpts(qmSel.seconds, QM.speeds.map((x) => [x.seconds, x.seconds + " seconds each"]));
@@ -254,7 +273,8 @@
     if (tg.value !== "") p.set("target", Math.max(0, Math.min(100, Math.round(+tg.value))));
     const isQm = sel.value.includes("fast-maths");
     qmRow.hidden = !isQm;
-    if (isQm) Object.entries(qmSel).forEach(([k, e]) => { if (e.value) p.set(k, e.value); });
+    if (isQm) Object.entries(qmSel).forEach(([k, e]) => { if (e.value && !e.hidden) p.set(k, e.value); });
+    if (isQm && qmSel.program.value === "vedic" && document.getElementById("tOnly").checked) p.set("only", "1");
     if (isQm && tTurbo.value !== "") p.set("turbo", Math.max(0, Math.min(100, Math.round(+tTurbo.value))));
     out.value = base + sel.value + (p.toString() ? "?" + p.toString() : "");
   }

@@ -1,51 +1,93 @@
-/* FastMaths — calculation speed & accuracy. Questions from the teachers' bank (js/data/fast-maths-bank.js). */
+/* FastMaths — calculation speed & accuracy, for two programmes:
+ *   M3 Genius Program (Abacus & Vedic Maths): levels 1–6, the child picks complexity (js/data/fast-maths-bank.js)
+ *   Vedic Maths: Basics / Advanced / Master / Grandmaster × 10 lessons; complexities are mixed (js/data/fast-maths-vedic-bank.js)
+ * A logged-in child's own programme comes from window.TENX_STUDENT (set by the website); a teacher's link can set the
+ * quiz programme with ?program=vedic (e.g. a Vedic proficiency check for an M3 child). */
 (function () {
   const cfg = window.TENX_CONFIG.games.fastMaths;
+  const PROG = cfg.programs || { m3: { label: "M3 Genius Program" } };
+  const VCFG = PROG.vedic || {};
   const BANK = (window.TENX_FM_BANK || { levels: {} }).levels;
+  const VBANK = (window.TENX_FM_VEDIC || { levels: {} }).levels;
+  const VLEVELS = VCFG.levels || ["Basics", "Advanced", "Master", "Grandmaster"];
   const CX = Object.fromEntries(cfg.complexities.map((c) => [c.id, c]));
   const SP = Object.fromEntries(cfg.speeds.map((s) => [s.seconds, s]));
-  const maxCS = Math.max(...cfg.complexities.map((c) => c.weight)) * Math.max(...cfg.speeds.map((s) => s.weight));
-  const SAVE = "tenx.qm.settings";
+  const maxCW = Math.max(...cfg.complexities.map((c) => c.weight)), maxSW = Math.max(...cfg.speeds.map((s) => s.weight));
+  const maxCS = maxCW * maxSW;
+  const SAVE = "tenx.qm.settings", SAVE_V = "tenx.fm.vedic", SAVE_P = "tenx.fm.program";
+  const STUDENT = window.TENX_STUDENT || null;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  /** challenge level 0.25 … 1.0 for a complexity + speed (Super Easy / 25 s … Super Hard / 5 s) */
+  /** M3: challenge level 0.25 … 1.0 for a complexity + speed (Super Easy / 25 s … Super Hard / 5 s) */
   const challenge = (cx, sec) => (CX[cx].weight * SP[sec].weight) / maxCS;
+  /** Vedic: speed level 0.5 … 1.0 (25 s … 5 s) */
+  const speedLevel = (sec) => SP[sec].weight / maxSW;
   const TURBO = cfg.turbo || { minAccuracy: 60, levels: [[0, "Warming up"]] };
-  /** Turbo Score 0–100 = accuracy × challenge level; 0 below the minimum accuracy. */
-  const turboScore = (accPct, cx, sec) => (accPct < TURBO.minAccuracy ? 0 : Math.round(accPct * challenge(cx, sec)));
   const turboLevel = (t) => TURBO.levels.filter(([min]) => t >= min).pop()[1];
   const round1 = (x) => Math.round(x * 10) / 10;
   // "4/7" → a small stacked fraction (division questions use ÷, so "/" only ever means a fraction)
   const show = (t) => esc(t).replace(/(\d+)\/(\d+)/g, '<span class="fr"><sup>$1</sup><sub>$2</sub></span>');
 
-  // Accepts "superEasy", "super-easy", "Super Easy", "super_easy".
   function parseCx(v) {
     if (!v) return null;
     const k = String(v).toLowerCase().replace(/[^a-z]/g, "");
     return cfg.complexities.find((c) => c.id.toLowerCase() === k)?.id || null;
   }
+  const parseVLevel = (v) => {
+    if (v == null || v === "") return null;
+    if (/^\d$/.test(v)) return VLEVELS[+v - 1] || null;
+    return VLEVELS.find((l) => l.toLowerCase() === String(v).toLowerCase()) || null;
+  };
+  const vAvailable = (lvl) => (VBANK[lvl] || []).length > 0;
+
+  /** Vedic: questions for a lesson = this lesson + earlier lessons of the level (unless "this lesson only"). */
+  function vedicPool(lvl, lesson, only) {
+    const items = VBANK[lvl] || [];
+    const cur = items.filter((it) => it[1] === lesson);
+    const prev = only ? [] : items.filter((it) => it[1] < lesson);
+    const seen = new Set();
+    const uniq = (list) => list.filter((it) => (seen.has(it[4]) ? false : (seen.add(it[4]), true)));
+    return { cur: uniq(cur), prev: uniq(prev) };
+  }
 
   function setup(box, params) {
-    const saved = TenX.Store.get(SAVE, {});
+    const saved = TenX.Store.get(SAVE, {}), savedV = TenX.Store.get(SAVE_V, {});
+    const urlProg = ["m3", "vedic"].includes(params.get("program")) ? params.get("program") : null;
+    const ownProg = STUDENT && ["m3", "vedic"].includes(STUDENT.program) ? STUDENT.program : null;
+    const program = urlProg || ownProg || TenX.Store.get(SAVE_P, "m3");
+    const progLocked = !!(urlProg || ownProg);
+    const isV = () => st.program === "vedic";
+
     const fromUrl = {
-      level: cfg.levels.includes(+params.get("level")) ? +params.get("level") : null,
+      level: program === "m3" && cfg.levels.includes(+params.get("level")) ? +params.get("level") : null,
       complexity: parseCx(params.get("complexity")),
+      vlevel: program === "vedic" ? parseVLevel(params.get("level")) : null,
+      lesson: +params.get("lesson") >= 1 && +params.get("lesson") <= (VCFG.lessonsPerLevel || 10) ? +params.get("lesson") : null,
       questions: cfg.questionCounts.includes(+params.get("questions")) ? +params.get("questions") : null,
       seconds: SP[+params.get("seconds")] ? +params.get("seconds") : null
     };
-    const pick = (k, ok) => fromUrl[k] ?? (ok(saved[k]) ? saved[k] : cfg.defaults[k]);
+    const only = params.get("only") === "1";
+    const pick = (k, src, ok, d) => fromUrl[k] ?? (ok(src[k]) ? src[k] : d);
     const st = {
-      level: pick("level", (v) => cfg.levels.includes(v)),
-      complexity: pick("complexity", (v) => !!CX[v]),
-      questions: pick("questions", (v) => cfg.questionCounts.includes(v)),
-      seconds: pick("seconds", (v) => !!SP[v])
+      program,
+      level: pick("level", saved, (v) => cfg.levels.includes(v), cfg.defaults.level),
+      complexity: pick("complexity", saved, (v) => !!CX[v], cfg.defaults.complexity),
+      vlevel: pick("vlevel", savedV, (v) => VLEVELS.includes(v) && vAvailable(v), VLEVELS.find(vAvailable) || VLEVELS[0]),
+      lesson: pick("lesson", savedV, (v) => v >= 1 && v <= (VCFG.lessonsPerLevel || 10), 1),
+      questions: pick("questions", isVProg(program) ? savedV : saved, (v) => cfg.questionCounts.includes(v), cfg.defaults.questions),
+      seconds: pick("seconds", isVProg(program) ? savedV : saved, (v) => !!SP[v], cfg.defaults.seconds)
     };
+    function isVProg(p) { return p === "vedic"; }
     const locked = Object.keys(fromUrl).filter((k) => fromUrl[k] != null);
     const tp = params.get("turbo");
     const turboTarget = tp != null && tp !== "" && !isNaN(+tp) ? Math.max(0, Math.min(100, Math.round(+tp))) : null;
-    const share = { open: false, target: params.get("target") || "", turbo: turboTarget ?? "" };
+    const share = { open: false, target: params.get("target") || "", turbo: turboTarget ?? "", only };
+
     const linkFor = () => {
-      const p = new URLSearchParams({ level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
+      const p = new URLSearchParams(isV()
+        ? { program: "vedic", level: st.vlevel, lesson: st.lesson, questions: st.questions, seconds: st.seconds }
+        : { program: "m3", level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
+      if (isV() && share.only) p.set("only", "1");
       const t = String(share.target).trim();
       if (t !== "" && !isNaN(+t)) p.set("target", Math.max(0, Math.min(100, Math.round(+t))));
       const tt = String(share.turbo).trim();
@@ -53,25 +95,48 @@
       return TenX.siteBase("..") + "games/fast-maths.html?" + p.toString();
     };
 
-    const group = (key, title, opts) => {
-      if (locked.includes(key)) {
+    const group = (key, title, opts, note) => {
+      if (locked.includes(key) || (key === "program" && progLocked)) {
         const o = opts.find(([v]) => String(v) === String(st[key]));
-        return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-locked">🔒 ${o ? o[1] : st[key]} <small>set by your teacher</small></div></div>`;
+        const why = key === "program" && ownProg && !urlProg ? "your programme" : "set by your teacher";
+        return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-locked">🔒 ${o ? o[1] : st[key]} <small>${why}</small></div></div>`;
       }
-      return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-seg" data-key="${key}">${opts.map(([v, l, sub]) =>
-        `<button type="button" data-v="${v}" class="${String(v) === String(st[key]) ? "on" : ""}">${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div></div>`;
+      return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-seg" data-key="${key}">${opts.map(([v, l, sub, off]) =>
+        `<button type="button" data-v="${v}" class="${String(v) === String(st[key]) ? "on" : ""}" ${off ? "disabled" : ""}>${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div>${note ? `<div class="qm-note">${note}</div>` : ""}</div>`;
     };
+    const vPoolSize = () => { const p = vedicPool(st.vlevel, st.lesson, share.only); return p.cur.length + p.prev.length; };
+
     const draw = () => {
-      const best = turboScore(100, st.complexity, st.seconds);
+      let body;
+      if (isV()) {
+        const size = vPoolSize();
+        if (st.questions > size) st.questions = cfg.questionCounts.filter((n) => n <= size).pop() || cfg.questionCounts[0];
+        const ts = VCFG.timeScale || {};
+        const secs = (k) => Math.max(2, Math.round(st.seconds * (ts[k] ?? 1)));
+        body = `
+          ${group("vlevel", "Your level", VLEVELS.map((l) => [l, l, vAvailable(l) ? "" : "soon", !vAvailable(l)]))}
+          ${group("lesson", "Lesson you are on", Array.from({ length: VCFG.lessonsPerLevel || 10 }, (_, i) => [i + 1, `${i + 1}`]),
+            share.only ? "Only this lesson's questions." : st.lesson > 1 ? `Questions from lesson ${st.lesson}, with revision from lessons 1–${st.lesson - 1}.` : "")}
+          ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`, "", n > size]))}
+          ${group("seconds", "Seconds for each question", cfg.speeds.map((s) => [s.seconds, `${s.seconds} s`, `×${s.weight}`]),
+            `Medium questions get ${st.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).`)}
+          <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any speed. ⚡ <b>Turbo</b> at ${st.seconds} s can reach <b>${Math.round(100 * speedLevel(st.seconds))}</b> (${esc(turboLevel(Math.round(100 * speedLevel(st.seconds))))}). Harder questions right and faster = higher Turbo!</div>`;
+      } else {
+        const best = Math.round(100 * challenge(st.complexity, st.seconds));
+        body = `
+          ${group("level", "Level you are learning", cfg.levels.map((l) => [l, `Level ${l}`]))}
+          ${group("complexity", "How hard", cfg.complexities.map((c) => [c.id, c.label, `×${c.weight}`]))}
+          ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
+          ${group("seconds", "Seconds for each question", cfg.speeds.map((s) => [s.seconds, `${s.seconds} s`, `×${s.weight}`]))}
+          <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>`;
+      }
       box.innerHTML = `<div class="qm-setup">
-        ${group("level", "Level you are learning", cfg.levels.map((l) => [l, `Level ${l}`]))}
-        ${group("complexity", "How hard", cfg.complexities.map((c) => [c.id, c.label, `×${c.weight}`]))}
-        ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
-        ${group("seconds", "Seconds for each question", cfg.speeds.map((s) => [s.seconds, `${s.seconds} s`, `×${s.weight}`]))}
-        <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>
+        ${group("program", "Your programme", [["m3", PROG.m3?.label || "M3 Genius Program"], ["vedic", VCFG.label || "Vedic Maths"]])}
+        ${body}
         ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
-        ${locked.length ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
+        ${locked.length || urlProg ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
           <div class="qm-share-row"><input id="qmTarget" type="number" min="0" max="100" placeholder="Accuracy target %" value="${esc(share.target)}"><input id="qmTurbo" type="number" min="0" max="100" placeholder="Turbo target" value="${esc(share.turbo)}"><button type="button" class="btn" id="qmCopy">Copy link</button></div>
+          ${isV() ? `<label class="qm-only"><input type="checkbox" id="qmOnly" ${share.only ? "checked" : ""}> Only this lesson's questions (no revision)</label>` : ""}
           <input id="qmLink" readonly aria-label="Link with these settings" value="${esc(linkFor())}">
           <small class="muted" id="qmCopyNote">${TenX.isPreview() ? "This is the private preview: a link copied here opens only for you. Once the games are on your website, the same button gives links that work for every student." : "Students who open this link get exactly these settings, locked."}</small>
         </details>`}
@@ -79,10 +144,11 @@
       const det = box.querySelector(".qm-share");
       if (det) {
         det.addEventListener("toggle", () => (share.open = det.open));
-        const tIn = box.querySelector("#qmTarget"), link = box.querySelector("#qmLink");
-        tIn.addEventListener("input", () => { share.target = tIn.value; link.value = linkFor(); });
-        const tuIn = box.querySelector("#qmTurbo");
-        tuIn.addEventListener("input", () => { share.turbo = tuIn.value; link.value = linkFor(); });
+        const link = box.querySelector("#qmLink");
+        box.querySelector("#qmTarget").addEventListener("input", (e) => { share.target = e.target.value; link.value = linkFor(); });
+        box.querySelector("#qmTurbo").addEventListener("input", (e) => { share.turbo = e.target.value; link.value = linkFor(); });
+        const on = box.querySelector("#qmOnly");
+        if (on) on.addEventListener("change", () => { share.only = on.checked; draw(); });
         box.querySelector("#qmCopy").addEventListener("click", async (e) => {
           const ok = await TenX.copyText(link.value, link);
           e.target.textContent = ok ? "Copied ✓" : "Press Ctrl+C";
@@ -91,7 +157,8 @@
       }
       box.querySelectorAll(".qm-seg button").forEach((b) => b.addEventListener("click", () => {
         const key = b.parentElement.dataset.key;
-        st[key] = key === "complexity" ? b.dataset.v : +b.dataset.v;
+        st[key] = ["complexity", "program", "vlevel"].includes(key) ? b.dataset.v : +b.dataset.v;
+        if (key === "program") TenX.Store.set(SAVE_P, st.program);
         TenX.Sound.tap();
         draw();
       }));
@@ -99,8 +166,10 @@
     draw();
     return {
       get() {
-        TenX.Store.set(SAVE, { level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
-        return { ...st, locked, turboTarget };
+        if (isV()) TenX.Store.set(SAVE_V, { vlevel: st.vlevel, lesson: st.lesson, questions: st.questions, seconds: st.seconds });
+        else TenX.Store.set(SAVE, { level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
+        if (!progLocked) TenX.Store.set(SAVE_P, st.program);
+        return { ...st, only: isV() && share.only, locked, turboTarget, ownProgram: ownProg };
       }
     };
   }
@@ -112,59 +181,97 @@
     while (el.scrollWidth > el.clientWidth && size > 16) { size -= 2; el.style.fontSize = size + "px"; }
   }
 
+  /** Picks k items spread over complexities in proportion to the pool, preferring ones not used recently. */
+  function spread(list, k, used, shuffle) {
+    if (k <= 0) return [];
+    const groups = {};
+    list.forEach((it) => (groups[it[2]] = groups[it[2]] || []).push(it));
+    const keys = Object.keys(groups);
+    const exact = keys.map((c) => ({ c, q: (k * groups[c].length) / list.length }));
+    exact.forEach((e) => (e.n = Math.floor(e.q)));
+    let left = k - exact.reduce((a, e) => a + e.n, 0);
+    exact.slice().sort((a, b) => (b.q - b.n) - (a.q - a.n)).forEach((e) => { if (left > 0) { e.n++; left--; } });
+    const fresh = (arr) => shuffle(arr.filter((it) => !used.has(it[0]))).concat(shuffle(arr.filter((it) => used.has(it[0]))));
+    const out = [], rest = [];
+    exact.forEach((e) => { const g = fresh(groups[e.c]); out.push(...g.slice(0, e.n)); rest.push(...g.slice(e.n)); });
+    return out.concat(fresh(rest).slice(0, k - out.length));
+  }
+
   TenX.game({
     id: "fastMaths",
     title: "FastMaths",
     targetLabel: "Accuracy target",
     rounds: "15, 20 or 30 questions.",
     howTo: [
-      "Choose your <b>level</b>, <b>how hard</b>, <b>how many questions</b> and <b>how many seconds</b> for each one.",
+      "Choose your <b>programme</b> and <b>level</b> (Vedic Maths: also your <b>lesson</b>), <b>how many questions</b> and <b>how many seconds</b> for each one.",
       "A sum appears. Work it out in your head. Use the quickest method you know!",
-      "Tap the right answer from the 4 choices (on a keyboard you can press <b>1</b>–<b>4</b>).",
-      "You get two scores: <b>Accuracy</b> (how many you got right) and <b>Turbo ⚡</b> (Accuracy × how hard and fast you chose). Harder and faster = higher Turbo!"
+      "Tap the right answer from the choices (on a keyboard you can press <b>1</b>–<b>4</b>).",
+      "You get two scores: <b>Accuracy</b> (how many you got right) and <b>Turbo ⚡</b> (rewards harder sums and more speed)."
     ],
     setup,
     async play(ctx) {
-      const S = ctx.settings || { ...cfg.defaults };
-      const pool = ((BANK[S.level] || {})[S.complexity] || []);
-      const n = ctx.practice ? cfg.practice.questions : S.questions;
-      const cx = CX[S.complexity], sec = S.seconds;
-      if (pool.length < n) {
-        ctx.stage.innerHTML = `<div class="qm-wrap"><p class="qm-q">Not enough questions for this level yet.</p></div>`;
+      const S = ctx.settings || { ...cfg.defaults, program: "m3" };
+      const vedic = S.program === "vedic";
+      let n = ctx.practice ? cfg.practice.questions : S.questions;
+      const sec = S.seconds;
+      let qs;
+      if (vedic) {
+        const { cur, prev } = vedicPool(S.vlevel, S.lesson, S.only);
+        n = Math.min(n, cur.length + prev.length);
+        const key = `fm.vedic.${S.vlevel}.${S.lesson}`;
+        const used = TenX.recentlyUsed(key, Math.max(1, Math.floor((cur.length + prev.length) / Math.max(1, n))));
+        let nCur = prev.length ? Math.round((n * (VCFG.currentLessonShare ?? 50)) / 100) : n;
+        nCur = Math.min(nCur, cur.length);
+        const nPrev = Math.min(n - nCur, prev.length);
+        nCur = Math.min(cur.length, n - nPrev);
+        qs = ctx.shuffle([...spread(cur, nCur, used, ctx.shuffle), ...spread(prev, nPrev, used, ctx.shuffle)]);
+        if (!ctx.practice) TenX.rememberUsed(key, qs.map((q) => q[0]), 6);
+        // normalise to [id, question, answer, wrongs, complexity, technique, isVerify]
+        qs = qs.map((it) => [it[0], it[4], it[5], it[6], it[2], it[3], it[7] === "v"]);
+      } else {
+        const pool = (BANK[S.level] || {})[S.complexity] || [];
+        if (pool.length < n) {
+          ctx.stage.innerHTML = `<div class="qm-wrap"><p class="qm-q">Not enough questions for this level yet.</p></div>`;
+          await ctx.sleep(3000);
+          return { scorePct: 0, rounds: [], raw: null };
+        }
+        const key = `qm.${S.level}.${S.complexity}`;
+        const used = TenX.recentlyUsed(key, Math.max(1, Math.floor(pool.length / n)));
+        qs = ctx.shuffle(pool.filter((q) => !used.has(q[0]))).concat(ctx.shuffle(pool.filter((q) => used.has(q[0])))).slice(0, n);
+        if (!ctx.practice) TenX.rememberUsed(key, qs.map((q) => q[0]), 6);
+        qs = qs.map((it) => [it[0], it[1], it[2], it[3], S.complexity, "", false]);
+      }
+      if (!qs.length) {
+        ctx.stage.innerHTML = `<div class="qm-wrap"><p class="qm-q">No questions for this lesson yet.</p></div>`;
         await ctx.sleep(3000);
         return { scorePct: 0, rounds: [], raw: null };
       }
 
-      // Pick questions, avoiding the ones used in this child's recent games on this device.
-      const key = `qm.${S.level}.${S.complexity}`;
-      const plays = Math.max(1, Math.floor(pool.length / n));
-      const used = TenX.recentlyUsed(key, plays);
-      const qs = ctx.shuffle(pool.filter((q) => !used.has(q[0]))).concat(ctx.shuffle(pool.filter((q) => used.has(q[0])))).slice(0, n);
-      if (!ctx.practice) TenX.rememberUsed(key, qs.map((q) => q[0]), 6);
-
       const results = [], raw = [];
-      let right = 0, timeSum = 0, answered = 0;
+      let right = 0, timeSum = 0, answered = 0, wAll = 0, wRight = 0;
       for (let i = 0; i < n; i++) {
-        const [id, question, answer, wrongPool] = qs[i];
+        const [id, question, answer, wrongPool, qcx, technique, isVerify] = qs[i];
         ctx.setRound(i + 1, n, `${ctx.practice ? "Practice · " : ""}Question ${i + 1} / ${n}`);
         // Wrong answers end in the same digit as the right one. Sometimes the last choice is "None of these",
         // and half of those times the right answer is not shown, so "None of these" is right.
         const NONE = cfg.noneLabel || "None of these";
-        const useNone = Math.random() < (cfg.noneChance || 0);
+        const useNone = !isVerify && Math.random() < (cfg.noneChance || 0);
         const noneRight = useNone && Math.random() < 0.5;
         const wrongs = ctx.shuffle(wrongPool.slice(0, 5));
-        const numbers = noneRight ? wrongs.slice(0, 3) : ctx.shuffle([answer, ...wrongs.slice(0, useNone ? 2 : 3)]);
+        const numbers = isVerify ? ["May be correct", "Wrong"]
+          : noneRight ? wrongs.slice(0, 3) : ctx.shuffle([answer, ...wrongs.slice(0, useNone ? 2 : 3)]);
         const opts = useNone ? [...numbers, NONE] : numbers;
         const correctOpt = noneRight ? NONE : answer;
+        const qSec = vedic ? Math.max(2, Math.round(sec * ((VCFG.timeScale || {})[qcx] ?? 1))) : sec;
 
         ctx.stage.innerHTML = `<div class="qm-wrap">
-          <div class="qm-q" id="qmQ"><span data-q="${esc(question)}">${show(question)}</span><span class="qm-eq"> = ?</span></div>
-          <div class="qm-opts" id="qmOpts">${opts.map((o, k) => `<button class="qm-opt pop" data-k="${k}"><kbd>${k + 1}</kbd><span data-v="${esc(o)}">${o === NONE ? `<em class="qm-none">${esc(o)}</em>` : show(o)}</span></button>`).join("")}</div>
+          <div class="qm-q" id="qmQ"><span data-q="${esc(question)}">${show(question)}</span><span class="qm-eq">${isVerify ? " ?" : " = ?"}</span></div>
+          <div class="qm-opts${opts.length === 2 ? " two" : ""}" id="qmOpts">${opts.map((o, k) => `<button class="qm-opt pop" data-k="${k}"><kbd>${k + 1}</kbd><span data-v="${esc(o)}">${o === NONE ? `<em class="qm-none">${esc(o)}</em>` : show(o)}</span></button>`).join("")}</div>
         </div>`;
         const qEl = ctx.stage.querySelector("#qmQ"), optsEl = ctx.stage.querySelector("#qmOpts");
         fit(qEl);
         ctx.setMsg("");
-        const t = ctx.timer(sec);
+        const t = ctx.timer(qSec);
         const choice = await new Promise((res) => {
           const done = (k) => { optsEl.removeEventListener("click", onTap); document.removeEventListener("keydown", onKey); res(k); };
           const onTap = (e) => { const b = e.target.closest(".qm-opt"); if (b) done(+b.dataset.k); };
@@ -178,9 +285,11 @@
         });
         t.stop();
         if (!ctx.alive()) throw new ctx.Aborted();
-        const used_s = Math.min(sec, t.elapsed());
+        const used_s = Math.min(qSec, t.elapsed());
         const ok = choice !== null && opts[choice] === correctOpt;
-        if (ok) right++;
+        const w = (CX[qcx] || { weight: 1 }).weight;
+        wAll += w;
+        if (ok) { right++; wRight += w; }
         if (choice !== null) { answered++; timeSum += used_s; }
         [...optsEl.children].forEach((b, k) => {
           b.disabled = true;
@@ -192,30 +301,45 @@
         const was = noneRight ? `${NONE} — it is ${answer}` : answer;
         ctx.setMsg(ok ? (noneRight ? `Correct! It is ${answer} 🌟` : "Correct! 🌟") : choice === null ? `Time's up! It was ${was}` : `It was ${was}`);
         results.push({ label: `Q${i + 1}`, detail: `${question} = ${answer} · ${ok ? "✓" : choice === null ? "time up" : "chose " + opts[choice]} · ${round1(used_s)} s`, pct: ok ? 100 : 0 });
-        raw.push({ id, question, answer, noneRight, chosen: choice === null ? null : opts[choice], options: opts, correct: ok, seconds: round1(used_s) });
+        raw.push({ id, question, answer, complexity: qcx, technique: technique || undefined, noneRight, chosen: choice === null ? null : opts[choice], options: opts, correct: ok, seconds: round1(used_s), timeLimit: qSec });
         await ctx.sleep(ok ? 550 : 1300);
       }
 
       const accPct = Math.round((right / n) * 100);
-      const ch = challenge(S.complexity, sec);
-      const turbo = turboScore(accPct, S.complexity, sec);
       const tTarget = S.turboTarget ?? null;
+      let turbo, turboNote, settingsText, factorPct;
+      if (vedic) {
+        const wAcc = wAll ? wRight / wAll : 0, sl = speedLevel(sec);
+        turbo = accPct < TURBO.minAccuracy ? 0 : Math.round(wAcc * sl * 100);
+        factorPct = Math.round(sl * 100);
+        turboNote = `Turbo ${turbo} = weighted accuracy ${Math.round(wAcc * 100)}% (harder sums count more) × speed level ${factorPct}% (${sec} s).`;
+        settingsText = `${VCFG.label || "Vedic Maths"} · ${S.vlevel} · Lesson ${S.lesson}${S.only ? " only" : ""} · ${sec} s`;
+      } else {
+        const ch = challenge(S.complexity, sec);
+        turbo = accPct < TURBO.minAccuracy ? 0 : Math.round(accPct * ch);
+        factorPct = Math.round(ch * 100);
+        turboNote = `Turbo ${turbo} = Accuracy ${accPct}% × challenge level ${factorPct}% (${CX[S.complexity].label}, ${sec} seconds).`;
+        settingsText = `${PROG.m3?.label || "M3 Genius"} · Level ${S.level} · ${CX[S.complexity].label} · ${sec} s`;
+      }
+      // A quiz from another programme than the child's own (e.g. a Vedic check for an M3 child) is a proficiency check.
+      const isCheck = !!(S.ownProgram && S.ownProgram !== S.program);
       return {
         scorePct: accPct,
         ringLabel: "Accuracy",
-        turbo: { score: turbo, level: turboLevel(turbo), challenge: Math.round(ch * 100), target: tTarget, targetMet: tTarget == null ? null : turbo >= tTarget },
+        turbo: { score: turbo, level: turboLevel(turbo), challenge: factorPct, target: tTarget, targetMet: tTarget == null ? null : turbo >= tTarget },
         rounds: results,
         raw,
-        settings: { level: S.level, complexity: S.complexity, questions: n, seconds: sec, locked: S.locked || [], turboTarget: tTarget },
+        settings: vedic
+          ? { program: "vedic", level: S.vlevel, lesson: S.lesson, only: !!S.only, questions: n, seconds: sec, locked: S.locked || [], turboTarget: tTarget, proficiencyCheck: isCheck }
+          : { program: "m3", level: S.level, complexity: S.complexity, questions: n, seconds: sec, locked: S.locked || [], turboTarget: tTarget, proficiencyCheck: isCheck },
         summary: [
-          ["Settings", `Level ${S.level} · ${cx.label} · ${sec} s`],
+          ["Settings", settingsText],
+          ...(isCheck ? [["Quiz type", `${(PROG[S.program] || {}).label || S.program} proficiency check`]] : []),
           ["Correct", `${right} / ${n}`],
-          ["Counts in Whole Brain Score as", String(Math.round(window.TENX_FM_SCORE ? window.TENX_FM_SCORE(accPct, turbo) : accPct))],
+          ...(isCheck ? [] : [["Counts in Whole Brain Score as", String(Math.round(window.TENX_FM_SCORE ? window.TENX_FM_SCORE(accPct, turbo) : accPct))]]),
           ["Average time", answered ? `${round1(timeSum / answered)} s` : "–"]
         ],
-        note: accPct < TURBO.minAccuracy
-          ? `Turbo starts when Accuracy is ${TURBO.minAccuracy}% or more. Accuracy first, then speed!`
-          : `Turbo ${turbo} = Accuracy ${accPct}% × challenge level ${Math.round(ch * 100)}% (${cx.label}, ${sec} seconds).`
+        note: accPct < TURBO.minAccuracy ? `Turbo starts when Accuracy is ${TURBO.minAccuracy}% or more. Accuracy first, then speed!` : turboNote
       };
     }
   });
