@@ -66,6 +66,14 @@ h += `<section class="card"><span class="tag">After each round</span><h2>Round 4
     </div>
     <p class="note" style="margin:0">Speed compares the time with a target for the grid (4×4 letters: 12 s = 100%). Each wrong tap lowers the round score a little.</p>
   </div></section>`;
+h += `<section class="card"><span class="tag">Doubles · 3×3</span><h2>Start at 3 and keep doubling!</h2>
+  <div class="hud"><span class="pill">⏱ 5.2 s</span><span class="pill">Wrong taps: 0</span><span class="next">Last <b>12</b> × 2 = ?</span></div>
+  ${board(3, ["48", "9", "6", "24", "3", "36", "96", "12", "18"], 300, st(["3", "6", "12"]))}
+  <p class="note">The chain is 3 → 6 → 12 → 24 → 48 → 96. The grid also has <b>trap numbers</b> (9, 18, 36) that are close but not doubles. The "Next" box does not give the answer: the child works out each double.</p></section>`;
+h += `<section class="card"><span class="tag">Doubles · 4×4 (hard)</span><h2>Start at 5 and keep doubling!</h2>
+  <div class="hud"><span class="pill">⏱ 11.7 s</span><span class="pill">Wrong taps: 1</span><span class="next">Last <b>40</b> × 2 = ?</span></div>
+  ${board(4, ["160", "15", "40", "100", "5", "320", "30", "80", "60", "20", "640", "25", "10", "120", "50", "200"], 330, Object.assign(st(["5", "10", "20", "40"]), { "60": "bad" }))}
+  <p class="note">Chain 5 → 10 → 20 → 40 → 80 → 160 → 320 → 640, with traps like 30, 60, 120 (×3 numbers) and 25, 50, 100, 200 (another doubling chain). Tapping a trap is a wrong tap.</p></section>`;
 document.getElementById("mock").innerHTML = h;
 </script>
 </body>
