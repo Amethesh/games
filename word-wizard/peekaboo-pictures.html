@@ -181,6 +181,11 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 [data-team="0"] { --tc: var(--team-1); } [data-team="1"] { --tc: var(--team-2); } [data-team="2"] { --tc: var(--team-3); }
 [data-team="3"] { --tc: var(--team-4); } [data-team="4"] { --tc: var(--team-5); } [data-team="5"] { --tc: var(--team-6); }
 [data-team="-1"] { --tc: var(--miss); }
+.btn.no { --b: #fde3ea; --b-edge: #e7a9bf; --c: #9c1f4d; }
+.nope { margin: 0; font: 800 1.2rem var(--font-display); color: #fff; background: #cc2d66; border-radius: 999px; padding: 4px 18px; animation: shake 0.4s; }
+.tries { font-weight: 800; color: var(--ink-soft); }
+.stage.buzz { animation: shake 0.4s; }
+.answer .ask-right { font: 800 1.3rem var(--font-display); color: var(--ink-soft); }
 @keyframes pop { 0% { scale: 0.92; } 60% { scale: 1.06; } 100% { scale: 1; } }
 @keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -8px; } 75% { translate: 8px; } }
 @keyframes drop { 0% { scale: 1.4; } 100% { scale: 1; } }
@@ -529,6 +534,7 @@ function tone(freq, dur = 0.15, type = "sine", vol = 0.14, when = 0) {
   } catch (e) {}
 }
 const sfx = {
+  buzz: () => { tone(196, 0.45, "sawtooth", 0.08); tone(147, 0.45, "sawtooth", 0.06, 0.05); },
   pop: () => { tone(620, 0.08, "sine", 0.16); tone(940, 0.1, "sine", 0.12, 0.05); },
   zoom: () => [700, 560, 440].forEach((f, i) => tone(f, 0.1, "triangle", 0.08, i * 0.06)),
   hint: () => { tone(660, 0.12, "triangle", 0.1); tone(880, 0.16, "triangle", 0.1, 0.1); },
@@ -606,14 +612,28 @@ function zoomOut() {
 }
 function step() { const t = S.queue[S.idx].type; if (t === "peek") popTile(); else if (t === "zoom") zoomOut(); }
 function showHint() { const c = S.cur; if (!c || c.phase !== "play" || c.hint) return; c.hint = true; sfx.hint(); renderPhase(); }
+function check() {
+  const c = S.cur, q = S.queue[S.idx]; if (!c || c.phase !== "play" || q.type === "count") return;
+  c.phase = "check"; c.locked = potential(); sfx.show();
+  setTimeout(() => say(q.word + "!"), 400);
+  updateStage(); renderMeter(); renderPhase();
+  setTimeout(() => { const b = $("#yesBtn"); if (b) b.focus({ preventScroll: true }); }, 50);
+}
+let flashTimer = null;
+function wrongTry() {
+  const c = S.cur, q = S.queue[S.idx]; if (!c || c.phase !== "play" || q.type === "count") return;
+  c.wrongs = (c.wrongs || 0) + 1; c.flash = true; sfx.buzz(); renderPhase();
+  const st = $("#stage"); if (st) { st.classList.remove("buzz"); void st.offsetWidth; st.classList.add("buzz"); }
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => { if (S.cur === c && c.phase === "play") { c.flash = false; renderPhase(); } }, 1600);
+}
 function finish(stars) {
-  const c = S.cur; if (!c || c.phase !== "play") return;
-  const it = S.queue[S.idx], t = teamOf(S.idx);
+  const c = S.cur; if (!c || (c.phase !== "play" && c.phase !== "check")) return;
+  const it = S.queue[S.idx], t = teamOf(S.idx), fromCheck = c.phase === "check";
   c.phase = "reveal"; c.stars = stars;
   if (stars) { S.teams[t].score += stars; const chip = document.querySelector(`.score[data-team="${t}"]`); if (chip) { chip.querySelector("b").textContent = S.teams[t].score; chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump"); } sfx.win(); }
   else sfx.show();
   S.history.push({ emo: it.emo, word: it.word, topic: it.topic, type: it.type, team: t, stars });
-  setTimeout(() => say(it.word + "!"), 500);
+  if (!fromCheck) setTimeout(() => say(it.word + "!"), 500);
   updateStage(); renderMeter(); renderPhase();
   setTimeout(() => { const b = $("#nextBtn"); if (b) b.focus({ preventScroll: true }); }, 50);
 }
@@ -663,7 +683,7 @@ function renderSetup() {
       </div>
       <div id="teamNames"></div>
       <div class="start-row">
-        <div class="keys-help"><span><b>Space</b> open / zoom</span><span><b>1–9</b> open that window</span><span><b>G</b> they got it</span><span><b>A</b> show answer</span><span><b>H</b> clue</span><span><b>Enter</b> next</span></div>
+        <div class="keys-help"><span><b>Space</b> open / zoom</span><span><b>1–9</b> open that window</span><span><b>G</b> they got it</span><span><b>X</b> wrong, try again</span><span><b>C</b> not sure? check the answer</span><span><b>H</b> clue</span><span><b>Enter</b> next</span></div>
         <button class="btn primary big" type="submit" id="startBtn">Let's play →</button>
       </div>
     </form>
@@ -720,7 +740,7 @@ function renderPlay() {
   updateStage(); renderMeter(); renderPhase();
 }
 function updateStage() {
-  const c = S.cur, it = S.queue[S.idx], done = c.phase === "reveal";
+  const c = S.cur, it = S.queue[S.idx], done = c.phase === "reveal" || c.phase === "check";
   document.querySelectorAll("[data-tile]").forEach((b) => b.classList.toggle("gone", done || c.popped.includes(+b.dataset.tile)));
   const mid = document.querySelector(`[data-tile="${MIDDLE}"]`), lockMid = !done && c.popped.length < 8;
   if (mid) { mid.classList.toggle("locked", lockMid); mid.setAttribute("aria-label", lockMid ? "Window 5, opens last" : "Window 5"); }
@@ -731,11 +751,18 @@ function renderMeter(animate) {
   const c = S.cur, m = $("#meter"); if (!m) return;
   m.innerHTML = c.phase === "play"
     ? `<small>Guess now for</small><div class="stars ${animate ? "drop" : ""}">${starsHTML(potential())}</div>`
+    : c.phase === "check" ? `<small>If they were right</small><div class="stars">${starsHTML(c.locked)}</div>`
     : `<small>Stars won</small><div class="stars">${starsHTML(c.stars)}</div>`;
 }
 function renderPhase() {
   const c = S.cur, it = S.queue[S.idx], t = teamOf(S.idx), who = oneTeam() ? "Everyone" : S.teams[t].name;
   const status = $("#status"), actions = $("#actions");
+  if (c.phase === "check") {
+    status.innerHTML = `<div class="answer"><h2>${esc(it.word)}</h2><span class="ask-right">Was their answer right?</span></div>`;
+    actions.innerHTML = `<div class="controls"><button class="btn go" id="yesBtn" type="button">✓ Yes, they got it (+${c.locked} ★) <kbd>Y</kbd></button><button class="btn no" id="noBtn" type="button">✗ No, not this time <kbd>N</kbd></button></div>`;
+    $("#yesBtn").addEventListener("click", () => finish(c.locked)); $("#noBtn").addEventListener("click", () => finish(0));
+    return;
+  }
   if (c.phase === "play") {
     const line = it.type === "peek" ? `${esc(who)}, pick a number to open a window!`
       : c.zoom === 0 ? `Look closely, ${esc(who)}. What can it be?` : c.zoom >= ZOOMS.length - 1 ? "Now can you see it?" : "Zooming out… what is it?";
@@ -745,15 +772,18 @@ function renderPhase() {
       : `<button class="btn" id="stepBtn" type="button" ${c.zoom >= ZOOMS.length - 1 ? "disabled" : ""}>Zoom out <kbd>Space</kbd></button>`;
     actions.innerHTML = `<div class="controls">${stepBtn}
       <button class="btn" id="hintBtn" type="button" ${c.hint ? "disabled" : ""}>Clue <kbd>H</kbd></button>
+      <button class="btn no" id="wrongBtn" type="button">✗ Wrong, try again <kbd>X</kbd></button>
       <button class="btn go" id="gotBtn" type="button">They got it! <kbd>G</kbd></button>
-      <button class="btn" id="showBtn" type="button">Show answer <kbd>A</kbd></button></div>`;
+      <button class="btn" id="showBtn" type="button">Not sure? Check the answer <kbd>C</kbd></button></div>`;
   } else {
     status.innerHTML = `<div class="answer"><h2>${esc(it.word)}</h2>
       <span class="won ${c.stars ? "" : "none"}" data-team="${t}">${c.stars ? `+${c.stars} star${c.stars > 1 ? "s" : ""} for ${esc(who === "Everyone" ? "the class" : who)}!` : "Good try! No stars this time."}</span></div>`;
     actions.innerHTML = `<div class="controls"><button class="btn primary" id="nextBtn" type="button">${S.idx + 1 >= S.queue.length ? "See the results" : "Next picture"} → <kbd>Enter</kbd></button></div>`;
   }
   const bind = (id, fn) => { const b = document.getElementById(id); if (b) b.addEventListener("click", (e) => { fn(); if (e.detail) b.blur(); }); };
-  bind("stepBtn", step); bind("hintBtn", showHint); bind("gotBtn", () => finish(potential())); bind("showBtn", () => finish(0)); bind("nextBtn", next);
+  if (c.phase === "play" && c.flash) { const row = status.querySelector(".statusrow"); if (row) row.insertAdjacentHTML("beforeend", `<p class="nope">✗ Not quite! Try again</p>`); }
+  if (c.phase === "play" && c.wrongs && !c.flash) { const row = status.querySelector(".statusrow"); if (row) row.insertAdjacentHTML("beforeend", `<span class="tries">Wrong tries: ${c.wrongs}</span>`); }
+  bind("stepBtn", step); bind("hintBtn", showHint); bind("gotBtn", () => finish(potential())); bind("showBtn", check); bind("wrongBtn", wrongTry); bind("nextBtn", next);
 }
 
 function renderEnd() {
@@ -813,10 +843,12 @@ document.addEventListener("keydown", (e) => {
   if (tag === "input" || tag === "textarea") return;
   const k = e.key.toLowerCase(), c = S.cur, type = S.queue[S.idx].type, onBtn = tag === "button";
   if (c.phase === "reveal") { if ((k === "enter" || k === " ") && !onBtn) { e.preventDefault(); next(); } return; }
+  if (c.phase === "check") { if (k === "y" || k === "g") finish(c.locked); else if (k === "n") finish(0); return; }
   if (k === " " && !onBtn) { e.preventDefault(); step(); }
   else if (/^[1-9]$/.test(k)) { if (type === "peek") popTile(+k - 1); }
   else if (k === "g") finish(potential());
-  else if (k === "a") finish(0);
+  else if (k === "x") wrongTry();
+  else if (k === "c" || k === "a") check();
   else if (k === "h") showHint();
 });
 
