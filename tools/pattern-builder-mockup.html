@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pattern Builder · examples</title>
+<link rel="stylesheet" href="../css/main.css">
+<style>
+  body { padding: 18px; }
+  .mock { display: grid; gap: 22px; max-width: 1180px; margin: 0 auto; }
+  .card { background: #fff; border-radius: 22px; box-shadow: var(--shadow); padding: 18px 20px 16px; }
+  .tag { display: inline-block; font-weight: 800; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: #263238; padding: 3px 12px; border-radius: 999px; }
+  .card h2 { margin: 6px 0 2px; color: var(--blue); font-size: 1.5rem; }
+  .card .ask { margin: 0 0 12px; font-size: 1.2rem; color: var(--ink); }
+  .row { display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+  .q { display: flex; align-items: center; gap: 14px; padding: 12px 14px; background: #f6f8fd; border-radius: 16px; }
+  .opts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex: 1; min-width: 320px; }
+  .opt { position: relative; border: 3px solid #e3e9f6; border-radius: 16px; padding: 10px; display: grid; place-items: center; background: #fff; }
+  .opt b { position: absolute; top: 4px; left: 9px; color: var(--ink-soft); font-size: .9rem; }
+  .opt.right { border-color: var(--ok); background: #effaf2; }
+  .opt.right::after { content: "✓ answer"; position: absolute; bottom: -12px; background: var(--ok); color: #fff; font-weight: 800; font-size: .75rem; padding: 1px 8px; border-radius: 999px; }
+  .why { margin: 14px 0 0; color: var(--ink-soft); font-size: .98rem; }
+  .seq { display: flex; align-items: center; gap: 10px; font-size: 2rem; font-weight: 800; color: var(--ink); }
+  .seq .box { width: 64px; height: 64px; border-radius: 12px; border: 3px solid #e3e9f6; display: grid; place-items: center; background: #fff; }
+  .seq .qm { border-style: dashed; color: var(--blue); }
+  .opt .num { font-size: 1.9rem; font-weight: 800; padding: 8px 0; }
+  .mirror-line { stroke: #e5484d; stroke-width: 3; stroke-dasharray: 7 5; }
+  .two { display: grid; grid-template-columns: 1fr; gap: 22px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="mock" id="mock"></div>
+<script>
+const C = { R: "#e5484d", B: "#1e88e5", G: "#2fa84f", Y: "#fbc02d", P: "#8e24aa", K: "#1d2742", W: "#ffffff" };
+// grid: array of strings, '.' empty, letter = colour; optional arrows: '>' '<' '^' 'v' drawn in dark
+function grid(g, size = 120, opts = {}) {
+  const n = g.length, m = g[0].length, cell = size / Math.max(n, m), w = cell * m, h = cell * n;
+  let s = `<svg width="${w + 4}" height="${h + 4}" viewBox="-2 -2 ${w + 4} ${h + 4}">`;
+  for (let r = 0; r < n; r++) for (let c = 0; c < m; c++) {
+    const ch = g[r][c], x = c * cell, y = r * cell;
+    const fill = C[ch] || (/[<>^v]/.test(ch) ? "#fff" : "#fff");
+    s += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${fill}" stroke="#c5cde0" stroke-width="1.5"/>`;
+    if (/[<>^v]/.test(ch)) {
+      const rot = { ">": 0, "v": 90, "<": 180, "^": 270 }[ch], cx = x + cell / 2, cy = y + cell / 2, k = cell * 0.32;
+      s += `<path transform="translate(${cx} ${cy}) rotate(${rot})" d="M${-k} ${-k * 0.45} H${k * 0.15} V${-k} L${k} 0 L${k * 0.15} ${k} V${k * 0.45} H${-k} Z" fill="#1d2742"/>`;
+    }
+  }
+  if (opts.mirror === "v") s += `<line class="mirror-line" x1="${w + 2}" y1="-2" x2="${w + 2}" y2="${h + 2}"/>`;
+  if (opts.mirror === "h") s += `<line class="mirror-line" x1="-2" y1="${h + 2}" x2="${w + 2}" y2="${h + 2}"/>`;
+  return s + "</svg>";
+}
+const flipH = (g) => g.map((r) => [...r].reverse().map((c) => ({ ">": "<", "<": ">" }[c] || c)).join(""));
+const flipV = (g) => g.slice().reverse().map((r) => [...r].map((c) => ({ "^": "v", "v": "^" }[c] || c)).join(""));
+const rot180 = (g) => flipV(flipH(g));
+const invert = (g) => g.map((r) => [...r].map((c) => (c === "K" ? "." : c === "." ? "K" : c)).join(""));
+const change = (g, r, c, v) => g.map((row, i) => (i === r ? row.slice(0, c) + v + row.slice(c + 1) : row));
+const opts = (list, right) => `<div class="opts">${list.map((html, i) => `<div class="opt ${i === right ? "right" : ""}"><b>${"ABCD"[i]}</b>${html}</div>`).join("")}</div>`;
+const card = (tag, title, ask, question, options, why) => `<section class="card"><span class="tag">${tag}</span><h2>${title}</h2><p class="ask">${ask}</p><div class="row"><div class="q">${question}</div>${options}</div><p class="why">${why}</p></section>`;
+// shapes for the shape sequence
+const shape = (kind, rot = 0, fill = C.B, size = 54) => {
+  const d = { tri: "M0 -18 L16 12 L-16 12 Z", arrow: "M-16 -6 H4 V-15 L18 0 L4 15 V6 H-16 Z", half: "M-16 0 A16 16 0 0 1 16 0 Z" }[kind];
+  return `<svg width="${size}" height="${size}" viewBox="-22 -22 44 44"><path d="${d}" transform="rotate(${rot})" fill="${fill}"/>${kind === "half" ? `<circle r="16" fill="none" stroke="${fill}" stroke-width="2.5"/>` : ""}</svg>`;
+};
+const dots = (n, size = 54) => { let s = `<svg width="${size}" height="${size}" viewBox="0 0 44 44">`; const pos = [[22, 22], [12, 12], [32, 32], [32, 12], [12, 32], [22, 12], [22, 32], [12, 22], [32, 22]]; for (let i = 0; i < n; i++) s += `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="4.5" fill="${C.P}"/>`; return s + "</svg>"; };
+
+const m1 = ["RB.", "G..", "YY."];
+const m2 = ["K>.K", ".KG.", "^..R", "BK.v"];
+const n1 = ["K.K", ".KK", "K.."];
+const n2 = ["KK.K.", "K..KK", ".K.K.", "KK..K", "..KKK"];
+let html = "";
+html += `<div class="two">`;
+html += card("Mirror image · easy", "Which is the mirror image?", "The red dashed line is the mirror.",
+  grid(m1, 120, { mirror: "v" }), opts([grid(m1, 90), grid(flipH(m1), 90), grid(flipV(m1), 90), grid(change(flipH(m1), 0, 0, "G"), 90)], 1),
+  "Each colour moves to the other side of the mirror line. Look-alikes: the same grid not flipped (A), flipped the wrong way (C), and the right flip with one cell changed (D).");
+html += card("Mirror image · hard", "Which is the mirror image?", "Watch the arrows: they turn round in the mirror too!",
+  grid(m2, 140, { mirror: "h" }), opts([grid(flipH(m2), 100), grid(rot180(m2), 100), grid(flipV(m2), 100), grid(change(flipV(m2), 0, 3, "."), 100)], 2),
+  "Mirror below the grid: rows swap top-to-bottom and ↑/↓ arrows reverse. Look-alikes: flipped sideways (A), turned upside down (B: looks similar, but it is a rotation, not a mirror), one cell missing (D).");
+html += `</div><div class="two">`;
+html += card("What comes next · numbers", "What comes next?", "Find the rule.",
+  `<div class="seq"><span class="box">2</span><span class="box">5</span><span class="box">10</span><span class="box">17</span><span class="box qm">?</span></div>`,
+  opts([`<span class="num">24</span>`, `<span class="num">26</span>`, `<span class="num">25</span>`, `<span class="num">27</span>`], 1),
+  "The gaps grow by 2 each time: +3, +5, +7, +9 → 17 + 9 = 26. Harder levels: two rules taking turns (×2, +1), square numbers, number grids where rows and columns follow a rule.");
+html += card("What comes next · shapes", "What comes next?", "Look at how the shape turns and how the dots grow.",
+  `<div class="seq">${[0, 90, 180].map((r, i) => `<span class="box" style="width:auto;padding:0 6px;gap:2px;display:flex">${shape("arrow", r, C.B, 46)}${dots(i + 1, 40)}</span>`).join("")}<span class="box qm" style="width:96px">?</span></div>`,
+  opts([`<div style="display:flex">${shape("arrow", 270, C.B, 46)}${dots(4, 40)}</div>`, `<div style="display:flex">${shape("arrow", 0, C.B, 46)}${dots(4, 40)}</div>`, `<div style="display:flex">${shape("arrow", 270, C.B, 46)}${dots(3, 40)}</div>`, `<div style="display:flex">${shape("arrow", 180, C.B, 46)}${dots(5, 40)}</div>`], 0),
+  "Two rules at once: the arrow turns a quarter turn clockwise each step, and one more dot is added. Look-alikes get one rule right but not the other.");
+html += `</div><div class="two">`;
+html += card("Negative image · easy", "Which is the negative?", "Dark squares become light, light squares become dark.",
+  grid(n1, 120), opts([grid(flipH(invert(n1)), 90), grid(invert(n1), 90), grid(change(invert(n1), 1, 1, "K"), 90), grid(n1, 90)], 1),
+  "Every dark square turns light and every light square turns dark. Look-alikes: the negative but mirrored (A), the negative with one square wrong (C), the original (D).");
+html += card("Negative image · hard", "Which is the negative?", "A bigger grid: check every row!",
+  grid(n2, 150), opts([grid(invert(n2), 110), grid(change(invert(n2), 2, 2, "K"), 110), grid(flipV(invert(n2)), 110), grid(invert(change(n2, 4, 0, "K")), 110)], 0),
+  "5 × 5 grid. The wrong answers differ by just one or two squares, or are the negative turned upside down: careful checking wins.");
+html += `</div>`;
+document.getElementById("mock").innerHTML = html;
+</script>
+</body>
+</html>
