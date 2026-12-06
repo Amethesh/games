@@ -175,6 +175,8 @@ def solve(q, a):
         v = F(lcm(*nums) if s.lower().startswith("lcm") else math.gcd(*nums))
     elif re.match(r"sum of", s, re.I):
         nums = list(map(int, re.findall(r"\d+", s))); d = nums[1] - nums[0]
+        if d <= 0 or (nums[-1] - nums[0]) % d or any(nums[k + 1] - nums[k] != d for k in range(len(nums) - 2)):
+            raise Bad("series terms are not evenly spaced")
         v = F(((nums[-1] - nums[0]) // d + 1) * (nums[0] + nums[-1]), 2)
     elif re.fullmatch(r"(\d)\s*√\s*(\d+)", s):
         k, n = map(int, re.findall(r"\d+", s)); r = round(n ** (1 / k))

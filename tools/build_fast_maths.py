@@ -92,6 +92,15 @@ def solve(raw):
     q = q.strip()
     compact = re.sub(r"\s+", "", q)
 
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)\^(\d)", compact)
+    if m:  # powers: 472^2 → 472²
+        base, e = Fraction(m.group(1)), int(m.group(2))
+        val = base ** e
+        shown = m.group(1) + {"2": "²", "3": "³"}.get(m.group(2), "^" + m.group(2))
+        if val.denominator == 1:
+            return shown, str(val.numerator), "int", {"v": int(val)}, note
+        dp = len(m.group(1).split(".")[1]) * e
+        return shown, fmt_dec(val, dp), "dec", {"v": val, "dp": dp}, note
     m = re.fullmatch(r"√(\d+)", compact)
     if m:
         n = int(m.group(1)); r = math.isqrt(n)
@@ -105,6 +114,8 @@ def solve(raw):
         d = a2 - a1
         if d <= 0 or (last - a1) % d:
             raise Bad("series does not end on a term")
+        if any(nums[k + 1] - nums[k] != d for k in range(len(nums) - 2)):
+            raise Bad("the first numbers of the series are not evenly spaced")
         cnt = (last - a1) // d + 1
         total = cnt * (a1 + last) // 2
         shown = " + ".join(str(x) for x in nums[:-1]) + " + … + " + str(last)
