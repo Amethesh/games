@@ -67,18 +67,22 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
   - The result card also shows the settings, right answers, points and average answer time.
   - The wrong choices always end in the same digit as the right answer (same remainder for divisions, same denominator for fractions), so a child cannot pick the answer from the last digit alone. In about 1 question in 5 the last choice is "None of these", and half of those times it is the right answer (`noneChance` in the config).
 
-### Two programmes: M3 Genius and Vedic Maths
+### Two programmes: M3 Genius and Vedic Maths (both lesson-based)
 
-FastMaths starts with **Your programme**:
+FastMaths starts with **Your programme**, then **level → lesson → number of questions → seconds**. Complexities are mixed from the question bank, not chosen.
 
-- **M3 Genius Program** (Abacus & Vedic Maths): Level 1–6, the child picks complexity, number of questions and seconds (as above).
-- **Vedic Maths**: level (Basics, Advanced, Master, Grandmaster) and lesson (1–10); complexities are **mixed**, not chosen.
-  - Questions come from the child's lesson (about half) and earlier lessons of the level (revision), spread over complexities in proportion to the question file. A teacher link can choose "this lesson only" (`only=1`).
-  - Seconds per question apply to Medium questions; others are scaled (Super Easy 0.6×, Easy 0.8×, Hard 1.3×, Super Hard 1.6×).
-  - **Turbo = weighted accuracy × speed level.** Weighted accuracy = weight of the correct answers ÷ weight of all questions in that quiz (Super Easy 1 … Super Hard 2), so it is fair whatever mix of questions comes up; speed level = 50% at 25 s … 100% at 5 s. Turbo is 0 below 60% accuracy.
-  - Answers: fractions in simplest form with mixed and improper together (`1 2/3 = 5/3`); imperfect square roots as working and simplified form (`56 36/112 = 56 9/28`); decimals exactly as written; "Check with Beejank" questions have two choices (May be correct / Wrong).
-- **A logged-in child's own programme** comes from the website (see below) and is locked. A teacher link with `program=vedic` (or `m3`) sets the quiz programme; when it differs from the child's own programme the quiz is a **proficiency check**: shown on the result card and dashboard, **not** counted in the Whole Brain Score.
-- Teacher links, e.g. `games/fast-maths.html?program=vedic&level=Advanced&lesson=4&only=1&questions=20&seconds=10&target=70&turbo=50`. The hub link builder and the start-screen share box both offer these options.
+- **M3 Genius Program**: Beginner, Mover, Explorer, Builder, Master, Challenger, Prodigy, Grandmaster, Vedic Champ. A child completes the course with at least 6 levels, starting by age (4½–7 Beginner, 7–9 Mover, 9+ Explorer); Vedic Champ is an optional advanced level for any age. Levels without questions show as "soon".
+- **Vedic Maths**: Basics, Advanced, Master, Grandmaster.
+- Each level has 10 lessons. Questions come from the child's lesson (about half) and earlier lessons of the level (revision), spread over complexities in proportion to the question file. A teacher link can choose "this lesson only" (`only=1`).
+- Seconds per question apply to Medium questions; others are scaled (Super Easy 0.6×, Easy 0.8×, Hard 1.3×, Super Hard 1.6×).
+- **Turbo = weighted accuracy × speed level.** Weighted accuracy = weight of the correct answers ÷ weight of all questions in that quiz (Super Easy 1 … Super Hard 2), so it is fair whatever mix comes up; speed level = 50% at 25 s … 100% at 5 s. Turbo is 0 below 60% accuracy.
+- Answers: fractions in simplest form with mixed and improper together (`1 2/3 = 5/3`); remainders as `98 R 2`; imperfect square roots as working and simplified form (`56 36/112 = 56 9/28`); decimals exactly as written; "Check with Beejank" questions have two choices.
+- **A logged-in child's own programme** comes from the website (see below) and is locked. A teacher link with `program=vedic` or `program=m3` sets the quiz programme; when it differs from the child's own programme the quiz is a **proficiency check**: shown on the result card and dashboard, **not** counted in the Whole Brain Score.
+- Teacher links, e.g. `games/fast-maths.html?program=m3&level=Explorer&lesson=4&only=1&questions=20&seconds=10&target=70&turbo=50`. The hub link builder and the start-screen share box both offer these options.
+
+### M3 Genius questions
+
+`data/m3-genius-questions.xlsx`, one sheet per level, columns Question · Lesson · Technique · Complexity · Correct Answer. After a change run `python3 tools/build_fast_maths_m3.py`. It recalculates every answer (method hints such as "Dot method:" are removed from what the child sees) and **stops with a list of rows** if an answer disagrees. It writes `js/data/fast-maths-m3-bank.js` and `data/m3-genius-answers.xlsx` (what the child sees). The older complexity-based file and tool (`data/fast-maths-questions.xlsx`, `tools/build_fast_maths.py`) are kept only as a fallback.
 
 ### Vedic Maths questions
 

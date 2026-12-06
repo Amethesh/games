@@ -1,20 +1,25 @@
-/* FastMaths — calculation speed & accuracy, for two programmes:
- *   M3 Genius Program (Abacus & Vedic Maths): levels 1–6, the child picks complexity (js/data/fast-maths-bank.js)
- *   Vedic Maths: Basics / Advanced / Master / Grandmaster × 10 lessons; complexities are mixed (js/data/fast-maths-vedic-bank.js)
- * A logged-in child's own programme comes from window.TENX_STUDENT (set by the website); a teacher's link can set the
- * quiz programme with ?program=vedic (e.g. a Vedic proficiency check for an M3 child). */
+/* FastMaths — calculation speed & accuracy, for two lesson-based programmes:
+ *   M3 Genius Program (Abacus & Vedic Maths): Beginner … Vedic Champ × 10 lessons (js/data/fast-maths-m3-bank.js)
+ *   Vedic Maths: Basics … Grandmaster × 10 lessons (js/data/fast-maths-vedic-bank.js)
+ * The child picks level, lesson, number of questions and seconds; complexities are mixed from the bank.
+ * A logged-in child's own programme comes from window.TENX_STUDENT (set by the website); a teacher's link can set
+ * the quiz programme with ?program=vedic|m3 (a quiz from the other programme is a proficiency check).
+ * The old M3 "pick a complexity" mode (js/data/fast-maths-bank.js) is used only if the M3 lesson bank is missing. */
 (function () {
   const cfg = window.TENX_CONFIG.games.fastMaths;
   const PROG = cfg.programs || { m3: { label: "M3 Genius Program" } };
-  const VCFG = PROG.vedic || {};
   const BANK = (window.TENX_FM_BANK || { levels: {} }).levels;
-  const VBANK = (window.TENX_FM_VEDIC || { levels: {} }).levels;
-  const VLEVELS = VCFG.levels || ["Basics", "Advanced", "Master", "Grandmaster"];
+  // Lesson-based banks per programme. M3 falls back to the old "pick a complexity" bank only if its lesson bank is missing.
+  const LBANK = { vedic: (window.TENX_FM_VEDIC || { levels: {} }).levels, m3: (window.TENX_FM_M3 || { levels: null }).levels };
+  const isLessonProg = (p) => !!LBANK[p];
+  const PC = (p) => PROG[p] || {};
+  const levelsOf = (p) => PC(p).levels || [];
   const CX = Object.fromEntries(cfg.complexities.map((c) => [c.id, c]));
   const SP = Object.fromEntries(cfg.speeds.map((s) => [s.seconds, s]));
   const maxCW = Math.max(...cfg.complexities.map((c) => c.weight)), maxSW = Math.max(...cfg.speeds.map((s) => s.weight));
   const maxCS = maxCW * maxSW;
-  const SAVE = "tenx.qm.settings", SAVE_V = "tenx.fm.vedic", SAVE_P = "tenx.fm.program";
+  const SAVE = "tenx.qm.settings", SAVE_P = "tenx.fm.program";
+  const SAVE_L = (p) => `tenx.fm.${p}`;  // lesson-mode choices per programme
   const STUDENT = window.TENX_STUDENT || null;
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -33,16 +38,17 @@
     const k = String(v).toLowerCase().replace(/[^a-z]/g, "");
     return cfg.complexities.find((c) => c.id.toLowerCase() === k)?.id || null;
   }
-  const parseVLevel = (v) => {
+  const parseLevel = (p, v) => {
     if (v == null || v === "") return null;
-    if (/^\d$/.test(v)) return VLEVELS[+v - 1] || null;
-    return VLEVELS.find((l) => l.toLowerCase() === String(v).toLowerCase()) || null;
+    const L = levelsOf(p);
+    if (/^\d+$/.test(v)) return L[+v - 1] || null;
+    return L.find((l) => l.toLowerCase() === String(v).toLowerCase()) || null;
   };
-  const vAvailable = (lvl) => (VBANK[lvl] || []).length > 0;
+  const available = (p, lvl) => ((LBANK[p] || {})[lvl] || []).length > 0;
 
-  /** Vedic: questions for a lesson = this lesson + earlier lessons of the level (unless "this lesson only"). */
-  function vedicPool(lvl, lesson, only) {
-    const items = VBANK[lvl] || [];
+  /** Questions for a lesson = this lesson + earlier lessons of the level (unless "this lesson only"). */
+  function lessonPool(p, lvl, lesson, only) {
+    const items = (LBANK[p] || {})[lvl] || [];
     const cur = items.filter((it) => it[1] === lesson);
     const prev = only ? [] : items.filter((it) => it[1] < lesson);
     const seen = new Set();
@@ -51,43 +57,60 @@
   }
 
   function setup(box, params) {
-    const saved = TenX.Store.get(SAVE, {}), savedV = TenX.Store.get(SAVE_V, {});
+    const saved = TenX.Store.get(SAVE, {});
     const urlProg = ["m3", "vedic"].includes(params.get("program")) ? params.get("program") : null;
     const ownProg = STUDENT && ["m3", "vedic"].includes(STUDENT.program) ? STUDENT.program : null;
     const program = urlProg || ownProg || TenX.Store.get(SAVE_P, "m3");
     const progLocked = !!(urlProg || ownProg);
-    const isV = () => st.program === "vedic";
+    const lessonsOf = (p) => PC(p).lessonsPerLevel || 10;
 
+    // URL settings (a teacher's link) lock the matching choices.
+    const urlLesson = +params.get("lesson");
     const fromUrl = {
-      level: program === "m3" && cfg.levels.includes(+params.get("level")) ? +params.get("level") : null,
-      complexity: parseCx(params.get("complexity")),
-      vlevel: program === "vedic" ? parseVLevel(params.get("level")) : null,
-      lesson: +params.get("lesson") >= 1 && +params.get("lesson") <= (VCFG.lessonsPerLevel || 10) ? +params.get("lesson") : null,
+      lvl: isLessonProg(program) ? parseLevel(program, params.get("level")) : null,
+      lesson: urlLesson >= 1 && urlLesson <= lessonsOf(program) ? urlLesson : null,
+      level: !isLessonProg(program) && cfg.levels.includes(+params.get("level")) ? +params.get("level") : null,
+      complexity: !isLessonProg(program) ? parseCx(params.get("complexity")) : null,
       questions: cfg.questionCounts.includes(+params.get("questions")) ? +params.get("questions") : null,
       seconds: SP[+params.get("seconds")] ? +params.get("seconds") : null
     };
+    const locked = Object.keys(fromUrl).filter((k) => fromUrl[k] != null);
     const only = params.get("only") === "1";
-    const pick = (k, src, ok, d) => fromUrl[k] ?? (ok(src[k]) ? src[k] : d);
+    // Per-programme choices (remembered separately for each programme on this device).
+    const L = {};
+    ["m3", "vedic"].forEach((p) => {
+      const sv = TenX.Store.get(SAVE_L(p), {});
+      const firstAvail = levelsOf(p).find((l) => available(p, l)) || levelsOf(p)[0];
+      const mine = p === program;
+      L[p] = {
+        lvl: (mine && fromUrl.lvl) || (levelsOf(p).includes(sv.lvl) && available(p, sv.lvl) ? sv.lvl : firstAvail),
+        lesson: (mine && fromUrl.lesson) || (sv.lesson >= 1 && sv.lesson <= lessonsOf(p) ? sv.lesson : 1),
+        questions: (mine && fromUrl.questions) || (cfg.questionCounts.includes(sv.questions) ? sv.questions : cfg.defaults.questions),
+        seconds: (mine && fromUrl.seconds) || (SP[sv.seconds] ? sv.seconds : cfg.defaults.seconds)
+      };
+    });
     const st = {
       program,
-      level: pick("level", saved, (v) => cfg.levels.includes(v), cfg.defaults.level),
-      complexity: pick("complexity", saved, (v) => !!CX[v], cfg.defaults.complexity),
-      vlevel: pick("vlevel", savedV, (v) => VLEVELS.includes(v) && vAvailable(v), VLEVELS.find(vAvailable) || VLEVELS[0]),
-      lesson: pick("lesson", savedV, (v) => v >= 1 && v <= (VCFG.lessonsPerLevel || 10), 1),
-      questions: pick("questions", isVProg(program) ? savedV : saved, (v) => cfg.questionCounts.includes(v), cfg.defaults.questions),
-      seconds: pick("seconds", isVProg(program) ? savedV : saved, (v) => !!SP[v], cfg.defaults.seconds)
+      // old M3 "pick a complexity" mode (only when the M3 lesson bank is missing)
+      level: fromUrl.level ?? (cfg.levels.includes(saved.level) ? saved.level : cfg.defaults.level),
+      complexity: fromUrl.complexity ?? (CX[saved.complexity] ? saved.complexity : cfg.defaults.complexity),
+      questions: fromUrl.questions ?? (cfg.questionCounts.includes(saved.questions) ? saved.questions : cfg.defaults.questions),
+      seconds: fromUrl.seconds ?? (SP[saved.seconds] ? saved.seconds : cfg.defaults.seconds)
     };
-    function isVProg(p) { return p === "vedic"; }
-    const locked = Object.keys(fromUrl).filter((k) => fromUrl[k] != null);
+    const lesson = () => isLessonProg(st.program);
+    const cur = () => L[st.program];
+    const val = (k) => (k === "program" ? st.program : lesson() && ["lvl", "lesson", "questions", "seconds"].includes(k) ? cur()[k] : st[k]);
+    const setVal = (k, v) => { if (k === "program") st.program = v; else if (lesson() && k in cur()) cur()[k] = v; else st[k] = v; };
     const tp = params.get("turbo");
     const turboTarget = tp != null && tp !== "" && !isNaN(+tp) ? Math.max(0, Math.min(100, Math.round(+tp))) : null;
     const share = { open: false, target: params.get("target") || "", turbo: turboTarget ?? "", only };
 
     const linkFor = () => {
-      const p = new URLSearchParams(isV()
-        ? { program: "vedic", level: st.vlevel, lesson: st.lesson, questions: st.questions, seconds: st.seconds }
+      const c = cur();
+      const p = new URLSearchParams(lesson()
+        ? { program: st.program, level: c.lvl, lesson: c.lesson, questions: c.questions, seconds: c.seconds }
         : { program: "m3", level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
-      if (isV() && share.only) p.set("only", "1");
+      if (lesson() && share.only) p.set("only", "1");
       const t = String(share.target).trim();
       if (t !== "" && !isNaN(+t)) p.set("target", Math.max(0, Math.min(100, Math.round(+t))));
       const tt = String(share.turbo).trim();
@@ -96,47 +119,51 @@
     };
 
     const group = (key, title, opts, note) => {
-      if (locked.includes(key) || (key === "program" && progLocked)) {
-        const o = opts.find(([v]) => String(v) === String(st[key]));
+      const isLocked = (key === "program" && progLocked) || (key !== "program" && st.program === program && locked.includes(key));
+      if (isLocked) {
+        const o = opts.find(([v]) => String(v) === String(val(key)));
         const why = key === "program" && ownProg && !urlProg ? "your programme" : "set by your teacher";
-        return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-locked">🔒 ${o ? o[1] : st[key]} <small>${why}</small></div></div>`;
+        return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-locked">🔒 ${o ? o[1] : val(key)} <small>${why}</small></div>${note ? `<div class="qm-note">${note}</div>` : ""}</div>`;
       }
       return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-seg" data-key="${key}">${opts.map(([v, l, sub, off]) =>
-        `<button type="button" data-v="${v}" class="${String(v) === String(st[key]) ? "on" : ""}" ${off ? "disabled" : ""}>${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div>${note ? `<div class="qm-note">${note}</div>` : ""}</div>`;
+        `<button type="button" data-v="${esc(v)}" class="${String(v) === String(val(key)) ? "on" : ""}" ${off ? "disabled" : ""}>${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div>${note ? `<div class="qm-note">${note}</div>` : ""}</div>`;
     };
-    const vPoolSize = () => { const p = vedicPool(st.vlevel, st.lesson, share.only); return p.cur.length + p.prev.length; };
+    const poolSize = () => { const c = cur(); const q = lessonPool(st.program, c.lvl, c.lesson, share.only); return q.cur.length + q.prev.length; };
 
     const draw = () => {
       let body;
-      if (isV()) {
-        const size = vPoolSize();
-        if (st.questions > size) st.questions = cfg.questionCounts.filter((n) => n <= size).pop() || cfg.questionCounts[0];
-        const ts = VCFG.timeScale || {};
-        const secs = (k) => Math.max(2, Math.round(st.seconds * (ts[k] ?? 1)));
+      if (lesson()) {
+        const c = cur(), P = PC(st.program), size = poolSize();
+        if (c.questions > size) c.questions = cfg.questionCounts.filter((n) => n <= size).pop() || cfg.questionCounts[0];
+        const ts = P.timeScale || {};
+        const secs = (k) => Math.max(2, Math.round(c.seconds * (ts[k] ?? 1)));
+        const ages = (P.entryByAge || []).map(([a, l]) => `${a}: <b>${esc(l)}</b>`).join(" · ");
+        const levelNote = ages ? `Starting level by age: ${ages}.${(P.optionalLevels || []).length ? ` ${esc(P.optionalLevels.join(", "))} is an optional advanced level.` : ""}` : "";
+        const sl = Math.round(100 * speedLevel(c.seconds));
         body = `
-          ${group("vlevel", "Your level", VLEVELS.map((l) => [l, l, vAvailable(l) ? "" : "soon", !vAvailable(l)]))}
-          ${group("lesson", "Lesson you are on", Array.from({ length: VCFG.lessonsPerLevel || 10 }, (_, i) => [i + 1, `${i + 1}`]),
-            share.only ? "Only this lesson's questions." : st.lesson > 1 ? `Questions from lesson ${st.lesson}, with revision from lessons 1–${st.lesson - 1}.` : "")}
+          ${group("lvl", "Your level", levelsOf(st.program).map((l) => [l, esc(l), available(st.program, l) ? "" : "soon", !available(st.program, l)]), levelNote)}
+          ${group("lesson", "Lesson you are on", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, `${i + 1}`]),
+            share.only ? "Only this lesson's questions." : c.lesson > 1 ? `Questions from lesson ${c.lesson}, with revision from lessons 1–${c.lesson - 1}.` : "")}
           ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`, "", n > size]))}
-          ${group("seconds", "Seconds for each question", cfg.speeds.map((s) => [s.seconds, `${s.seconds} s`, `×${s.weight}`]),
-            `Medium questions get ${st.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).`)}
-          <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any speed. ⚡ <b>Turbo</b> at ${st.seconds} s can reach <b>${Math.round(100 * speedLevel(st.seconds))}</b> (${esc(turboLevel(Math.round(100 * speedLevel(st.seconds))))}). Harder questions right and faster = higher Turbo!</div>`;
+          ${group("seconds", "Seconds for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]),
+            `Medium questions get ${c.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).`)}
+          <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any speed. ⚡ <b>Turbo</b> at ${c.seconds} s can reach <b>${sl}</b> (${esc(turboLevel(sl))}). Harder questions right and faster = higher Turbo!</div>`;
       } else {
         const best = Math.round(100 * challenge(st.complexity, st.seconds));
         body = `
           ${group("level", "Level you are learning", cfg.levels.map((l) => [l, `Level ${l}`]))}
           ${group("complexity", "How hard", cfg.complexities.map((c) => [c.id, c.label, `×${c.weight}`]))}
           ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
-          ${group("seconds", "Seconds for each question", cfg.speeds.map((s) => [s.seconds, `${s.seconds} s`, `×${s.weight}`]))}
+          ${group("seconds", "Seconds for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]))}
           <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>`;
       }
       box.innerHTML = `<div class="qm-setup">
-        ${group("program", "Your programme", [["m3", PROG.m3?.label || "M3 Genius Program"], ["vedic", VCFG.label || "Vedic Maths"]])}
+        ${group("program", "Your programme", [["m3", PC("m3").label || "M3 Genius Program"], ["vedic", PC("vedic").label || "Vedic Maths"]])}
         ${body}
         ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
         ${locked.length || urlProg ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
           <div class="qm-share-row"><input id="qmTarget" type="number" min="0" max="100" placeholder="Accuracy target %" value="${esc(share.target)}"><input id="qmTurbo" type="number" min="0" max="100" placeholder="Turbo target" value="${esc(share.turbo)}"><button type="button" class="btn" id="qmCopy">Copy link</button></div>
-          ${isV() ? `<label class="qm-only"><input type="checkbox" id="qmOnly" ${share.only ? "checked" : ""}> Only this lesson's questions (no revision)</label>` : ""}
+          ${lesson() ? `<label class="qm-only"><input type="checkbox" id="qmOnly" ${share.only ? "checked" : ""}> Only this lesson's questions (no revision)</label>` : ""}
           <input id="qmLink" readonly aria-label="Link with these settings" value="${esc(linkFor())}">
           <small class="muted" id="qmCopyNote">${TenX.isPreview() ? "This is the private preview: a link copied here opens only for you. Once the games are on your website, the same button gives links that work for every student." : "Students who open this link get exactly these settings, locked."}</small>
         </details>`}
@@ -157,7 +184,7 @@
       }
       box.querySelectorAll(".qm-seg button").forEach((b) => b.addEventListener("click", () => {
         const key = b.parentElement.dataset.key;
-        st[key] = ["complexity", "program", "vlevel"].includes(key) ? b.dataset.v : +b.dataset.v;
+        setVal(key, ["complexity", "program", "lvl"].includes(key) ? b.dataset.v : +b.dataset.v);
         if (key === "program") TenX.Store.set(SAVE_P, st.program);
         TenX.Sound.tap();
         draw();
@@ -166,10 +193,13 @@
     draw();
     return {
       get() {
-        if (isV()) TenX.Store.set(SAVE_V, { vlevel: st.vlevel, lesson: st.lesson, questions: st.questions, seconds: st.seconds });
+        if (lesson()) TenX.Store.set(SAVE_L(st.program), { ...cur() });
         else TenX.Store.set(SAVE, { level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds });
         if (!progLocked) TenX.Store.set(SAVE_P, st.program);
-        return { ...st, only: isV() && share.only, locked, turboTarget, ownProgram: ownProg };
+        const c = cur();
+        return lesson()
+          ? { program: st.program, lessonMode: true, lvl: c.lvl, lesson: c.lesson, questions: c.questions, seconds: c.seconds, only: share.only, locked, turboTarget, ownProgram: ownProg }
+          : { program: "m3", lessonMode: false, level: st.level, complexity: st.complexity, questions: st.questions, seconds: st.seconds, locked, turboTarget, ownProgram: ownProg };
       }
     };
   }
@@ -211,16 +241,17 @@
     setup,
     async play(ctx) {
       const S = ctx.settings || { ...cfg.defaults, program: "m3" };
-      const vedic = S.program === "vedic";
+      const lessonMode = !!S.lessonMode && isLessonProg(S.program);
+      const P = PC(S.program);
       let n = ctx.practice ? cfg.practice.questions : S.questions;
       const sec = S.seconds;
       let qs;
-      if (vedic) {
-        const { cur, prev } = vedicPool(S.vlevel, S.lesson, S.only);
+      if (lessonMode) {
+        const { cur, prev } = lessonPool(S.program, S.lvl, S.lesson, S.only);
         n = Math.min(n, cur.length + prev.length);
-        const key = `fm.vedic.${S.vlevel}.${S.lesson}`;
+        const key = `fm.${S.program}.${S.lvl}.${S.lesson}`;
         const used = TenX.recentlyUsed(key, Math.max(1, Math.floor((cur.length + prev.length) / Math.max(1, n))));
-        let nCur = prev.length ? Math.round((n * (VCFG.currentLessonShare ?? 50)) / 100) : n;
+        let nCur = prev.length ? Math.round((n * (P.currentLessonShare ?? 50)) / 100) : n;
         nCur = Math.min(nCur, cur.length);
         const nPrev = Math.min(n - nCur, prev.length);
         nCur = Math.min(cur.length, n - nPrev);
@@ -262,7 +293,7 @@
           : noneRight ? wrongs.slice(0, 3) : ctx.shuffle([answer, ...wrongs.slice(0, useNone ? 2 : 3)]);
         const opts = useNone ? [...numbers, NONE] : numbers;
         const correctOpt = noneRight ? NONE : answer;
-        const qSec = vedic ? Math.max(2, Math.round(sec * ((VCFG.timeScale || {})[qcx] ?? 1))) : sec;
+        const qSec = lessonMode ? Math.max(2, Math.round(sec * ((P.timeScale || {})[qcx] ?? 1))) : sec;
 
         ctx.stage.innerHTML = `<div class="qm-wrap">
           <div class="qm-q" id="qmQ"><span data-q="${esc(question)}">${show(question)}</span><span class="qm-eq">${isVerify ? " ?" : " = ?"}</span></div>
@@ -308,12 +339,12 @@
       const accPct = Math.round((right / n) * 100);
       const tTarget = S.turboTarget ?? null;
       let turbo, turboNote, settingsText, factorPct;
-      if (vedic) {
+      if (lessonMode) {
         const wAcc = wAll ? wRight / wAll : 0, sl = speedLevel(sec);
         turbo = accPct < TURBO.minAccuracy ? 0 : Math.round(wAcc * sl * 100);
         factorPct = Math.round(sl * 100);
         turboNote = `Turbo ${turbo} = weighted accuracy ${Math.round(wAcc * 100)}% (harder sums count more) × speed level ${factorPct}% (${sec} s).`;
-        settingsText = `${VCFG.label || "Vedic Maths"} · ${S.vlevel} · Lesson ${S.lesson}${S.only ? " only" : ""} · ${sec} s`;
+        settingsText = `${P.label || S.program} · ${S.lvl} · Lesson ${S.lesson}${S.only ? " only" : ""} · ${sec} s`;
       } else {
         const ch = challenge(S.complexity, sec);
         turbo = accPct < TURBO.minAccuracy ? 0 : Math.round(accPct * ch);
@@ -329,8 +360,8 @@
         turbo: { score: turbo, level: turboLevel(turbo), challenge: factorPct, target: tTarget, targetMet: tTarget == null ? null : turbo >= tTarget },
         rounds: results,
         raw,
-        settings: vedic
-          ? { program: "vedic", level: S.vlevel, lesson: S.lesson, only: !!S.only, questions: n, seconds: sec, locked: S.locked || [], turboTarget: tTarget, proficiencyCheck: isCheck }
+        settings: lessonMode
+          ? { program: S.program, level: S.lvl, lesson: S.lesson, only: !!S.only, questions: n, seconds: sec, locked: S.locked || [], turboTarget: tTarget, proficiencyCheck: isCheck }
           : { program: "m3", level: S.level, complexity: S.complexity, questions: n, seconds: sec, locked: S.locked || [], turboTarget: tTarget, proficiencyCheck: isCheck },
         summary: [
           ["Settings", settingsText],

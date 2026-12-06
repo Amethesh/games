@@ -297,7 +297,7 @@ window.TENX_CONFIG = {
       // Wrong answers always end in the same digit as the right one (same remainder / denominator too).
       // In about this share of questions the 4th choice is "None of these" — and half of those times
       // the right answer is hidden, so "None of these" is correct.
-      // Programmes. M3 Genius uses levels 1–6 and the child picks complexity (above).
+      // Programmes. Both are lesson-based (the old M3 "pick a complexity" mode is used only if the M3 lesson bank is missing).
       // Vedic Maths (confirmed by the school; built when its question bank arrives):
       //   4 levels × 10 lessons; questions from the child's lesson and earlier lessons of that level
       //   (about half from the current lesson); complexities mixed in proportion to the bank, not chosen.
@@ -305,7 +305,19 @@ window.TENX_CONFIG = {
       //   weight of all questions in the quiz (complexity weights above), speed level = speed weight ÷ 2.
       //   Seconds per question apply to Medium; other complexities are scaled by timeScale.
       programs: {
-        m3: { label: "M3 Genius Program" },
+        // M3 Genius (confirmed by the school): lesson-based like Vedic Maths. 9 levels; a child does at least
+        // 6 levels to complete the course, starting by age (4½–7 Beginner, 7–9 Mover, 9+ Explorer).
+        // Vedic Champ is an optional advanced level for any age.
+        m3: {
+          label: "M3 Genius Program",
+          levels: ["Beginner", "Mover", "Explorer", "Builder", "Master", "Challenger", "Prodigy", "Grandmaster", "Vedic Champ"],
+          lessonsPerLevel: 10,
+          currentLessonShare: 50,
+          timeScale: { superEasy: 0.6, easy: 0.8, medium: 1, hard: 1.3, superHard: 1.6 },
+          courseLevels: 6,
+          entryByAge: [["4½–7 years", "Beginner"], ["7–9 years", "Mover"], ["9+ years", "Explorer"]],
+          optionalLevels: ["Vedic Champ"]
+        },
         vedic: {
           label: "Vedic Maths",
           levels: ["Basics", "Advanced", "Master", "Grandmaster"],

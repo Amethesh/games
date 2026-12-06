@@ -101,7 +101,7 @@
       <input id="tTarget" type="number" min="0" max="100" placeholder="Target %" aria-label="Target %">
     </div>
     <div class="tgrid qmrow" id="tQm" hidden>
-      <select id="tProg" aria-label="Programme"><option value="">Programme: child's own</option></select>
+      <select id="tProg" aria-label="Programme"><option value="">Programme: child's own (child picks level)</option></select>
       <select id="tLevel" aria-label="Level"><option value="">Level: child chooses</option></select>
       <select id="tLesson" aria-label="Lesson" hidden><option value="">Lesson: child chooses</option></select>
       <select id="tCx" aria-label="Complexity"><option value="">Complexity: child chooses</option></select>
@@ -249,13 +249,12 @@
   const PR = QM.programs || {}, VL = (PR.vedic || {}).levels || [];
   addOpts(qmSel.program, Object.entries(PR).map(([k, v]) => [k, v.label]));
   const fillLevels = () => {
-    const keep = qmSel.level.value;
+    const keep = qmSel.level.value, p = qmSel.program.value;
     qmSel.level.length = 1;
-    if (qmSel.program.value === "vedic") addOpts(qmSel.level, VL.map((l) => [l, l]));
-    else addOpts(qmSel.level, QM.levels.map((l) => [l, "Level " + l]));
+    if (p) addOpts(qmSel.level, ((PR[p] || {}).levels || []).map((l) => [l, l]));
     if ([...qmSel.level.options].some((o) => o.value === keep)) qmSel.level.value = keep;
-    const v = qmSel.program.value === "vedic";
-    qmSel.lesson.hidden = !v; document.getElementById("tOnlyWrap").hidden = !v; qmSel.complexity.hidden = v;
+    // levels and lessons differ per programme, so they can only be fixed once the programme is chosen
+    qmSel.level.hidden = !p; qmSel.lesson.hidden = !p; document.getElementById("tOnlyWrap").hidden = !p; qmSel.complexity.hidden = true;
   };
   addOpts(qmSel.lesson, Array.from({ length: (PR.vedic || {}).lessonsPerLevel || 10 }, (_, i) => [i + 1, "Lesson " + (i + 1)]));
   fillLevels();
