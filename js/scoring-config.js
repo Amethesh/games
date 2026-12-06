@@ -331,6 +331,46 @@ window.TENX_CONFIG = {
       practice: { questions: 3 }
     },
 
+    patternBuilder: {
+      category: "logic",
+      measures: "Pattern & spatial reasoning",
+      // 10 puzzles, generated fresh every game. 1 point each → % correct. Types:
+      //   mirror   – pick the mirror image of a grid (hard grids have arrows, which flip too)
+      //   numbers  – what comes next in a number pattern
+      //   shapes   – what comes next in a shape pattern (turning, counting, colours)
+      //   negative – pick the negative of a grid (dark ↔ light)
+      //   combo    – pick the mirror image of the negative
+      // Standard is for older children; Junior (about 4½–9) uses only easy/medium puzzles, no arrows, more time.
+      rounds: [
+        { type: "mirror", level: "easy", seconds: 20 },
+        { type: "numbers", level: "easy", seconds: 20 },
+        { type: "negative", level: "easy", seconds: 20 },
+        { type: "shapes", level: "medium", seconds: 25 },
+        { type: "mirror", level: "medium", seconds: 25 },
+        { type: "numbers", level: "medium", seconds: 25 },
+        { type: "negative", level: "medium", seconds: 25 },
+        { type: "shapes", level: "hard", seconds: 30 },
+        { type: "mirror", level: "hard", seconds: 30 },
+        { type: "combo", level: "hard", seconds: 30 }
+      ],
+      junior: [
+        { type: "mirror", level: "easy", seconds: 30 },
+        { type: "numbers", level: "easy", seconds: 30 },
+        { type: "negative", level: "easy", seconds: 30 },
+        { type: "shapes", level: "easy", seconds: 30 },
+        { type: "mirror", level: "easy", seconds: 30 },
+        { type: "numbers", level: "easy", seconds: 30 },
+        { type: "negative", level: "medium", seconds: 35 },
+        { type: "shapes", level: "medium", seconds: 35 },
+        { type: "mirror", level: "medium", seconds: 35, arrows: false },
+        { type: "numbers", level: "medium", seconds: 35 }
+      ],
+      practice: [
+        { type: "mirror", level: "easy", seconds: 40 },
+        { type: "negative", level: "easy", seconds: 40 }
+      ]
+    },
+
     faceMatch: {
       category: "observe",
       measures: "Visual discrimination",

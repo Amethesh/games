@@ -18,7 +18,8 @@ Plain HTML/CSS/JavaScript: no build step and no server code. You can upload the 
 | Focus & Attention | Spot the Target (replaces Select Me) | ✅ Built |
 | Focus & Attention | Catch Me, Follow Me | ✅ Built |
 | Observation | Face Match, Odd One Out, Spot the Difference | ✅ Built |
-| Logic | More or Equal, Pattern Builder, Number Logic | Planned |
+| Logic | Pattern Builder | ✅ Built |
+| Logic | More or Equal, Number Logic | Planned |
 | Speed & Accuracy | Rapid Order, Alphanumeric | Planned |
 
 ## Classroom use
@@ -55,6 +56,7 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
 - **Spot the Target:** 2 rounds (6 targets in 10 s, then 10 targets in 20 s). Round `% = (correct taps − wrong taps) ÷ targets`, never below 0. The game score is the average of the 2 rounds.
 - **Face Match:** 5 rounds (2 easy, 2 medium, 1 hard). An original bird face is shown, then the child picks it from 3 look-alikes. 1 for correct, 0 for wrong. All faces in a round are the same colour as the one shown, so the child has to look at the eyes, eyebrows, beak and feathers.
 - **Odd One Out:** 8 rounds (3 easy, 3 medium, 2 hard) from a bank of 50 questions. Questions used in the last 5 games on the device are skipped. 1 for correct, 0 for wrong.
+- **Pattern Builder** (Logic): 10 puzzles, generated fresh every game, 1 point each → % correct. Mirror image of a grid (hard grids have arrows, which also turn round in the mirror), what comes next with numbers (add/take away, growing gaps, ×2/×3, squares, two rules taking turns, add the two before) and shapes (turning, counting dots, repeating colours; harder rounds combine two or three rules), negative image (dark ↔ light), and a final "mirror image of the negative". Wrong choices are near-misses (one rule broken, one square changed, flipped the wrong way). Easy → medium → hard with 20 / 25 / 30 s. A **Junior** version (about 4½–9 years) uses only easy and medium puzzles, no arrows and more time; a teacher link can set it with `version=junior` (or `standard`). A one-line explanation follows each answer.
 - **Spot the Difference:** 3 rounds (6, 8 and 10 differences; 60, 75 and 90 seconds). Pictures are generated fresh every round from 6 scene themes, so they never repeat. Round `% = found ÷ differences`; a wrong tap costs 3 seconds.
 
 - **FastMaths:** the child (or the teacher's link) picks the course level (1–6), complexity (Super Easy … Super Hard), 15 / 20 / 30 questions and 25 / 20 / 15 / 10 / 5 seconds per question. Each sum is shown on one line with 4 answer choices (keys 1–4 work on a laptop).
