@@ -13,16 +13,28 @@
   const shapeSvg = (shape, color, cls) =>
     `<svg viewBox="0 0 40 40" class="${cls || ""}" aria-hidden="true"><g fill="${COLORS[color]}" stroke="rgba(0,0,0,.12)" stroke-width="1.2">${SHAPES[shape].svg}</g></svg>`;
 
-  function colsFor(items, width) {
-    if (width < 520) return items <= 16 ? 4 : items <= 24 ? 4 : 5;
-    if (width < 820) return items <= 16 ? 4 : 6;
-    return items <= 16 ? 8 : items <= 24 ? 8 : 10;
+  /** Picks the number of columns that gives the biggest squares while the whole board fits on the screen,
+   *  so nobody has to scroll during a timed round (phones, tablets turned either way, small laptops). */
+  function fitGrid(grid, items) {
+    const wrap = grid.parentElement, cs = getComputedStyle(wrap);
+    const W = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const gap = parseFloat(getComputedStyle(grid).columnGap) || 6;
+    const H = innerHeight - (grid.getBoundingClientRect().top + scrollY) - 22;
+    let best = { c: 6, e: 0 };
+    for (let c = 4; c <= 14; c++) {
+      const rows = Math.ceil(items / c);
+      const e = Math.min(92, (W - gap * (c - 1)) / c, (H - gap * (rows - 1)) / rows);
+      if (e > best.e) best = { c, e };
+    }
+    const e = Math.max(best.e, 40); // never smaller than 40 px: still easy to tap
+    grid.style.setProperty("--cols", best.c);
+    grid.style.maxWidth = `${Math.floor(best.c * e + gap * (best.c - 1))}px`;
   }
 
   TenX.game({
     id: "spotTarget",
     title: "Spot the Target",
-    rounds: "2 rounds: find 6 targets in 10 seconds, then 10 targets in 20 seconds.",
+    rounds: "5 rounds: from 6 targets in 10 seconds up to 14 targets among 60 shapes.",
     howTo: [
       "You will be shown what to look for, for example <b>blue triangles</b>. Remember it: it is not shown again!",
       "Lots of shapes appear. Some look very similar!",
@@ -47,10 +59,10 @@
         const items = [];
         for (let i = 0; i < R.targets; i++) items.push({ shape: tShape, color: tColor, target: true });
         while (items.length < R.items) {
-          const r = Math.random();
+          const r = Math.random(), la = R.lookalike ?? 0.9;
           let s = tShape, c = tColor;
-          if (r < 0.45) c = rnd(colorNames.filter((x) => x !== tColor));
-          else if (r < 0.9) s = rnd(shapeNames.filter((x) => x !== tShape));
+          if (r < la / 2) c = rnd(colorNames.filter((x) => x !== tColor));       // same shape, other colour
+          else if (r < la) s = rnd(shapeNames.filter((x) => x !== tShape));      // same colour, other shape
           else { s = rnd(shapeNames); c = rnd(colorNames); }
           if (s === tShape && c === tColor) continue;
           items.push({ shape: s, color: c, target: false });
@@ -62,20 +74,21 @@
         await ctx.overlay(`<div>Find all the</div><div style="margin:10px auto;width:110px">${shapeSvg(tShape, tColor)}</div><div style="text-transform:capitalize">${label}!</div>`, 2200);
         await ctx.pause(cfg.pauseSeconds ?? 3);
 
-        const tilt = ri > 0 || ctx.practice ? 0 : 1; // round 1: gentle; later rounds: more rotation
         ctx.stage.innerHTML = `<div class="st-wrap">
             <div class="st-banner">Targets found <span class="st-count"><b id="stFound">0</b> / ${R.targets}</span></div>
-            <div class="st-grid" id="stGrid" style="--cols:${colsFor(R.items, ctx.stage.clientWidth)}"></div></div>`;
+            <div class="st-grid" id="stGrid"></div></div>`;
         const grid = ctx.stage.querySelector("#stGrid");
         grid.innerHTML = board.map((it, i) => {
           // Squares and diamonds only tilt a little, so a square never turns into a "diamond".
-          const maxRot = it.shape === "square" || it.shape === "diamond" ? 10 : tilt ? 15 : 35;
+          const maxRot = it.shape === "square" || it.shape === "diamond" ? 10 : R.tilt ?? 35;
           const rot = (Math.random() * 2 - 1) * maxRot;
           const sc = 0.72 + Math.random() * 0.24;
           const dx = (Math.random() * 2 - 1) * 8, dy = (Math.random() * 2 - 1) * 8;
           return `<button class="st-item" data-i="${i}" aria-label="${it.color} ${it.shape}"><span style="transform:translate(${dx}%,${dy}%) rotate(${rot}deg) scale(${sc})">${shapeSvg(it.shape, it.color)}</span></button>`;
         }).join("");
         const btns = [...grid.children];
+        const refit = () => fitGrid(grid, R.items);
+        refit(); addEventListener("resize", refit);
         ctx.setMsg("Tap every target!");
 
         let found = 0, wrong = 0;
@@ -100,6 +113,7 @@
           t.done.then(() => { grid.removeEventListener("click", onTap); res(true); });
         });
         t.stop();
+        removeEventListener("resize", refit);
         if (!ctx.alive()) throw new ctx.Aborted();
         btns.forEach((b) => {
           if (board[+b.dataset.i].target && !b.classList.contains("good")) b.classList.add("missed");

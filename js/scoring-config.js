@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 6,  // bump whenever scoring rules change (saved with every result)
+  version: 7,  // bump whenever scoring rules change (saved with every result)
 
   // Public address of the games folder, used in links that teachers copy and share,
   // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
@@ -207,13 +207,18 @@ window.TENX_CONFIG = {
       measures: "Selective attention",
       // Find every target shape (e.g. blue triangles) among look-alikes before time runs out.
       // Round % = (correct taps − wrong taps) ÷ targets, never below 0.
+      // tilt = how far shapes may turn (degrees; squares and diamonds always ≤ 10°).
+      // lookalike = share of the other shapes that are look-alikes (same shape or same colour as the target).
       rounds: [
-        { targets: 6, items: 24, seconds: 10 },
-        { targets: 10, items: 40, seconds: 20 }
+        { targets: 6, items: 24, seconds: 10, tilt: 15, lookalike: 0.9 },
+        { targets: 8, items: 32, seconds: 14, tilt: 25, lookalike: 0.9 },
+        { targets: 10, items: 40, seconds: 20, tilt: 35, lookalike: 0.9 },
+        { targets: 12, items: 48, seconds: 25, tilt: 35, lookalike: 0.95 },
+        { targets: 14, items: 60, seconds: 32, tilt: 45, lookalike: 1 }
       ],
       // Seconds of blank screen after the target is shown, before the shapes appear.
       pauseSeconds: 3,
-      practice: { targets: 4, items: 16, seconds: 20 }
+      practice: { targets: 4, items: 16, seconds: 20, tilt: 15, lookalike: 0.9 }
     },
 
     catchMe: {
