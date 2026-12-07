@@ -24,7 +24,7 @@
     title: "Spot the Target",
     rounds: "2 rounds: find 6 targets in 10 seconds, then 10 targets in 20 seconds.",
     howTo: [
-      "You will be told what to look for, for example <b>blue triangles</b>.",
+      "You will be shown what to look for, for example <b>blue triangles</b>. Remember it: it is not shown again!",
       "Lots of shapes appear. Some look very similar!",
       "Tap <b>every</b> target as fast as you can.",
       "Careful: tapping a wrong shape takes a point away."
@@ -64,8 +64,7 @@
 
         const tilt = ri > 0 || ctx.practice ? 0 : 1; // round 1: gentle; later rounds: more rotation
         ctx.stage.innerHTML = `<div class="st-wrap">
-            <div class="st-banner">Find all the ${shapeSvg(tShape, tColor, "st-mini")} <b style="text-transform:capitalize">${label}</b>
-              <span class="st-count"><b id="stFound">0</b> / ${R.targets}</span></div>
+            <div class="st-banner">Targets found <span class="st-count"><b id="stFound">0</b> / ${R.targets}</span></div>
             <div class="st-grid" id="stGrid" style="--cols:${colsFor(R.items, ctx.stage.clientWidth)}"></div></div>`;
         const grid = ctx.stage.querySelector("#stGrid");
         grid.innerHTML = board.map((it, i) => {

@@ -10,54 +10,62 @@
     r = f(r); g = f(g); b = f(b);
     return "#" + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
   }
+  const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; };
+  const cdist = (a, b) => { const x = rgb(a), y = rgb(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  const light = (hex) => { const [r, g, b] = rgb(hex); return (0.299 * r + 0.587 * g + 0.114 * b) / 255; };
+  const FAR = 90, SHADE_MIN = 70; // a changed colour must be at least this far away (RGB distance), so it can be seen
+  /** A new colour that is clearly different: from the object's own colours if one is far enough, otherwise from the main palette. */
+  const farColor = (c, pal) => { const own = pal.filter((x) => cdist(x, c) >= FAR); return rnd(own.length ? own : PAL.filter((x) => cdist(x, c) >= FAR)); };
+  /** Lighter or darker version of a colour: darker for light colours, lighter for dark ones, never too close. */
+  const farShade = (c) => { for (let a = 0.3; a <= 0.75; a += 0.05) { const n = shade(c, light(c) > 0.6 ? -a : a); if (cdist(n, c) >= SHADE_MIN) return n; } return null; };
   const rnd = (a) => a[Math.floor(Math.random() * a.length)];
   const between = (a, b) => a + Math.random() * (b - a);
 
   // ---------- objects: each drawn around (0,0) in a ~40×40 box ----------
   // r = tap radius; pal = colours it can have; flip = looks different when mirrored; draw(c, d) where d = small detail on/off
   const O = {
-    sun: { r: 22, pal: ["#ffd54f", "#ffb74d", "#ff8a65"], draw: (c, d) => `<g stroke="#ffa000" stroke-width="3" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="0" y1="-15" x2="0" y2="-21" transform="rotate(${a})"/>`).join("")}</g><circle r="12" fill="${c}"/>${d ? `<circle cx="-4" cy="-2" r="1.6" fill="#5d4037"/><circle cx="4" cy="-2" r="1.6" fill="#5d4037"/><path d="M-4 3q4 4 8 0" stroke="#5d4037" stroke-width="1.6" fill="none"/>` : ""}` },
-    cloud: { r: 22, pal: ["#ffffff", "#e3f2fd", "#eceff1"], draw: (c, d) => `<g fill="${c}" stroke="#b0bec5" stroke-width="1"><circle cx="-10" cy="3" r="9"/><circle cx="2" cy="-3" r="12"/><circle cx="13" cy="4" r="8"/>${d ? `<circle cx="-18" cy="6" r="5"/>` : ""}</g>` },
-    bird: { r: 14, pal: ["#37474f", "#5d4037", "#1a237e"], flip: true, draw: (c, d) => `<path d="M-13 0q6-8 13 0q6-8 13 0" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>${d ? `<circle cx="0" cy="1" r="2" fill="${c}"/>` : ""}` },
+    sun: { r: 22, pal: ["#fdd835", "#ff7043", "#e53935"], draw: (c, d) => `<g stroke="#ffa000" stroke-width="3" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<line x1="0" y1="-15" x2="0" y2="-21" transform="rotate(${a})"/>`).join("")}</g><circle r="12" fill="${c}"/>${d ? `<circle cx="-4" cy="-2" r="1.6" fill="#5d4037"/><circle cx="4" cy="-2" r="1.6" fill="#5d4037"/><path d="M-4 3q4 4 8 0" stroke="#5d4037" stroke-width="1.6" fill="none"/>` : ""}` },
+    cloud: { r: 22, pal: ["#ffffff", "#b0bec5"], draw: (c, d) => `<g fill="${c}" stroke="#b0bec5" stroke-width="1"><circle cx="-10" cy="3" r="9"/><circle cx="2" cy="-3" r="12"/><circle cx="13" cy="4" r="8"/>${d ? `<circle cx="-18" cy="6" r="5"/>` : ""}</g>` },
+    bird: { r: 14, pal: ["#37474f", "#5d4037", "#1a237e"], no: ["color", "shade", "detail"], draw: (c, d) => `<path d="M-13 0q6-8 13 0q6-8 13 0" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>${d ? `<circle cx="0" cy="1" r="2" fill="${c}"/>` : ""}` },
     balloon: { r: 18, pal: PAL, draw: (c, d) => `<path d="M0 14q-3 8 2 16" stroke="#78909c" stroke-width="1.4" fill="none"/><ellipse cy="0" rx="10" ry="13" fill="${c}"/><path d="M-2 13h4l-2 3z" fill="${c}"/>${d ? `<ellipse cx="-4" cy="-5" rx="2.5" ry="4" fill="#fff" opacity=".7"/>` : ""}` },
-    kite: { r: 20, pal: PAL, flip: true, draw: (c, d) => `<path d="M0-16L12 0 0 16-12 0z" fill="${c}" stroke="#fff" stroke-width="1.5"/><path d="M0 16q-6 8 2 14q6 6 0 12" stroke="#5d4037" stroke-width="1.3" fill="none"/>${d ? `<path d="M-3 24l6-2M-2 32l6 1" stroke="#e53935" stroke-width="3"/>` : ""}` },
+    kite: { r: 20, pal: PAL, draw: (c, d) => `<path d="M0-16L12 0 0 16-12 0z" fill="${c}" stroke="#fff" stroke-width="1.5"/><path d="M0 16q-6 8 2 14q6 6 0 12" stroke="#5d4037" stroke-width="1.3" fill="none"/>${d ? `<path d="M-3 24l6-2M-2 32l6 1" stroke="#e53935" stroke-width="3"/>` : ""}` },
     tree: { r: 24, pal: ["#43a047", "#2e7d32", "#7cb342", "#fb8c00"], draw: (c, d) => `<rect x="-4" y="6" width="8" height="18" fill="#795548"/><circle cy="-6" r="17" fill="${c}"/>${d ? `<circle cx="-7" cy="-9" r="2.8" fill="#e53935"/><circle cx="6" cy="-4" r="2.8" fill="#e53935"/><circle cx="1" cy="-15" r="2.8" fill="#e53935"/>` : ""}` },
     house: { r: 24, pal: ["#fff3e0", "#ffe082", "#b3e5fc", "#f8bbd0"], flip: true, draw: (c, d) => `${d ? `<rect x="7" y="-24" width="6" height="12" fill="#6d4c41"/>` : ""}<path d="M-20-4L0-20 20-4z" fill="#c62828"/><rect x="-16" y="-4" width="32" height="24" fill="${c}" stroke="#8d6e63" stroke-width="1"/><rect x="-11" y="4" width="8" height="16" fill="#6d4c41"/><rect x="3" y="2" width="9" height="8" fill="#81d4fa" stroke="#fff" stroke-width="1"/>` },
-    flower: { r: 16, pal: ["#ec407a", "#ab47bc", "#ff7043", "#fdd835", "#42a5f5"], draw: (c, d) => `<path d="M0 4v16" stroke="#43a047" stroke-width="2.5"/>${d ? `<path d="M0 14q7-6 10 0q-6 4-10 0z" fill="#66bb6a"/>` : ""}<g fill="${c}">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-6" r="4.6" transform="rotate(${a})"/>`).join("")}</g><circle r="3.6" fill="#ffd54f"/>` },
+    flower: { r: 16, pal: ["#ec407a", "#ab47bc", "#ff7043", "#fdd835", "#42a5f5"], draw: (c, d) => `<path d="M0 4v16" stroke="#43a047" stroke-width="2.5"/>${d ? `<path d="M0 13q9-9 14-1q-8 6-14 1z" fill="#1b5e20"/>` : ""}<g fill="${c}">${[0, 72, 144, 216, 288].map((a) => `<circle cx="0" cy="-6" r="4.6" transform="rotate(${a})"/>`).join("")}</g><circle r="3.6" fill="#ffd54f"/>` },
     bench: { r: 20, pal: ["#8d6e63", "#1e88e5", "#43a047", "#e53935"], draw: (c, d) => `<rect x="-18" y="-10" width="36" height="5" rx="1.5" fill="${c}"/>${d ? `<rect x="-18" y="-3" width="36" height="5" rx="1.5" fill="${c}"/>` : ""}<rect x="-18" y="4" width="36" height="5" rx="1.5" fill="${c}"/><path d="M-14 9v8M14 9v8" stroke="#455a64" stroke-width="3"/>` },
-    ball: { r: 13, pal: PAL, draw: (c, d) => `<circle r="11" fill="${c}"/><path d="M-11 0h22" stroke="#fff" stroke-width="3"/>${d ? `<path d="M0-7l1.8 3.7 4 .5-3 2.8.8 4L0 2 -3.6 4l.8-4-3-2.8 4-.5z" fill="#fff" transform="translate(0 2) scale(.7)"/>` : ""}` },
+    ball: { r: 13, pal: PAL, draw: (c, d) => `<circle r="11" fill="${c}"/><path d="M-11 0h22" stroke="#fff" stroke-width="3"/>${d ? `<path d="M0-7l1.8 3.7 4 .5-3 2.8.8 4L0 2 -3.6 4l.8-4-3-2.8 4-.5z" fill="#fff" transform="translate(0 1) scale(1.05)"/>` : ""}` },
     mushroom: { r: 16, pal: ["#e53935", "#fb8c00", "#8e24aa"], draw: (c, d) => `<rect x="-5" y="0" width="10" height="13" rx="3" fill="#fff3e0" stroke="#d7ccc8"/><path d="M-15 2a15 13 0 0 1 30 0z" fill="${c}"/>${d ? `<circle cx="-6" cy="-5" r="2.4" fill="#fff"/><circle cx="4" cy="-8" r="2.4" fill="#fff"/><circle cx="8" cy="-2" r="2" fill="#fff"/>` : ""}` },
-    umbrella: { r: 22, pal: PAL, flip: true, draw: (c, d) => `<path d="M0-4v28" stroke="#5d4037" stroke-width="2.5"/><path d="M-20-2a20 18 0 0 1 40 0z" fill="${c}"/>${d ? `<path d="M-7-2a7 17 0 0 1 14 0z" fill="#fff" opacity=".85"/>` : ""}` },
+    umbrella: { r: 22, pal: PAL, draw: (c, d) => `<path d="M0-4v28" stroke="#5d4037" stroke-width="2.5"/><path d="M-20-2a20 18 0 0 1 40 0z" fill="${c}"/>${d ? `<path d="M-7-2a7 17 0 0 1 14 0z" fill="#fff" opacity=".85"/>` : ""}` },
     palm: { r: 24, pal: ["#43a047", "#2e7d32", "#7cb342"], flip: true, draw: (c, d) => `<path d="M2 24q-6-18 2-34" stroke="#8d6e63" stroke-width="6" fill="none"/><g fill="${c}"><path d="M4-10q-14-8-24 2q12-4 24-2z"/><path d="M4-10q14-8 24 2q-12-4-24-2z"/><path d="M4-10q-6-14-18-14q10 4 18 14z"/><path d="M4-10q6-14 18-14q-10 4-18 14z"/></g>${d ? `<circle cx="0" cy="-7" r="3" fill="#5d4037"/><circle cx="7" cy="-6" r="3" fill="#5d4037"/>` : ""}` },
     boat: { r: 22, pal: ["#e53935", "#1e88e5", "#fdd835", "#8e24aa"], flip: true, draw: (c, d) => `<path d="M-20 6h40l-7 10h-26z" fill="${c}"/><path d="M0 4V-20" stroke="#5d4037" stroke-width="2"/><path d="M2-18L16 2H2z" fill="#fff" stroke="#cfd8dc"/>${d ? `<path d="M0-20l-9 3 9 3z" fill="#e53935"/>` : ""}` },
-    crab: { r: 18, pal: ["#e53935", "#fb8c00", "#ec407a"], draw: (c, d) => `<g stroke="${c}" stroke-width="2.5" stroke-linecap="round"><path d="M-10 4l-6 6M10 4l6 6M-8 7l-4 8M8 7l4 8"/><path d="M-10-4l-6-8M10-4l6-8"/></g><circle cx="-17" cy="-13" r="4.5" fill="${c}"/><circle cx="17" cy="-13" r="4.5" fill="${c}"/><ellipse rx="12" ry="8" fill="${c}"/><circle cx="-4" cy="-3" r="2" fill="#fff"/><circle cx="4" cy="-3" r="2" fill="#fff"/>${d ? `<path d="M-4 3q4 3 8 0" stroke="#5d4037" stroke-width="1.5" fill="none"/>` : ""}` },
+    crab: { r: 18, pal: ["#e53935", "#fb8c00", "#ec407a"], draw: (c, d) => `<g stroke="${c}" stroke-width="2.5" stroke-linecap="round"><path d="M-10 4l-6 6M10 4l6 6M-8 7l-4 8M8 7l4 8"/><path d="M-10-4l-6-8M10-4l6-8"/></g><circle cx="-17" cy="-13" r="4.5" fill="${c}"/><circle cx="17" cy="-13" r="4.5" fill="${c}"/><ellipse rx="12" ry="8" fill="${c}"/><circle cx="-4" cy="-3" r="2" fill="#fff"/><circle cx="4" cy="-3" r="2" fill="#fff"/>${d ? `<path d="M-6 2q6 5 12 0" stroke="#5d4037" stroke-width="2.4" fill="none" stroke-linecap="round"/>` : ""}` },
     shell: { r: 14, pal: ["#f8bbd0", "#ffe0b2", "#e1bee7", "#b2ebf2"], draw: (c, d) => `<path d="M0 10L-13-4a13 13 0 0 1 26 0z" fill="${c}" stroke="#bcaaa4" stroke-width="1.2"/>${d ? `<path d="M0 10L-8-10M0 10V-13M0 10L8-10" stroke="#bcaaa4" stroke-width="1.2"/>` : ""}` },
-    bucket: { r: 16, pal: PAL, flip: true, draw: (c, d) => `<path d="M-11-8a11 9 0 0 1 22 0" stroke="#546e7a" stroke-width="1.8" fill="none"/><path d="M-11-8h22l-3 20h-16z" fill="${c}"/>${d ? `<path d="M10-14l8-10" stroke="#795548" stroke-width="2.5"/><path d="M16-26l5 4-4 3z" fill="#9e9e9e"/>` : ""}` },
+    bucket: { r: 16, pal: PAL, draw: (c, d) => `<path d="M-11-8a11 9 0 0 1 22 0" stroke="#546e7a" stroke-width="1.8" fill="none"/><path d="M-11-8h22l-3 20h-16z" fill="${c}"/>${d ? `<path d="M10-14l8-10" stroke="#795548" stroke-width="2.5"/><path d="M16-26l5 4-4 3z" fill="#9e9e9e"/>` : ""}` },
     starfish: { r: 14, pal: ["#ff7043", "#ffb300", "#ec407a", "#8e24aa"], draw: (c, d) => `<path d="M0-13l3.5 8 8.5.8-6.4 5.6 1.9 8.4L0 5.4-7.5 9.8l1.9-8.4-6.4-5.6 8.5-.8z" fill="${c}" stroke-linejoin="round"/>${d ? `<g fill="#fff" opacity=".85"><circle cx="0" cy="-5" r="1.3"/><circle cx="-4" cy="1" r="1.3"/><circle cx="4" cy="1" r="1.3"/></g>` : ""}` },
-    castle: { r: 20, pal: ["#ffe082", "#ffcc80", "#d7ccc8"], draw: (c, d) => `<path d="M-16 14V-2h5v-4h4v4h4v-4h4v4h4v-4h4v4h5v16z" fill="${c}" stroke="#c8a165"/><rect x="-4" y="5" width="8" height="9" rx="4" fill="#8d6e63"/>${d ? `<path d="M0-6v-12" stroke="#5d4037" stroke-width="1.5"/><path d="M0-18l8 3-8 3z" fill="#e53935"/>` : ""}` },
+    castle: { r: 20, pal: ["#ffe082", "#a1887f"], draw: (c, d) => `<path d="M-16 14V-2h5v-4h4v4h4v-4h4v4h4v-4h4v4h5v16z" fill="${c}" stroke="#c8a165"/><rect x="-4" y="5" width="8" height="9" rx="4" fill="#8d6e63"/>${d ? `<path d="M0-6v-12" stroke="#5d4037" stroke-width="1.5"/><path d="M0-18l8 3-8 3z" fill="#e53935"/>` : ""}` },
     building: { r: 26, pal: ["#90a4ae", "#a1887f", "#7986cb", "#4db6ac", "#ffb74d"], draw: (c, d) => `<rect x="-14" y="-30" width="28" height="56" fill="${c}"/>${[-22, -12, -2, 8].map((y) => `<rect x="-9" y="${y}" width="6" height="6" fill="#fff59d"/><rect x="3" y="${y}" width="6" height="6" fill="#fff59d"/>`).join("")}${d ? `<path d="M0-30v-12" stroke="#455a64" stroke-width="2"/><circle cx="0" cy="-42" r="2" fill="#e53935"/>` : ""}` },
     car: { r: 22, pal: PAL, flip: true, draw: (c, d) => `<path d="M-20 4v-8q0-3 3-3h6l6-8h14l7 8h4q3 0 3 3v8z" fill="${c}"/><path d="M-6-14h7v7h-12zM4-14h6l6 7H4z" fill="#b3e5fc"/><circle cx="-11" cy="5" r="5" fill="#263238"/><circle cx="11" cy="5" r="5" fill="#263238"/>${d ? `<circle cx="19" cy="-2" r="2.4" fill="#fff59d"/>` : ""}` },
-    light: { r: 18, pal: ["#37474f", "#263238", "#455a64"], draw: (c, d) => `<rect x="-2" y="10" width="4" height="18" fill="#607d8b"/><rect x="-8" y="-24" width="16" height="36" rx="4" fill="${c}"/><circle cy="-15" r="4.2" fill="${d ? "#e53935" : "#5d4037"}"/><circle cy="-4" r="4.2" fill="#ffb300"/><circle cy="7" r="4.2" fill="${d ? "#33691e" : "#66bb6a"}"/>` },
+    light: { r: 18, pal: ["#37474f", "#263238", "#455a64"], no: ["color"], draw: (c, d) => `<rect x="-2" y="10" width="4" height="18" fill="#607d8b"/><rect x="-8" y="-24" width="16" height="36" rx="4" fill="${c}"/><circle cy="-15" r="4.2" fill="${d ? "#e53935" : "#5d4037"}"/><circle cy="-4" r="4.2" fill="#ffb300"/><circle cy="7" r="4.2" fill="${d ? "#33691e" : "#66bb6a"}"/>` },
     lamppost: { r: 18, pal: ["#455a64", "#263238", "#2e7d32"], flip: true, draw: (c, d) => `<path d="M0 28V-16q0-6 8-6" stroke="${c}" stroke-width="3" fill="none"/><path d="M4-22h10l-2 6h-6z" fill="${c}"/>${d ? `<circle cx="9" cy="-12" r="6" fill="#fff59d" opacity=".8"/>` : ""}` },
     window: { r: 24, pal: ["#ffffff", "#8d6e63", "#1e88e5", "#43a047"], draw: (c, d) => `<rect x="-18" y="-16" width="36" height="32" fill="#b3e5fc" stroke="${c}" stroke-width="4"/><path d="M0-16v32M-18 0h36" stroke="${c}" stroke-width="3"/>${d ? `<path d="M-22-18h10q-2 16 0 36h-10z" fill="#ef9a9a"/>` : ""}` },
     clock: { r: 16, pal: ["#e53935", "#1e88e5", "#43a047", "#8e24aa"], draw: (c, d) => `<circle r="13" fill="#fff" stroke="${c}" stroke-width="3"/><path d="M0 0V-8M0 0${d ? "L-6 4" : "L7 0"}" stroke="#263238" stroke-width="2" stroke-linecap="round"/><circle r="1.5" fill="#263238"/>` },
     frame: { r: 20, pal: ["#8d6e63", "#ffb300", "#5c6bc0"], draw: (c, d) => `<rect x="-18" y="-13" width="36" height="26" fill="#e3f2fd" stroke="${c}" stroke-width="4"/><path d="M-16 11L-5-3 3 6 8 0 16 11z" fill="#66bb6a"/>${d ? `<circle cx="9" cy="-6" r="3.5" fill="#ffd54f"/>` : ""}` },
     lamp: { r: 20, pal: PAL, draw: (c, d) => `<path d="M0-6V20" stroke="#546e7a" stroke-width="2.5"/><ellipse cy="21" rx="9" ry="3" fill="#546e7a"/><path d="M-11-6h22l-6-14h-10z" fill="${c}"/>${d ? `<path d="M7-6v8" stroke="#546e7a" stroke-width="1.2"/><circle cx="7" cy="3" r="1.6" fill="#546e7a"/>` : ""}` },
-    table: { r: 22, pal: ["#8d6e63", "#a1887f", "#ffb74d"], draw: (c, d) => `<rect x="-20" y="-4" width="40" height="5" rx="1.5" fill="${c}"/><path d="M-16 1v18M16 1v18" stroke="${c}" stroke-width="3.5"/>${d ? `<path d="M-6-4v-9h9v9z" fill="#fff" stroke="#90a4ae"/><path d="M3-11q5 1 0 5" stroke="#90a4ae" fill="none"/>` : ""}` },
+    table: { r: 22, pal: ["#6d4c41", "#ffb74d", "#1e88e5"], draw: (c, d) => `<rect x="-20" y="-4" width="40" height="5" rx="1.5" fill="${c}"/><path d="M-16 1v18M16 1v18" stroke="${c}" stroke-width="3.5"/>${d ? `<path d="M-6-4v-9h9v9z" fill="#fff" stroke="#90a4ae"/><path d="M3-11q5 1 0 5" stroke="#90a4ae" fill="none"/>` : ""}` },
     plant: { r: 18, pal: ["#e64a19", "#1e88e5", "#8d6e63", "#fdd835"], draw: (c, d) => `<g fill="#43a047"><path d="M0 0q-12-6-10-18q8 6 10 18z"/><path d="M0 0q12-6 10-18q-8 6-10 18z"/><path d="M0 0q-2-12 0-22q3 10 0 22z"/></g>${d ? `<circle cx="0" cy="-22" r="3.5" fill="#ec407a"/>` : ""}<path d="M-9 0h18l-3 14h-12z" fill="${c}"/>` },
     books: { r: 18, pal: PAL, draw: (c, d) => `<rect x="-14" y="6" width="28" height="7" fill="#1e88e5"/><rect x="-12" y="-1" width="24" height="7" fill="#43a047"/><rect x="-15" y="-8" width="27" height="7" fill="${c}"/>${d ? `<rect x="-10" y="-15" width="20" height="7" fill="#fdd835"/>` : ""}` },
     fish: { r: 16, pal: ["#ff7043", "#fdd835", "#42a5f5", "#ab47bc", "#ec407a"], flip: true, draw: (c, d) => `<path d="M10 0l10-8v16z" fill="${c}"/><ellipse rx="13" ry="8" fill="${c}"/><circle cx="-6" cy="-2" r="2" fill="#263238"/>${d ? `<path d="M-1-7v14M5-6v12" stroke="#fff" stroke-width="2" opacity=".8"/>` : ""}` },
     seaweed: { r: 18, pal: ["#43a047", "#2e7d32", "#9ccc65"], flip: true, draw: (c, d) => `<path d="M-4 20q-8-10 0-20t0-20" stroke="${c}" stroke-width="5" fill="none" stroke-linecap="round"/>${d ? `<path d="M5 20q-6-8 0-16t2-14" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>` : ""}` },
     coral: { r: 18, pal: ["#ff7043", "#ec407a", "#ab47bc", "#ffb300"], flip: true, draw: (c, d) => `<path d="M0 18V-2M0 6l-9-10M-9-4v-10M0 2l8-8M8-6v-8" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/>${d ? `<path d="M0-2l-4-12" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` : ""}` },
-    bubbles: { r: 14, pal: ["#e1f5fe", "#b3e5fc"], draw: (c, d) => `<g fill="none" stroke="${c}" stroke-width="2"><circle cx="-4" cy="8" r="5"/><circle cx="4" cy="-2" r="4"/><circle cx="-2" cy="-10" r="3"/>${d ? `<circle cx="8" cy="10" r="3"/>` : ""}</g>` },
+    bubbles: { r: 14, pal: ["#e1f5fe", "#b3e5fc"], no: ["color", "shade"], draw: (c, d) => `<g fill="none" stroke="${c}" stroke-width="2"><circle cx="-4" cy="8" r="5"/><circle cx="4" cy="-2" r="4"/><circle cx="-2" cy="-10" r="3"/>${d ? `<circle cx="8" cy="10" r="3"/>` : ""}</g>` },
     octopus: { r: 18, pal: ["#ab47bc", "#ec407a", "#ff7043"], draw: (c, d) => `<g stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M-9 4q-4 8-10 10M-4 6q-2 8-4 12M4 6q2 8 4 12M9 4q4 8 10 10"/></g><path d="M-12 6a12 14 0 1 1 24 0z" fill="${c}"/><circle cx="-4" cy="-3" r="2" fill="#fff"/><circle cx="4" cy="-3" r="2" fill="#fff"/>${d ? `<circle cx="-6" cy="-10" r="1.6" fill="#fff" opacity=".7"/><circle cx="5" cy="-11" r="1.6" fill="#fff" opacity=".7"/>` : ""}` },
     jelly: { r: 16, pal: ["#f48fb1", "#ce93d8", "#80deea"], draw: (c, d) => `<path d="M-6 2q-2 8 0 14M0 2q2 8 0 16M6 2q2 8 0 14" stroke="${c}" stroke-width="2" fill="none"/><path d="M-12 3a12 12 0 0 1 24 0z" fill="${c}" opacity=".9"/>${d ? `<circle cx="-4" cy="-3" r="1.6" fill="#263238"/><circle cx="4" cy="-3" r="1.6" fill="#263238"/>` : ""}` },
     planet: { r: 20, pal: ["#ff8a65", "#ba68c8", "#4fc3f7", "#aed581"], draw: (c, d) => `<circle r="13" fill="${c}"/><path d="M-9-4q9 4 18 0" stroke="#fff" stroke-width="2" opacity=".4" fill="none"/>${d ? `<ellipse rx="21" ry="5" fill="none" stroke="#fff59d" stroke-width="2.5" transform="rotate(-18)"/>` : ""}` },
-    star: { r: 12, pal: ["#ffee58", "#ffffff", "#ffcc80"], draw: (c, d) => `<path d="M0-11l3 7 7.5.6-5.7 5 1.7 7.4L0 5-6.5 9l1.7-7.4-5.7-5L-3-4z" fill="${c}"/>${d ? `<circle cx="9" cy="-9" r="1.8" fill="${c}"/>` : ""}` },
-    moon: { r: 16, pal: ["#fff9c4", "#ffe082", "#e0e0e0"], flip: true, draw: (c, d) => `<path d="M4-14a14 14 0 1 0 0 28a11 11 0 0 1 0-28z" fill="${c}"/>${d ? `<circle cx="-5" cy="-3" r="2" fill="#bdbdbd"/><circle cx="-2" cy="6" r="1.5" fill="#bdbdbd"/>` : ""}` },
-    rocket: { r: 22, pal: ["#e53935", "#1e88e5", "#8e24aa", "#43a047"], flip: true, draw: (c, d) => `${d ? `<path d="M-5 16l5 10 5-10z" fill="#ff9800"/>` : ""}<path d="M0-22q10 10 8 34h-16q-2-24 8-34z" fill="#eceff1"/><path d="M0-22q5 5 7 12h-14q2-7 7-12z" fill="${c}"/><circle cy="0" r="4" fill="#4fc3f7" stroke="${c}" stroke-width="1.5"/><path d="M-8 6l-6 10h6zM8 6l6 10h-6z" fill="${c}"/>` },
-    ufo: { r: 22, pal: ["#80cbc4", "#b39ddb", "#ffcc80"], flip: false, draw: (c, d) => `<path d="M-9-2a9 9 0 0 1 18 0z" fill="#b3e5fc"/><ellipse rx="22" ry="7" fill="${c}"/>${d ? `<circle cx="-12" cy="1" r="2" fill="#fff59d"/><circle cx="0" cy="3" r="2" fill="#fff59d"/><circle cx="12" cy="1" r="2" fill="#fff59d"/>` : ""}` },
-    comet: { r: 18, pal: ["#fff59d", "#80deea", "#ffcc80"], flip: true, draw: (c, d) => `<path d="M6-6L-22 8M4 0l-24 14M8-2l-26 6" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><circle cx="8" cy="-4" r="6" fill="${c}"/>${d ? `<circle cx="10" cy="-6" r="2" fill="#fff"/>` : ""}` }
+    star: { r: 12, pal: ["#ffee58", "#ffffff", "#ffcc80"], draw: (c, d) => `<path d="M0-11l3 7 7.5.6-5.7 5 1.7 7.4L0 5-6.5 9l1.7-7.4-5.7-5L-3-4z" fill="${c}"/>${d ? `<circle cx="10" cy="-10" r="2.8" fill="${c}"/>` : ""}` },
+    moon: { r: 16, pal: ["#fff9c4", "#ffb74d"], flip: true, draw: (c, d) => `<path d="M3-14a14 14 0 1 0 0 28a7 14 0 0 1 0-28z" fill="${c}"/>${d ? `<circle cx="-7" cy="-4" r="2" fill="#9e9e9e"/><circle cx="-7" cy="5" r="1.6" fill="#9e9e9e"/>` : ""}` },
+    rocket: { r: 22, pal: ["#e53935", "#1e88e5", "#8e24aa", "#43a047"], draw: (c, d) => `${d ? `<path d="M-5 16l5 10 5-10z" fill="#ff9800"/>` : ""}<path d="M0-22q10 10 8 34h-16q-2-24 8-34z" fill="#eceff1"/><path d="M0-22q5 5 7 12h-14q2-7 7-12z" fill="${c}"/><circle cy="0" r="4" fill="#4fc3f7" stroke="${c}" stroke-width="1.5"/><path d="M-8 6l-6 10h6zM8 6l6 10h-6z" fill="${c}"/>` },
+    ufo: { r: 22, pal: ["#80cbc4", "#b39ddb", "#ffcc80"], flip: false, draw: (c, d) => `<path d="M-9-2a9 9 0 0 1 18 0z" fill="#b3e5fc"/><ellipse rx="22" ry="7" fill="${c}"/>${d ? `<circle cx="-12" cy="1" r="2.2" fill="#e53935"/><circle cx="0" cy="3" r="2.2" fill="#e53935"/><circle cx="12" cy="1" r="2.2" fill="#e53935"/>` : ""}` },
+    comet: { r: 18, pal: ["#fff59d", "#80deea", "#ffcc80"], flip: true, draw: (c, d) => `<path d="M6-6L-22 8M4 0l-24 14M8-2l-26 6" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/><circle cx="8" cy="-4" r="6" fill="${c}"/>${d ? `<path d="M9 2L-14 20" stroke="${c}" stroke-width="2.5" stroke-linecap="round" opacity=".7"/>` : ""}` }
   };
 
   // ---------- themes ----------
@@ -131,12 +139,14 @@
     for (const o of order) {
       if (diffs.length >= n) break;
       if (used.has(o.id)) continue;
-      const opts = kinds.filter((k) => k !== "flip" || O[o.type].flip).filter((k) => k !== "extra");
+      const no = O[o.type].no || [];
+      const opts = kinds.filter((k) => (k !== "flip" || O[o.type].flip) && k !== "extra" && !no.includes(k) && (k !== "shade" || farShade(o.c)));
+      if (!opts.length) continue;
       let kind = rnd(opts);
       const ro = right[o.id];
       if (kind === "missing") ro.show = false;
-      else if (kind === "color") ro.c = rnd(O[o.type].pal.length > 1 ? O[o.type].pal.filter((c) => c !== o.c) : PAL.filter((c) => c !== o.c));
-      else if (kind === "shade") ro.c = shade(o.c, o.c === "#ffffff" || o.c.startsWith("#f") ? -0.28 : 0.4);
+      else if (kind === "color") ro.c = farColor(o.c, O[o.type].pal);
+      else if (kind === "shade") ro.c = farShade(o.c);
       else if (kind === "detail") ro.d = !o.d;
       else if (kind === "flip") ro.f = !o.f;
       else if (kind === "size") ro.s = o.s * 1.4;
@@ -163,10 +173,45 @@
     return { right, diffs };
   }
 
+  const bodySvg = (items) => items.filter((o) => o.show).map((o) =>
+    `<g transform="translate(${o.x.toFixed(1)} ${o.y.toFixed(1)}) scale(${(o.f ? -o.s : o.s).toFixed(3)} ${o.s.toFixed(3)})">${O[o.type].draw(o.c, o.d)}</g>`).join("");
   function sceneSvg(theme, items) {
-    const body = items.filter((o) => o.show).map((o) =>
-      `<g transform="translate(${o.x.toFixed(1)} ${o.y.toFixed(1)}) scale(${(o.f ? -o.s : o.s).toFixed(3)} ${o.s.toFixed(3)})">${O[o.type].draw(o.c, o.d)}</g>`).join("");
-    return `<svg viewBox="0 0 400 300" class="sd-pic" preserveAspectRatio="xMidYMid meet">${THEMES[theme].bg}${body}<g class="marks"></g></svg>`;
+    return `<svg viewBox="0 0 400 300" class="sd-pic" preserveAspectRatio="xMidYMid meet">${THEMES[theme].bg}${bodySvg(items)}<g class="marks"></g></svg>`;
+  }
+
+  // ---------- check: every counted difference must really be visible ----------
+  // Both pictures are drawn off-screen and compared pixel by pixel. A round is rejected (and made again) if a
+  // difference changes too few pixels to be seen, or if something changed that is not a counted difference.
+  // The tap circle of each difference is then fitted to what really changed (e.g. a kite's tail).
+  const K = 2, MIN_PX = 80, MIN_DIST = 60; // 2× resolution; ≥ 20 square units must change clearly (RGB distance ≥ 60)
+  async function pixels(theme, items) {
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${400 * K}" height="${300 * K}" viewBox="0 0 400 300">${THEMES[theme].bg}${bodySvg(items)}</svg>`);
+    await img.decode();
+    const c = document.createElement("canvas"); c.width = 400 * K; c.height = 300 * K;
+    const g = c.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    return g.getImageData(0, 0, c.width, c.height).data;
+  }
+  /** Returns the differences with fitted tap circles, or null if the round is not fair. If this browser cannot check, returns them unchanged. */
+  async function verify(theme, left, right, diffs) {
+    let A, B;
+    try { [A, B] = await Promise.all([pixels(theme, left), pixels(theme, right)]); } catch (e) { return diffs; }
+    const W = 400 * K, H = 300 * K, M2 = MIN_DIST * MIN_DIST;
+    const box = diffs.map((d) => ({ n: 0, x0: d.x - d.r, y0: d.y - d.r, x1: d.x + d.r, y1: d.y + d.r }));
+    let stray = 0;
+    for (let p = 0, i = 0; p < W * H; p++, i += 4) {
+      const a = A[i] - B[i], b = A[i + 1] - B[i + 1], c = A[i + 2] - B[i + 2];
+      if (a * a + b * b + c * c < M2) continue;
+      const x = (p % W) / K, y = Math.floor(p / W) / K;
+      let best = -1, bd = 40; // belongs to the nearest difference within 40 units of its circle
+      for (let k = 0; k < diffs.length; k++) { const q = Math.hypot(x - diffs[k].x, y - diffs[k].y) - diffs[k].r; if (q < bd) { bd = q; best = k; } }
+      if (best < 0) { stray++; continue; }
+      const bx = box[best]; bx.n++;
+      if (x < bx.x0) bx.x0 = x; if (x > bx.x1) bx.x1 = x; if (y < bx.y0) bx.y0 = y; if (y > bx.y1) bx.y1 = y;
+    }
+    if (stray > MIN_PX / 2 || box.some((bx) => bx.n < MIN_PX)) return null;
+    return diffs.map((d, k) => { const bx = box[k]; return { ...d, x: (bx.x0 + bx.x1) / 2, y: (bx.y0 + bx.y1) / 2, r: Math.max(16, Math.max(bx.x1 - bx.x0, bx.y1 - bx.y0) / 2 + 2), px: bx.n }; });
   }
 
   // Pick themes not used recently on this device.
@@ -203,13 +248,14 @@
         const R = rounds[ri], theme = themes[ri % themes.length];
         ctx.setRound(ri + 1, rounds.length, ctx.practice ? "Practice" : null);
         ctx.clearTimer();
-        let left, made;
-        for (let t = 0; t < 20; t++) {
+        let left, made, checked = null;
+        for (let t = 0; t < 30 && !checked; t++) {
           left = buildScene(theme, R.objects);
           made = makeDiffs(theme, left, R.diffs, R.level);
-          if (made.diffs.length === R.diffs) break;
+          if (made.diffs.length === R.diffs || t > 20) checked = await verify(theme, left, made.right, made.diffs);
         }
-        const { right, diffs } = made;
+        if (!ctx.alive()) throw new ctx.Aborted();
+        const right = made.right, diffs = checked || made.diffs;
         window.__spotDiff.current = diffs; // read by automated tests only
 
         ctx.stage.innerHTML = `<div class="sd-wrap">
@@ -269,5 +315,5 @@
   });
 
   // exposed for testing
-  window.__spotDiff = { buildScene, makeDiffs, THEMES, O };
+  window.__spotDiff = { buildScene, makeDiffs, verify, THEMES, O };
 })();
