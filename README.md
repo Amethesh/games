@@ -172,3 +172,11 @@ It is delivered in three ways, so you can use whichever suits the website:
 - **This browser:** saved under `localStorage["tenx.history"]` and shown on the hub page.
 
 Raw round data is always included, so scores can be recomputed if the scoring rules change later.
+
+## One-file copy of FastMaths (for trials)
+
+`standalone/fastmaths.html` is FastMaths in a single file: scripts, both question banks, styles, fonts and logo are all inside, and it needs no internet. Send it to students, open it in any browser, or put it on any web host as one file. Results stay in each student's browser; students send a screenshot of the score card (it has a check code). Teacher links made from its share box point to the same file with the settings locked. Rebuild after changing the game or the banks:
+
+```
+python3 tools/build_standalone.py
+```

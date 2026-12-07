@@ -115,6 +115,8 @@
       if (t !== "" && !isNaN(+t)) p.set("target", Math.max(0, Math.min(100, Math.round(+t))));
       const tt = String(share.turbo).trim();
       if (tt !== "" && !isNaN(+tt)) p.set("turbo", Math.max(0, Math.min(100, Math.round(+tt))));
+      // a standalone copy shares its own address; otherwise the games folder on the website
+      if (window.TENX_STANDALONE && !(window.TENX_CONFIG.siteUrl || "").trim()) return location.href.replace(/[?#].*$/, "") + "?" + p.toString();
       return TenX.siteBase("..") + "games/fast-maths.html?" + p.toString();
     };
 

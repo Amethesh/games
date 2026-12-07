@@ -101,6 +101,9 @@
   // =====================================================================
   function game(def) {
     const root = def.root || "..";
+    // Standalone copy (one HTML file with everything inside, e.g. FastMaths for a trial): no hub to go back to.
+    const SOLO = !!window.TENX_STANDALONE;
+    const asset = (f) => (window.TENX_ASSETS && window.TENX_ASSETS[f]) || `${root}/assets/${f}`;
     const cfg = (window.TENX_CONFIG.games[def.id]) || {};
     const catKey = cfg.category;
     const cat = window.TENX_CONFIG.categories[catKey] || { name: "", color: "#1fa39a" };
@@ -117,10 +120,10 @@
     // ---- top bar ----
     const top = h("header", { class: "topbar" });
     top.innerHTML = `
-      <a class="home" href="${root}/index.html" title="All games" aria-label="All games">${ICON.home}</a>
+      <a class="home" href="${root}/index.html" title="All games" aria-label="All games"${SOLO ? ' style="visibility:hidden"' : ""}>${ICON.home}</a>
       <div class="title"><h1>${esc(def.title)}</h1><small style="color:${cat.color}">${esc(cat.name)} · ${esc(cfg.measures || "")}</small></div>
       <button class="icon-btn" id="muteBtn" aria-label="Sound on/off">${Sound.muted ? ICON.mute : ICON.sound}</button>
-      <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="${root}/assets/logo-line.png" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="${root}/assets/logo-mark.png" alt="The 10X School"></a>`;
+      <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="${asset("logo-line.png")}" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="${asset("logo-mark.png")}" alt="The 10X School"></a>`;
     document.body.prepend(top);
     $("#muteBtn").addEventListener("click", (e) => {
       Sound.muted = !Sound.muted; Store.set("tenx.muted", Sound.muted);
@@ -156,7 +159,7 @@
         <p class="muted">Your weekly mission only needs a few minutes a day.</p>
         <div class="actions"><button class="btn green" id="restNow">Rest now 🌙</button><button class="btn ghost" id="oneMore">One more game</button></div></div>`;
       document.body.appendChild(o);
-      o.querySelector("#restNow").onclick = () => { location.href = `${root}/index.html`; };
+      o.querySelector("#restNow").onclick = () => { if (SOLO) o.remove(); else location.href = `${root}/index.html`; };
       o.querySelector("#oneMore").onclick = () => { o.remove(); then(); };
     }
 
@@ -380,7 +383,7 @@
       wrap.innerHTML = `
         <div class="result">
           <section class="panel result-card" id="resultCard">
-            <div class="brandline"><img src="${root}/assets/logo-line.png" alt="The 10X School"><b>Brain Games</b></div>
+            <div class="brandline"><img src="${asset("logo-line.png")}" alt="The 10X School"><b>Brain Games</b></div>
             <h3>${esc(def.title)}</h3>
             <div class="who">${esc(r.player)}</div>
             <div class="ring">
@@ -411,14 +414,14 @@
             ${WELL.dailyNudgeMinutes && minutesToday() >= WELL.dailyNudgeMinutes ? `<p class="rest-note">🌙 You've practised ${Math.round(minutesToday())} minutes today. Brilliant! Time to rest your brain.</p>` : ""}
             <p class="muted" style="margin:14px 0 0">📸 Playing at home? Take a screenshot of the score card and send it to your teacher.</p>
             <div class="actions">
-              <button class="btn ghost" id="rHome">All games</button>
+              ${SOLO ? "" : `<button class="btn ghost" id="rHome">All games</button>`}
               <button class="btn green" id="rAgain">Play again ↻</button>
             </div>
           </section>
         </div>`;
       app.appendChild(wrap);
       $("#rAgain").onclick = () => { Sound.tap(); run(false); };
-      $("#rHome").onclick = () => { location.href = `${root}/index.html`; };
+      if (!SOLO) $("#rHome").onclick = () => { location.href = `${root}/index.html`; };
 
       requestAnimationFrame(() => requestAnimationFrame(() => {
         $("#ringArc").style.strokeDashoffset = C * (1 - r.scorePct / 100);
