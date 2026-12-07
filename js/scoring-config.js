@@ -371,6 +371,37 @@ window.TENX_CONFIG = {
       ]
     },
 
+    rapidOrder: {
+      category: "speed",
+      measures: "Visual search speed",
+      // Tap the grid in order as fast as possible. The clock starts when the grid appears.
+      // kinds: numbers (1, 2, 3 …), letters (A, B, C …), doubles (start number, keep doubling; trap numbers in the grid),
+      //        shuffle (numbers that swap places after every correct tap).
+      // Round score = speed % × accuracy, where speed % = target ÷ time (max 100%; each wrong tap adds wrongPenalty s)
+      // and accuracy = correct taps ÷ all taps. Game score = average of the rounds. A round stops at target × limitFactor.
+      rounds: [
+        { kind: "numbers", n: 3, target: 6 },
+        { kind: "letters", n: 3, target: 7 },
+        { kind: "numbers", n: 4, target: 12 },
+        { kind: "doubles", n: 3, target: 12 },
+        { kind: "letters", n: 4, target: 14 },
+        { kind: "doubles", n: 4, target: 25 },
+        { kind: "shuffle", n: 5, target: 30 }
+      ],
+      // Junior (about 4½–9): no 5×5, doubles start at 1 or 2, about 50% more time
+      junior: [
+        { kind: "numbers", n: 3, target: 9 },
+        { kind: "letters", n: 3, target: 10.5 },
+        { kind: "numbers", n: 4, target: 18 },
+        { kind: "doubles", n: 3, target: 18, starts: [1, 2] },
+        { kind: "letters", n: 4, target: 21 }
+      ],
+      practice: [{ kind: "numbers", n: 3, target: 10 }],
+      doubleStarts: [2, 3, 5, 6, 7],
+      wrongPenalty: 1,
+      limitFactor: 4
+    },
+
     faceMatch: {
       category: "observe",
       measures: "Visual discrimination",

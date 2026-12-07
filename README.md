@@ -20,7 +20,8 @@ Plain HTML/CSS/JavaScript: no build step and no server code. You can upload the 
 | Observation | Face Match, Odd One Out, Spot the Difference | ✅ Built |
 | Logic | Pattern Builder | ✅ Built |
 | Logic | More or Equal, Number Logic | Planned |
-| Speed & Accuracy | Rapid Order, Alphanumeric | Planned |
+| Speed & Accuracy | Rapid Order | ✅ Built |
+| Speed & Accuracy | Alphanumeric | Planned |
 
 ## Classroom use
 
@@ -57,6 +58,7 @@ All timings and scoring tables are in **`js/scoring-config.js`**, so they can be
 - **Face Match:** 5 rounds (2 easy, 2 medium, 1 hard). An original bird face is shown, then the child picks it from 3 look-alikes. 1 for correct, 0 for wrong. All faces in a round are the same colour as the one shown, so the child has to look at the eyes, eyebrows, beak and feathers.
 - **Odd One Out:** 8 rounds (3 easy, 3 medium, 2 hard) from a bank of 50 questions. Questions used in the last 5 games on the device are skipped. 1 for correct, 0 for wrong.
 - **Pattern Builder** (Logic): 10 puzzles, generated fresh every game, 1 point each → % correct. Mirror image of a grid (hard grids have arrows, which also turn round in the mirror), what comes next with numbers (add/take away, growing gaps, ×2/×3, squares, two rules taking turns, add the two before) and shapes (turning, counting dots, repeating colours; harder rounds combine two or three rules), negative image (dark ↔ light), and a final "mirror image of the negative". Wrong choices are near-misses (one rule broken, one square changed, flipped the wrong way). Easy → medium → hard with 20 / 25 / 30 s. A **Junior** version (about 4½–9 years) uses only easy and medium puzzles, no arrows and more time; a teacher link can set it with `version=junior` (or `standard`). A one-line explanation follows each answer.
+- **Rapid Order** (Speed & Accuracy): tap a grid in order as fast as possible. Standard has 7 rounds: 3×3 numbers (target 6 s), 3×3 letters (7 s), 4×4 numbers (12 s), 3×3 **doubles** (12 s), 4×4 letters (14 s), 4×4 doubles (25 s) and a 5×5 **shuffle** finale (30 s), where the numbers still to find swap places after every correct tap. Doubles: start at 2, 3, 5, 6 or 7 and keep doubling; the grid also holds trap numbers (×3 numbers, a neighbouring doubling chain, sums of two chain numbers), and the Next box shows only "Last 12 × 2 = ?". A wrong tap adds 1 s and lowers accuracy. Round score = min(100, target ÷ time × 100) × accuracy; if time runs out (4 × target) the speed part is scaled by the share found. Junior (about 4½–9) has 5 rounds with 1.5× the time and doubling from 1 or 2; a teacher link can set `version=junior`. Personal bests are kept per child, version and round type. Times and targets are in `rapidOrder` in `js/scoring-config.js`.
 - **Spot the Difference:** 3 rounds (6, 8 and 10 differences; 60, 75 and 90 seconds). Pictures are generated fresh every round from 6 scene themes, so they never repeat. Round `% = found ÷ differences`; a wrong tap costs 3 seconds.
 
 - **FastMaths:** the child (or the teacher's link) picks the course level (1–6), complexity (Super Easy … Super Hard), 15 / 20 / 30 questions and 25 / 20 / 15 / 10 / 5 seconds per question. Each sum is shown on one line with 4 answer choices (keys 1–4 work on a laptop).

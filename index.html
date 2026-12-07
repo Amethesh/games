@@ -99,6 +99,7 @@
       <select id="tGame" aria-label="Game"></select>
       <input id="tName" placeholder="Student name (optional)" aria-label="Student name">
       <input id="tTarget" type="number" min="0" max="100" placeholder="Target %" aria-label="Target %">
+      <select id="tVer" aria-label="Version" hidden><option value="">Version: child chooses</option><option value="junior">Junior (about 4½–9)</option><option value="standard">Standard (9+)</option></select>
     </div>
     <div class="tgrid qmrow" id="tQm" hidden>
       <select id="tProg" aria-label="Programme"><option value="">Programme: child's own (child picks level)</option></select>
@@ -154,7 +155,7 @@
     { cat: "logic", title: "More or Equal", icon: "ruler" },
     { cat: "logic", title: "Pattern Builder", id: "patternBuilder", page: "games/pattern-builder.html", icon: "crayon" },
     { cat: "logic", title: "Number Logic", icon: "trophy" },
-    { cat: "speed", title: "Rapid Order", icon: "rocket" },
+    { cat: "speed", title: "Rapid Order", id: "rapidOrder", page: "games/rapid-order.html", icon: "rocket" },
     { cat: "speed", title: "Alphanumeric", icon: "pencil" }
   ];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -264,20 +265,23 @@
   addOpts(qmSel.questions, QM.questionCounts.map((n) => [n, n + " questions"]));
   addOpts(qmSel.seconds, QM.speeds.map((x) => [x.seconds, x.seconds + " seconds each"]));
   Object.values(qmSel).forEach((e) => e.addEventListener("input", build));
-  const tTurbo = document.getElementById("tTurbo");
+  const tTurbo = document.getElementById("tTurbo"), tVer = document.getElementById("tVer");
   tTurbo.addEventListener("input", build);
   function build() {
     const p = new URLSearchParams();
     if (nm.value.trim()) p.set("name", nm.value.trim());
     if (tg.value !== "") p.set("target", Math.max(0, Math.min(100, Math.round(+tg.value))));
     const isQm = sel.value.includes("fast-maths");
+    // games with a Junior / Standard version
+    tVer.hidden = !/pattern-builder|rapid-order/.test(sel.value);
+    if (!tVer.hidden && tVer.value) p.set("version", tVer.value);
     qmRow.hidden = !isQm;
     if (isQm) Object.entries(qmSel).forEach(([k, e]) => { if (e.value && !e.hidden) p.set(k, e.value); });
     if (isQm && qmSel.program.value === "vedic" && document.getElementById("tOnly").checked) p.set("only", "1");
     if (isQm && tTurbo.value !== "") p.set("turbo", Math.max(0, Math.min(100, Math.round(+tTurbo.value))));
     out.value = base + sel.value + (p.toString() ? "?" + p.toString() : "");
   }
-  [sel, nm, tg].forEach((e) => e.addEventListener("input", build));
+  [sel, nm, tg, tVer].forEach((e) => e.addEventListener("input", build));
   build();
   document.getElementById("tCopy").addEventListener("click", async (e) => {
     let ok = false;
