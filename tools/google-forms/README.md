@@ -1,6 +1,6 @@
 # Copy answer keys and marks out of Google Forms
 
-`AnswerKeys.gs` reads your Google Forms quizzes and writes a Google Sheet with one tab per form. Each tab lists every question with:
+`AnswerKeys.gs` (with your form links in `Links.gs`) reads your Google Forms quizzes and writes a Google Sheet with one tab per form. Each tab lists every question with:
 - its section, answer type and marks
 - the choices and the correct answer(s)
 - any feedback
@@ -12,26 +12,31 @@ The pictures from the questions and choices are saved to a Drive folder. The scr
 
 1. Open **https://script.google.com** with the Google account that owns the forms and click **New project**. Rename it "10X answer keys" (click "Untitled project" at the top).
 2. Delete the few lines already in `Code.gs`, then paste in all of `AnswerKeys.gs`.
-3. Click the **gear (Project Settings)** on the left and tick **"Show 'appsscript.json' manifest file in editor"**.
-4. Go back to the **Editor** (the `< >` icon). Open `appsscript.json`, replace everything in it with the contents of `appsscript.json` from this folder, and save (Ctrl+S / ⌘S).
+3. Click **+** next to **Files**, choose **Script** and name it `Links`. Delete what's in it and paste in `Links.gs`.
+4. Click the **gear (Project Settings)** on the left and tick **"Show 'appsscript.json' manifest file in editor"**.
+5. Go back to the **Editor** (the `< >` icon). Open `appsscript.json`, replace everything in it with the contents of `appsscript.json` from this folder (it starts with `{` and ends with `}`, nothing else), and save (Ctrl+S / ⌘S).
+
+The form links live in `Links`, so `Code.gs` can be replaced with a newer version without losing them.
 
 ## Each time
 
-1. Open each form for **editing** and copy the address from the browser bar. It looks like `https://docs.google.com/forms/d/1AbC…/edit`. Don't use the "Send" link that students get (it has `/d/e/` in it).
-2. Paste the links into `FORMS` at the top of the script, one per line, each in quotes and followed by a comma:
+1. Open each form for **editing** and copy the address from the browser bar. It looks like `https://docs.google.com/forms/d/1AbC…/edit`. Don't use the link students get (it has `/d/e/` in it, or starts with `forms.gle`).
+2. Paste the links into `FORMS` in the **Links** file, one per line, each in quotes and followed by a comma:
    ```js
    const FORMS = [
      'https://docs.google.com/forms/d/1AbC…/edit',
      'https://docs.google.com/forms/d/1XyZ…/edit',
    ];
    ```
-3. Save, choose **exportAnswerKeys** in the toolbar and press **Run**.
+3. Save, open **Code.gs** (the Run button only shows when a `.gs` file is open), choose **exportAnswerKeys** next to Run and press **Run**.
 4. The first time, Google asks for permission:
    - Click **Review permissions** and choose your account.
    - Google warns "Google hasn't verified this app", because the script is your own. Click **Advanced**, then **Go to 10X answer keys (unsafe)**, then **Allow**.
    - It asks to see your forms (to read the questions and answer keys), create a spreadsheet and a Drive folder (for the results), and connect to an external service (the Google Forms API).
-5. When it finishes, the **Execution log** at the bottom shows the links to the new spreadsheet and the pictures folder. They're also in your Google Drive, named "10X exams – answer keys …" and "10X exam images …".
-6. Send the spreadsheet as an Excel file (**File → Download → Microsoft Excel**) and the pictures folder (right-click → **Download** gives a zip).
+5. **Many forms?** Google stops a script after 6 minutes, so after about 4½ minutes the script saves its place and the log says "Done 9 of 20 forms. Press Run again to continue". Press **Run** again until it says **All done**. It carries on in the same spreadsheet. (To throw away a half-finished export, run `startOver`.)
+6. A link that isn't a form, or a form your account can't open, doesn't stop the run: it's listed as **Skipped** in the **Summary** tab with the reason. Blank lines are ignored.
+7. When it finishes, the **Execution log** at the bottom shows the links to the new spreadsheet and the pictures folder. They're also in your Google Drive, named "10X exams – answer keys …" and "10X exam images …".
+8. Send the spreadsheet as an Excel file (**File → Download → Microsoft Excel**) and the pictures folder (right-click → **Download** gives a zip).
 
 ## If short-answer keys are missing
 

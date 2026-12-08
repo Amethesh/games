@@ -7,63 +7,121 @@
  *
  * It only READS the forms: nothing in them is changed, and no responses are read.
  * See README.md in this folder for step-by-step instructions.
+ * Links.gs holds the form links; this file holds the code.
  */
 
-// 1) Paste the links of your forms here (the edit link from the address bar is fine), one per line.
-const FORMS = [
-  // 'https://docs.google.com/forms/d/XXXXXXXXXXXXXXXXXXXXXXXX/edit',
-];
+// The form links are in the separate file Links.gs (const FORMS = [...]), so this file can be replaced
+// with a newer version without losing them.
 
-// 2) Save the pictures used in the questions and choices to Drive (true / false).
+// Save the pictures used in the questions and choices to Drive (true / false).
 const SAVE_IMAGES = true;
+// Google stops a script after 6 minutes. After this many minutes the script saves its place and stops;
+// press Run again and it carries on in the same spreadsheet.
+const MINUTES_PER_RUN = 4.5;
+const STATE_KEY = 'tenxAnswerKeysExport';
 
-// 3) Choose exportAnswerKeys in the toolbar and press Run.
+// Choose exportAnswerKeys in the toolbar and press Run (again, until the log says "All done").
 function exportAnswerKeys() {
-  if (!FORMS.length) throw new Error('Paste at least one form link into FORMS at the top of the script first.');
-  const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
-  const ss = SpreadsheetApp.create('10X exams – answer keys ' + stamp);
-  const folder = SAVE_IMAGES ? DriveApp.createFolder('10X exam images ' + stamp) : null;
-  const summary = [['Form', 'Questions', 'Total marks', 'All answer keys read?', 'Note']];
+  if (typeof FORMS === 'undefined') throw new Error('No form links found. Make a script file named Links with: const FORMS = [ \'https://docs.google.com/forms/d/…/edit\', ];');
+  const links = FORMS.map(function (l) { return String(l || '').trim(); }).filter(function (l) { return l !== ''; });
+  if (!links.length) throw new Error('Paste at least one form link into FORMS in the Links file first.');
 
-  FORMS.forEach(function (link, n) {
-    const id = formId_(link);
-    let title, rows, full = true, note = '';
+  const props = PropertiesService.getUserProperties();
+  let state = null;
+  try { state = JSON.parse(props.getProperty(STATE_KEY) || 'null'); } catch (e) { state = null; }
+  const sig = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, links.join('\n')));
+  let ss, folder;
+  if (state && state.sig === sig) {
+    try { ss = SpreadsheetApp.openById(state.ssId); folder = state.folderId ? DriveApp.getFolderById(state.folderId) : null; }
+    catch (e) { state = null; }
+  } else state = null;
+  if (!state) {
+    const stamp = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+    ss = SpreadsheetApp.create('10X exams – answer keys ' + stamp);
+    folder = SAVE_IMAGES ? DriveApp.createFolder('10X exam images ' + stamp) : null;
+    state = { sig: sig, ssId: ss.getId(), folderId: folder ? folder.getId() : '', next: 0, summary: [] };
+    ss.getSheets()[0].setName('Summary');
+  }
+
+  const t0 = Date.now();
+  while (state.next < links.length) {
+    if (Date.now() - t0 > MINUTES_PER_RUN * 60000) break;
+    const n = state.next + 1;
+    state.summary.push(exportOne_(ss, folder, links[state.next], n));
+    state.next++;
+    props.setProperty(STATE_KEY, JSON.stringify(state));
+  }
+  writeSummary_(ss, state, links.length, folder);
+  if (state.next < links.length) {
+    Logger.log('Done ' + state.next + ' of ' + links.length + ' forms. Press Run again to continue (same spreadsheet).');
+    Logger.log('Answer keys so far: ' + ss.getUrl());
+  } else {
+    props.deleteProperty(STATE_KEY);
+    Logger.log('All done: ' + links.length + ' forms.');
+    Logger.log('Answer keys: ' + ss.getUrl());
+    if (folder) Logger.log('Pictures: ' + folder.getUrl());
+  }
+}
+
+// Run this to throw away a half-finished export and start a new spreadsheet next time.
+function startOver() {
+  PropertiesService.getUserProperties().deleteProperty(STATE_KEY);
+  Logger.log('The next Run starts a new spreadsheet.');
+}
+
+let apiWorks_ = true;
+
+/** One form → one tab. Returns its Summary row; a bad link or an unreadable form is noted, not fatal. */
+function exportOne_(ss, folder, link, n) {
+  let id;
+  try { id = formId_(link); } catch (e) { return ['(link ' + n + ')', '', '', 'Skipped', String(e.message || e).slice(0, 200)]; }
+  let title, rows, full = true, note = '';
+  try {
+    if (!apiWorks_) throw new Error('Forms API not available');
+    const form = getFormFromApi_(id);
+    title = form.info.title || form.info.documentTitle || ('Form ' + n);
+    rows = rowsFromApi_(form, folder, n);
+  } catch (e) {
+    // Forms API not available: FormApp still gives sections, choices, correct choices and marks,
+    // but not the accepted answers of short-answer questions.
+    full = false; apiWorks_ = false;   // don't try the API again for the other forms in this run
+    note = 'Short-answer keys not readable (no Forms API).';
     try {
-      const form = getFormFromApi_(id);
-      title = form.info.title || form.info.documentTitle || ('Form ' + (n + 1));
-      rows = rowsFromApi_(form, folder, n + 1);
-    } catch (e) {
-      // Forms API not available: FormApp still gives sections, choices, correct choices and marks,
-      // but not the accepted answers of short-answer questions.
-      full = false;
-      note = 'Forms API not available (' + String(e.message || e).slice(0, 180) + '). Short-answer keys missing: see README, "If short-answer keys are missing".';
       const form = FormApp.openById(id);
-      title = form.getTitle() || ('Form ' + (n + 1));
-      rows = rowsFromFormApp_(form, folder, n + 1);
+      title = form.getTitle() || ('Form ' + n);
+      rows = rowsFromFormApp_(form, folder, n);
+    } catch (e2) {
+      return ['(link ' + n + ') ' + link.slice(0, 80), '', '', 'Skipped', 'Could not open this form: ' + String(e2.message || e2).slice(0, 160)];
     }
-    const sheet = ss.insertSheet(sheetName_(title, n + 1));
-    const head = ['Section', 'No.', 'Question', 'Answer type', 'Marks', 'Choices', 'Correct answer(s)', 'Feedback', 'Picture files', 'Required'];
-    const data = [head].concat(rows.map(function (r) {
-      return [r.section, r.no, r.title, r.type, r.points, r.choices, r.correct, r.feedback, r.images, r.required];
-    }));
-    sheet.getRange(1, 1, data.length, head.length).setValues(data);
-    sheet.getRange(1, 1, 1, head.length).setFontWeight('bold');
-    sheet.setFrozenRows(1);
-    sheet.getRange(1, 1, data.length, head.length).setWrap(true).setVerticalAlignment('top');
-    [140, 40, 320, 120, 50, 260, 220, 180, 200, 70].forEach(function (w, i) { sheet.setColumnWidth(i + 1, w); });
-    const questions = rows.filter(function (r) { return r.no !== ''; });
-    const marks = questions.reduce(function (t, r) { return t + (Number(r.points) || 0); }, 0);
-    summary.push([title, questions.length, marks, full ? 'Yes' : 'No (short answers missing)', note]);
-  });
+  }
+  const name = sheetName_(title, n);
+  const old = ss.getSheetByName(name);
+  if (old) ss.deleteSheet(old);          // a form that was half done when the last run stopped
+  const sheet = ss.insertSheet(name);
+  const head = ['Section', 'No.', 'Question', 'Answer type', 'Marks', 'Choices', 'Correct answer(s)', 'Feedback', 'Picture files', 'Required'];
+  const data = [head].concat(rows.map(function (r) {
+    return [r.section, r.no, r.title, r.type, r.points, r.choices, r.correct, r.feedback, r.images, r.required];
+  }));
+  sheet.getRange(1, 1, data.length, head.length).setValues(data);
+  sheet.getRange(1, 1, 1, head.length).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  sheet.getRange(1, 1, data.length, head.length).setWrap(true).setVerticalAlignment('top');
+  [140, 40, 320, 120, 50, 260, 220, 180, 200, 70].forEach(function (w, i) { sheet.setColumnWidth(i + 1, w); });
+  const questions = rows.filter(function (r) { return r.no !== ''; });
+  const marks = questions.reduce(function (t, r) { return t + (Number(r.points) || 0); }, 0);
+  return [n + '. ' + title, questions.length, marks, full ? 'Yes' : 'Choices and marks only', note];
+}
 
-  const first = ss.getSheets()[0];
-  first.setName('Summary');
-  first.getRange(1, 1, summary.length, summary[0].length).setValues(summary);
-  first.getRange(1, 1, 1, summary[0].length).setFontWeight('bold');
-  first.setColumnWidth(1, 260); first.setColumnWidth(5, 520);
-  if (folder) first.getRange(summary.length + 2, 1, 1, 2).setValues([['Pictures folder', folder.getUrl()]]);
-  Logger.log('Answer keys: ' + ss.getUrl());
-  if (folder) Logger.log('Pictures: ' + folder.getUrl());
+function writeSummary_(ss, state, total, folder) {
+  const sh = ss.getSheetByName('Summary') || ss.insertSheet('Summary', 0);
+  sh.clear();
+  const rows = [['Form', 'Questions', 'Total marks', 'Answer keys read', 'Note']].concat(state.summary);
+  sh.getRange(1, 1, rows.length, 5).setValues(rows);
+  sh.getRange(1, 1, 1, 5).setFontWeight('bold');
+  sh.setColumnWidth(1, 320); sh.setColumnWidth(4, 170); sh.setColumnWidth(5, 460);
+  const extra = [['Forms done', state.next + ' of ' + total + (state.next < total ? ' (press Run again to continue)' : '')]];
+  if (folder) extra.push(['Pictures folder', folder.getUrl()]);
+  sh.getRange(rows.length + 2, 1, extra.length, 2).setValues(extra);
 }
 
 // ---------- Forms API (gives everything, including short-answer keys) ----------
@@ -213,6 +271,7 @@ function rowsFromFormApp_(form, folder, formNo) {
 
 // ---------- helpers ----------
 function formId_(link) {
+  if (/forms\.gle\//.test(String(link))) throw new Error('This is a short link for students (forms.gle). Open the form for editing and copy that address instead: ' + link);
   const m = String(link).match(/\/forms\/d\/(?:e\/)?([a-zA-Z0-9_-]{20,})/);
   if (String(link).indexOf('/forms/d/e/') >= 0) throw new Error('This is the link for students (/d/e/…). Open the form for editing and copy that address instead: ' + link);
   if (m) return m[1];
