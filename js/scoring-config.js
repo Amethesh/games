@@ -81,27 +81,27 @@ window.TENX_CONFIG = {
       m3: {
         name: "M³ Genius Program", short: "M3",
         // logo: level logo (assets/certificate/), drawn under the level name, which arches over it in
-        // the colours given (top, bottom of the letters). cap: graduation cap artwork.
+        // the colours given (top, bottom of the letters). cap: graduation cap in the logo's colours (made by tools/make_caps.py).
         levels: {
-          Beginner: { logo: "logo-m3-beginner.png", colors: ["#3a86c8", "#123e6e"], cap: "cap-blue-gold.png" },
-          Mover: { logo: "logo-m3-mover.png", colors: ["#eaa83e", "#d0496f"] },
-          Explorer: { logo: "logo-m3-explorer.png", colors: ["#8d4bd0", "#1b2148"] },
-          Builder: { logo: "logo-m3-builder.png", colors: ["#e58f3a", "#8a4b1c"], cap: "cap-teal.png" },
-          Master: { logo: "logo-m3-master.png", colors: ["#eaa21f", "#7a4a10"], cap: "cap-steel.png" },
-          Challenger: { logo: "logo-m3-challenger.png", colors: ["#e0613a", "#8c2a1a"] },
-          Prodigy: { logo: "logo-m3-prodigy.png", colors: ["#f0913f", "#5a2d12"] },
-          Grandmaster: { logo: "logo-m3-grandmaster.png", colors: ["#4da83f", "#1c5a1a"] },
-          "Vedic Champ": { logo: "logo-m3-vedic-champ.png", colors: ["#d98a2c", "#6b3fa0"] }
+          Beginner: { logo: "logo-m3-beginner.png", colors: ["#3a86c8", "#123e6e"], cap: "cap-m3-beginner.png" },
+          Mover: { logo: "logo-m3-mover.png", colors: ["#eaa83e", "#d0496f"], cap: "cap-m3-mover.png" },
+          Explorer: { logo: "logo-m3-explorer.png", colors: ["#8d4bd0", "#1b2148"], cap: "cap-m3-explorer.png" },
+          Builder: { logo: "logo-m3-builder.png", colors: ["#e58f3a", "#8a4b1c"], cap: "cap-m3-builder.png" },
+          Master: { logo: "logo-m3-master.png", colors: ["#eaa21f", "#7a4a10"], cap: "cap-m3-master.png" },
+          Challenger: { logo: "logo-m3-challenger.png", colors: ["#e0613a", "#8c2a1a"], cap: "cap-m3-challenger.png" },
+          Prodigy: { logo: "logo-m3-prodigy.png", colors: ["#f0913f", "#5a2d12"], cap: "cap-m3-prodigy.png" },
+          Grandmaster: { logo: "logo-m3-grandmaster.png", colors: ["#4da83f", "#1c5a1a"], cap: "cap-m3-grandmaster.png" },
+          "Vedic Champ": { logo: "logo-m3-vedic-champ.png", colors: ["#d98a2c", "#6b3fa0"], cap: "cap-m3-vedic-champ.png" }
         }
       },
       vedic: {
         name: "Vedic Mathematics", short: "VM",
         levels: {
           // logo + below: the letter logo with the level name under it, in that colour
-          Basics: { logo: "logo-vedic-basics.png", below: "#2d840e", cap: "cap-green.png" },
-          Advanced: { logo: "logo-vedic-advanced.png", below: "#024768" },
-          Master: { logo: "logo-vedic-master.png", below: "#7d0d71", cap: "cap-blue-rose.png" },
-          Grandmaster: { logo: "logo-vedic-grandmaster.png", below: "#bc470a" }
+          Basics: { logo: "logo-vedic-basics.png", below: "#2d840e", cap: "cap-vedic-basics.png" },
+          Advanced: { logo: "logo-vedic-advanced.png", below: "#024768", cap: "cap-vedic-advanced.png" },
+          Master: { logo: "logo-vedic-master.png", below: "#7d0d71", cap: "cap-vedic-master.png" },
+          Grandmaster: { logo: "logo-vedic-grandmaster.png", below: "#bc470a", cap: "cap-vedic-grandmaster.png" }
         }
       }
     },
