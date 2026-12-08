@@ -12,6 +12,10 @@
   const flipH = (g) => g.map((r) => [...r].reverse().map((c) => ({ ">": "<", "<": ">" }[c] || c)).join(""));
   const flipV = (g) => g.slice().reverse().map((r) => [...r].map((c) => ({ "^": "v", v: "^" }[c] || c)).join(""));
   const rot180 = (g) => flipV(flipH(g));
+  /** A quarter turn clockwise; arrows turn with it. */
+  const rot90 = (g) => { const n = g.length, m = g[0].length, A = { ">": "v", v: "<", "<": "^", "^": ">" };
+    return Array.from({ length: m }, (_, r) => Array.from({ length: n }, (_, c) => { const ch = g[n - 1 - c][r]; return A[ch] || ch; }).join("")); };
+  const rot270 = (g) => rot90(rot180(g));
   const invert = (g) => g.map((r) => [...r].map((c) => (c === "K" ? "." : c === "." ? "K" : c)).join(""));
   const setCell = (g, r, c, v) => g.map((row, i) => (i === r ? row.slice(0, c) + v + row.slice(c + 1) : row));
   const key = (g) => g.join("/");
@@ -106,6 +110,23 @@
     }
   }
 
+  function makeTurn(level) {
+    const n = level === "super" ? 5 : level === "hard" ? 4 : 3, arrows = level === "super";
+    const kinds = ["R", "B", "G", "Y", "K"].concat(arrows ? [">", "^", ">", "v"] : []);
+    for (let t = 0; t < 60; t++) {
+      const g = randomGrid(n, kinds, 0.55);
+      if (!g) continue;
+      if (arrows && !/[<>^v]/.test(g.join(""))) continue;
+      const ans = rot90(g);
+      const o = gridOptions(ans, [rot270(g), rot180(g), flipH(g), flipV(ans), oneOff(ans, kinds)]);
+      if (!o) continue;
+      return {
+        title: "Which is the grid after a quarter turn?", ask: "Turn it a quarter turn clockwise ↻ (like a clock's hand from 12 to 3).", q: { grid: g, turn: true }, ...o,
+        why: `The top row becomes the right-hand column${arrows ? ", and every arrow turns a quarter turn too" : ""}. The wrong answers turn the other way, turn twice, or flip it.`
+      };
+    }
+  }
+
   // shape patterns: tiles {shape, rot, dots, color}
   const SHAPES = { arrow: "M-16 -6 H4 V-15 L18 0 L4 15 V6 H-16 Z", tri: "M0 -17 L16 12 L-16 12 Z", flag: "M-12 -16 V16 M-12 -16 L14 -8 L-12 0", key: "M-15 -6 H8 L15 0 L8 6 H-15 Z" };
   const COLS = ["#1e88e5", "#e5484d", "#2fa84f", "#fbc02d", "#8e24aa"];
@@ -121,7 +142,8 @@
   function makeShapes(level) {
     for (let t = 0; t < 50; t++) {
       const shape = pickOne(["arrow", "tri", "flag", "key"]);
-      const rules = level === "easy" ? [pickOne(["turn", "dots", "colour"])] : level === "medium" ? pickOne([["turn", "dots"], ["turn", "colour"], ["dots", "colour"]]) : pickOne([["turn2", "dots2"], ["turn45", "colour3"], ["turn", "dots", "colour"]]);
+      const rules = level === "easy" ? [pickOne(["turn", "dots", "colour"])] : level === "medium" ? pickOne([["turn", "dots"], ["turn", "colour"], ["dots", "colour"]])
+        : level === "hard" ? pickOne([["turn2", "dots2"], ["turn45", "colour3"], ["turn", "dots", "colour"]]) : pickOne([["turn45", "dots", "colour3"], ["turn", "dots2", "colour3"], ["turn45", "dots2", "colour"]]);
       const turn = rules.includes("turn2") ? 180 : rules.includes("turn45") ? 45 : rules.includes("turn") ? 90 : 0;
       const dstep = rules.includes("dots2") ? 2 : rules.includes("dots") ? 1 : 0;
       const ccyc = rules.includes("colour3") ? 3 : rules.includes("colour") ? 2 : 0;
@@ -154,6 +176,7 @@
     if (R.type === "mirror") return { kind: "grid", ...makeMirror(R.level, R.arrows !== false) };
     if (R.type === "negative") return { kind: "grid", ...makeNegative(R.level) };
     if (R.type === "combo") return { kind: "grid", ...makeCombo() };
+    if (R.type === "turn") return { kind: "grid", ...makeTurn(R.level) };
     return { kind: "tile", ...makeShapes(R.level) };
   }
 
@@ -165,7 +188,7 @@
       box.innerHTML = `<div class="qm-setup"><div class="qm-set"><div class="qm-set-t">Version</div>${fromUrl
         ? `<div class="qm-locked">🔒 ${v === "junior" ? "Junior" : "Standard"} <small>set by your teacher</small></div>`
         : `<div class="qm-seg" data-key="v"><button type="button" data-v="junior" class="${v === "junior" ? "on" : ""}">Junior <small>about 4½–9 years</small></button><button type="button" data-v="standard" class="${v === "standard" ? "on" : ""}">Standard <small>9+ years</small></button></div>`}
-        <div class="qm-note">${v === "junior" ? "Easy and medium puzzles, no arrows, more time." : "Easy to hard puzzles, including arrows and a two-step puzzle at the end."}</div></div></div>`;
+        <div class="qm-note">${v === "junior" ? "Easy and medium puzzles, no arrows, more time." : "Easy to super hard puzzles, including arrows, quarter turns and a two-step puzzle."}</div></div></div>`;
       box.querySelectorAll(".qm-seg button").forEach((b) => b.addEventListener("click", () => { v = b.dataset.v; TenX.Sound.tap(); draw(); }));
     };
     draw();
@@ -175,11 +198,12 @@
   TenX.game({
     id: "patternBuilder",
     title: "Pattern Builder",
-    rounds: "10 puzzles: mirror images, what comes next with shapes, and negative images.",
+    rounds: "12 puzzles: mirror images, what comes next with shapes, negative images and quarter turns.",
     howTo: [
       "<b>Mirror image:</b> imagine the grid folded over the red line. Arrows turn round too!",
       "<b>What comes next:</b> find the rule in the shapes: turning, dots, colours. Sometimes there are two or three rules at once.",
       "<b>Negative:</b> dark squares become light, light squares become dark.",
+      "<b>Quarter turn:</b> turn the grid clockwise ↻, like a clock's hand going from 12 to 3.",
       "Tap the right answer from 4 choices (keys <b>1</b>–<b>4</b> on a keyboard). Each puzzle is new every time!"
     ],
     preview: `<div style="display:flex;gap:14px;justify-content:center;align-items:center">${gridHtml(["RB.", "G..", "YY."], 70, "v")}<span style="font-size:1.6rem">→</span>${gridHtml(flipH(["RB.", "G..", "YY."]), 70)}</div>`,
@@ -188,7 +212,7 @@
       const version = (ctx.settings && ctx.settings.version) || "standard";
       const rounds = ctx.practice ? cfg.practice : version === "junior" ? cfg.junior : cfg.rounds;
       const results = [], raw = [];
-      const typeName = { mirror: "Mirror", shapes: "Shapes", negative: "Negative", combo: "Mirror of negative" };
+      const typeName = { mirror: "Mirror", shapes: "Shapes", negative: "Negative", combo: "Mirror of negative", turn: "Quarter turn" };
       for (let ri = 0; ri < rounds.length; ri++) {
         const R = rounds[ri];
         ctx.setRound(ri + 1, rounds.length, ctx.practice ? "Practice" : null);
@@ -196,12 +220,13 @@
         const P = makePuzzle(R);
         const opts = ctx.shuffle([{ v: P.answer, ok: true }, ...P.wrong.map((w) => ({ v: w, ok: false }))]);
         const narrow = ctx.stage.clientWidth < 560;
-        const qSize = narrow ? 120 : 150, oSize = narrow ? 86 : 104;
+        const short = innerHeight < 860; // phones: keep the question and all 4 choices on one screen
+        const qSize = narrow ? (short ? 96 : 120) : 150, oSize = narrow ? (short ? 66 : 86) : 104;
         const render = (v, size, mirror) => (P.kind === "grid" ? gridHtml(v, size, mirror) : tileSvg(v, narrow ? 32 : 42));
-        const question = P.kind === "grid" ? gridHtml(P.q.grid, qSize, P.q.mirror)
+        const question = P.kind === "grid" ? (P.q.turn ? `<div class="pb-turn">${gridHtml(P.q.grid, qSize)}<svg class="pb-turn-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 28a15 15 0 1 1 6 11" fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round"/><path d="M4 20l7 10 9-8z" fill="#e5484d"/></svg></div>` : gridHtml(P.q.grid, qSize, P.q.mirror))
           : `<div class="pb-seq">${P.q.tiles.map((t) => `<span class="pb-box pb-tile">${tileSvg(t, narrow ? 24 : 40)}</span>`).join("")}<span class="pb-box pb-tile pb-qm">?</span></div>`;
         ctx.stage.innerHTML = `<div class="pb-wrap">
-          <div class="pb-head"><span class="oo-level ${R.level}">${R.level}</span><b>${esc(P.title)}</b></div>
+          <div class="pb-head"><span class="oo-level ${R.level}">${R.level === "super" ? "super hard" : R.level}</span><b>${esc(P.title)}</b></div>
           <div class="pb-ask">${esc(P.ask)}</div>
           <div class="pb-q">${question}</div>
           <div class="pb-opts" id="pbOpts">${opts.map((o, k) => `<button class="pb-opt pop" data-k="${k}"><kbd>${k + 1}</kbd>${render(o.v, oSize)}</button>`).join("")}</div>
@@ -238,5 +263,5 @@
   });
 
   // for tests
-  window.__patternBuilder = { makeMirror, makeNegative, makeCombo, makeShapes, flipH, flipV, invert, key };
+  window.__patternBuilder = { makeMirror, makeNegative, makeCombo, makeTurn, makeShapes, rot90, flipH, flipV, invert, key };
 })();

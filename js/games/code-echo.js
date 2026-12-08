@@ -6,23 +6,29 @@
     M: "N", N: "M", U: "V", V: "U", C: "G", K: "X", X: "K", 7: "T", T: "7", 3: "8", 9: "6", D: "B", H: "N", W: "M"
   };
 
-  function makeCode(len, alphabet) {
-    let s = "";
-    while (s.length < len) {
-      const c = alphabet[Math.floor(Math.random() * alphabet.length)];
-      if (s[s.length - 1] !== c) s += c; // no double letters
+  const LEVEL = { easy: "Easy", medium: "Medium", hard: "Hard", super: "Super hard" };
+  const tricky = (c, alphabet) => LOOKALIKE[c] && alphabet.includes(LOOKALIKE[c]);
+
+  /** A random code. `minTricky` = at least this many characters that have a look-alike (B/8, S/5 …). */
+  function makeCode(len, alphabet, minTricky = 0) {
+    for (;;) {
+      let s = "";
+      while (s.length < len) {
+        const c = alphabet[Math.floor(Math.random() * alphabet.length)];
+        if (s[s.length - 1] !== c) s += c; // no double letters
+      }
+      if ([...s].filter((c) => tricky(c, alphabet)).length >= minTricky) return s;
     }
-    return s;
   }
 
-  /** Builds `count - 1` different look-alike codes for `code`. */
-  function distractors(code, count, alphabet) {
+  /** Builds `count - 1` different look-alike codes for `code`. hard = only swapped neighbours and look-alike characters. */
+  function distractors(code, count, alphabet, hard) {
     const out = new Set();
     const rnd = (n) => Math.floor(Math.random() * n);
     let guard = 0;
     while (out.size < count - 1 && guard++ < 200) {
       const a = code.split("");
-      const kind = rnd(3);
+      const kind = hard && guard < 150 ? rnd(2) : rnd(3);
       if (kind === 0 && a.length > 1) {           // swap two neighbours
         const i = rnd(a.length - 1);
         if (a[i] === a[i + 1]) continue;
@@ -45,15 +51,17 @@
 
   const tiles = (s) => s.split("").map((c) => `<span class="ce-ch">${c}</span>`).join("");
 
+  window.__codeEcho = { makeCode, distractors, LOOKALIKE };
+
   TenX.game({
     id: "codeEcho",
     title: "Code Echo",
-    rounds: "8 rounds: codes of 3, 4, 5, 6 and 8 characters.",
+    rounds: "10 rounds: easy, medium, hard and super hard, codes of 3 to 8 characters.",
     howTo: [
       "A secret code of letters and numbers appears, like <b>7B3K</b>. Remember it!",
       "The code disappears.",
-      "Four codes appear that look almost the same. Tap the <b>exact</b> one you saw.",
-      "Watch out for look-alikes such as B and 8, or S and 5!"
+      "Four codes appear that look almost the same (five in super hard rounds). Tap the <b>exact</b> one you saw.",
+      "Watch out for look-alikes such as B and 8, or S and 5, and for two characters that swapped places!"
     ],
     async play(ctx) {
       const cfg = ctx.cfg;
@@ -64,11 +72,11 @@
         const R = rounds[ri];
         ctx.setRound(ri + 1, rounds.length, ctx.practice ? "Practice" : null);
         ctx.clearTimer();
-        const code = makeCode(R.chars, cfg.alphabet);
-        const options = ctx.shuffle([code, ...distractors(code, cfg.options, cfg.alphabet)]);
+        const code = makeCode(R.chars, cfg.alphabet, R.tricky ? 2 : 0);
+        const options = ctx.shuffle([code, ...distractors(code, R.options || cfg.options, cfg.alphabet, R.tricky)]);
 
         // 1) Show the code
-        ctx.stage.innerHTML = `<div class="ce-wrap"><div class="ce-note" id="ceNote">Remember this code!</div><div class="ce-code pop" id="ceCode" style="--len:${R.chars}">${tiles(code)}</div><div class="ce-opts" id="ceOpts"></div></div>`;
+        ctx.stage.innerHTML = `<div class="ce-wrap">${R.level ? `<span class="oo-level ${R.level}">${LEVEL[R.level]}</span>` : ""}<div class="ce-note" id="ceNote">Remember this code!</div><div class="ce-code pop" id="ceCode" style="--len:${R.chars}">${tiles(code)}</div><div class="ce-opts" id="ceOpts"></div></div>`;
         const note = ctx.stage.querySelector("#ceNote"), box = ctx.stage.querySelector("#ceCode"), opts = ctx.stage.querySelector("#ceOpts");
         ctx.setMsg("Remember the code!");
         const showT = ctx.timer(R.show);
@@ -109,8 +117,8 @@
         if (correct) ctx.sound.ok(); else ctx.sound.bad();
 
         const pct = correct ? 100 : 0;
-        results.push({ label: `Round ${ri + 1}`, detail: `${R.chars} characters · ${correct ? "correct" : choice === null ? "time up" : "wrong"}`, pct });
-        raw.push({ chars: R.chars, code, options, chosen: choice === null ? null : options[choice], correct, timeUsed: Math.round(ansT.elapsed() * 10) / 10 });
+        results.push({ label: `Round ${ri + 1}`, detail: `${R.level ? LEVEL[R.level] + " · " : ""}${R.chars} characters · ${correct ? "correct" : choice === null ? "time up" : "wrong"}`, pct });
+        raw.push({ level: R.level, chars: R.chars, code, options, chosen: choice === null ? null : options[choice], correct, timeUsed: Math.round(ansT.elapsed() * 10) / 10 });
         ctx.setMsg(correct ? "Correct! 🌟" : choice === null ? "Time's up!" : "Not quite!");
         await ctx.sleep(1400);
       }

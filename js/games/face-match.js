@@ -96,7 +96,7 @@
   TenX.game({
     id: "faceMatch",
     title: "Face Match",
-    rounds: "5 rounds: 2 easy, 2 medium, 1 hard.",
+    rounds: "8 rounds: 3 easy, 3 medium, 2 hard.",
     howTo: [
       "A funny bird face appears. <b>Look carefully</b> at its eyes, eyebrows, beak and feathers.",
       "The face disappears.",

@@ -57,6 +57,10 @@
 .db-status { font-weight: 700; }
 .db-status.good { color: var(--up); }
 .db-status.warn { color: #8a5a00; }
+.db-status.bad { color: var(--down); }
+.db-waitlist { display: flex; flex-wrap: wrap; gap: 8px; }
+.db-wait { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; background: #f6f8fd; border: 1px solid #e3e9f6; }
+.db-wait small { color: var(--ink-soft); }
 
 .db-chart { width: 100%; }
 .db-line { width: 100%; height: auto; display: block; overflow: visible; }

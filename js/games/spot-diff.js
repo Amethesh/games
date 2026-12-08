@@ -129,12 +129,13 @@
     const weights = {
       easy: { missing: 4, color: 4, extra: 1, size: 1 },
       medium: { missing: 3, color: 3, detail: 3, flip: 1, size: 1 },
-      hard: { detail: 5, shade: 3, missing: 2, flip: 2 }
+      hard: { detail: 5, shade: 3, missing: 2, flip: 2 },
+      super: { detail: 5, shade: 4, flip: 2, missing: 1 }
     }[level];
     const kinds = []; for (const k in weights) for (let i = 0; i < weights[k]; i++) kinds.push(k);
     const diffs = [];
-    // Hard rounds favour small objects; easy rounds favour big ones.
-    const order = left.slice().sort((a, b) => (level === "hard" ? a.r - b.r : b.r - a.r) + (Math.random() - 0.5) * 18);
+    // Hard and super hard rounds favour small objects; easy rounds favour big ones.
+    const order = left.slice().sort((a, b) => (level === "hard" || level === "super" ? a.r - b.r : b.r - a.r) + (Math.random() - 0.5) * 18);
     const used = new Set();
     for (const o of order) {
       if (diffs.length >= n) break;
@@ -230,7 +231,7 @@
   TenX.game({
     id: "spotDiff",
     title: "Spot the Difference",
-    rounds: "3 rounds: 6, 8 and 10 differences. New pictures every game.",
+    rounds: "4 rounds: 6, 8, 10 and 12 differences. New pictures every game.",
     howTo: [
       "Two pictures look the same, but they are <b>not</b>!",
       "Find what is different: something missing, a new colour, a turned object or a tiny detail.",
@@ -259,7 +260,7 @@
         window.__spotDiff.current = diffs; // read by automated tests only
 
         ctx.stage.innerHTML = `<div class="sd-wrap">
-            <div class="sd-bar"><span class="oo-level ${R.level}">${R.level}</span><span class="sd-count">Found <b id="sdFound">0</b> / ${diffs.length}</span></div>
+            <div class="sd-bar"><span class="oo-level ${R.level}">${R.level === "super" ? "super hard" : R.level}</span><span class="sd-count">Found <b id="sdFound">0</b> / ${diffs.length}</span></div>
             <div class="sd-pics" id="sdPics"><div class="sd-frame">${sceneSvg(theme, left)}</div><div class="sd-frame">${sceneSvg(theme, right)}</div></div></div>`;
         const svgs = [...ctx.stage.querySelectorAll(".sd-pic")];
         ctx.setMsg("Tap the differences!");
@@ -302,7 +303,7 @@
         diffs.forEach((d, i) => { if (!found.has(i)) mark(d, "missed"); });
 
         const pct = (found.size / diffs.length) * 100;
-        results.push({ label: `Round ${ri + 1}`, detail: `${R.level} · ${found.size}/${diffs.length} found · ${wrong} wrong tap${wrong === 1 ? "" : "s"}`, pct });
+        results.push({ label: `Round ${ri + 1}`, detail: `${R.level === "super" ? "super hard" : R.level} · ${found.size}/${diffs.length} found · ${wrong} wrong tap${wrong === 1 ? "" : "s"}`, pct });
         raw.push({ theme, level: R.level, diffs: diffs.map((d) => d.kind), found: found.size, wrong, timedOut, timeUsed: Math.round(t.elapsed()) });
         ctx.setMsg(timedOut ? "Time's up! Orange circles show what you missed." : "All found! 🌟");
         await ctx.sleep(timedOut ? 3500 : 1800);

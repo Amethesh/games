@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 8,  // bump whenever scoring rules change (saved with every result)
+  version: 9,  // bump whenever scoring rules change (saved with every result)
 
   // Public address of the games folder, used in links that teachers copy and share,
   // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
@@ -41,12 +41,12 @@ window.TENX_CONFIG = {
 
   categories: {
     fastMaths: { name: "FastMaths",          color: "#c2185b" },
-    memory:   { name: "Memory Games",       color: "#0e6ba8" },
-    working:  { name: "Working Memory",     color: "#e8702a" },
-    focus:    { name: "Focus & Attention",  color: "#2e7d32" },
-    observe:  { name: "Observation",        color: "#9c27b0" },
-    logic:    { name: "Logic",              color: "#263238" },
-    speed:    { name: "Speed & Accuracy",   color: "#0d9bd6" }
+    memory:   { name: "Visual Memory",      color: "#0e6ba8", short: "Visual" },
+    working:  { name: "Short-term Memory",  color: "#e8702a", short: "Short-term" },
+    focus:    { name: "Focus & Attention",  color: "#2e7d32", short: "Focus" },
+    observe:  { name: "Observation",        color: "#9c27b0", short: "Observe" },
+    logic:    { name: "Logic & Reasoning",  color: "#263238", short: "Logic" },
+    speed:    { name: "Speed & Sequencing", color: "#0d9bd6", short: "Speed" }
   },
 
   // ---- Keeping it light: the weekly mission and gentle limits ----
@@ -67,8 +67,15 @@ window.TENX_CONFIG = {
     revisionPassPct: 70, lessonRevisions: 10, levelRevisions: 2, modelExam: "taken"
   },
 
+  // Every Brain Game at least once a month (rolling 4 weeks). On the hub, a game not played for `badgeDays` gets an
+  // amber badge; after `everyDays` a red one, and it joins the "Games waiting for you" list. The weekly mission links
+  // each area to the game that has waited longest, so the mission alone covers every game in 4 weeks.
+  // The teacher dashboard lists, per child, the games not played in the last `everyDays` days.
+  reminders: { badgeDays: 14, everyDays: 28 },
+
   games: {
     flipcard: {
+      title: "FlipCard",
       category: "memory",
       measures: "Positional memory",
       cards: 20,                // 10 pairs
@@ -82,6 +89,7 @@ window.TENX_CONFIG = {
     },
 
     hideSeek: {
+      title: "Hide & Seek",
       category: "memory",
       measures: "Associative memory",
       // show = seconds objects stay out of the pots; answer = seconds to find all objects
@@ -106,6 +114,7 @@ window.TENX_CONFIG = {
     },
 
     swapSpot: {
+      title: "Swap & Spot",
       category: "memory",
       measures: "Visual tracking",
       // show = seconds to memorise the order; swaps = number of animated swaps; answer = seconds to tap
@@ -129,6 +138,7 @@ window.TENX_CONFIG = {
     },
 
     mindHold: {
+      title: "Mind Hold",
       category: "working",
       measures: "Short-term memory",
       // show = seconds the cards stay on screen; answer = seconds to pick them from the bigger set.
@@ -158,20 +168,25 @@ window.TENX_CONFIG = {
     },
 
     codeEcho: {
+      title: "Code Echo",
       category: "working",
       measures: "Correct repetition",
       // A letter/number code is shown for `show` seconds, then the child picks the exact
-      // code from `options` look-alikes within `answer` seconds. 1 for correct, 0 for wrong.
-      // 8 rounds: 2× 3 characters, 2× 4, 2× 5, 1× 6, 1× 8
+      // code from look-alikes within `answer` seconds. 1 for correct, 0 for wrong.
+      // 10 rounds: Easy 3 (3 characters), Medium 2 (4, 5), Hard 3 (6, 6, 7), Super hard 2 (8).
+      // tricky = the code has at least 2 characters with a look-alike (B/8, S/5 …) and every wrong choice is only
+      // a look-alike swap or two neighbours swapped. options = choices in that round (default `options` below).
       rounds: [
-        { chars: 3, show: 2, answer: 4 },
-        { chars: 3, show: 2, answer: 4 },
-        { chars: 4, show: 3, answer: 5 },
-        { chars: 4, show: 3, answer: 5 },
-        { chars: 5, show: 4, answer: 6 },
-        { chars: 5, show: 4, answer: 6 },
-        { chars: 6, show: 5, answer: 7 },
-        { chars: 8, show: 6, answer: 8 }
+        { level: "easy", chars: 3, show: 2, answer: 4 },
+        { level: "easy", chars: 3, show: 2, answer: 4 },
+        { level: "easy", chars: 3, show: 2, answer: 4 },
+        { level: "medium", chars: 4, show: 3, answer: 5 },
+        { level: "medium", chars: 5, show: 3, answer: 6 },
+        { level: "hard", chars: 6, show: 4, answer: 7, tricky: true },
+        { level: "hard", chars: 6, show: 4, answer: 7, tricky: true },
+        { level: "hard", chars: 7, show: 4, answer: 7, tricky: true },
+        { level: "super", chars: 8, show: 5, answer: 8, tricky: true, options: 5 },
+        { level: "super", chars: 8, show: 5, answer: 8, tricky: true, options: 5 }
       ],
       options: 4,
       // Seconds of blank screen after the pictures hide, before the answer options appear.
@@ -182,6 +197,7 @@ window.TENX_CONFIG = {
     },
 
     shapeSquad: {
+      title: "Shape Squad",
       category: "working",
       measures: "Visual working memory",
       // A squad of shapes is shown, then the child picks the ONE column (of 3) with exactly that squad.
@@ -203,18 +219,22 @@ window.TENX_CONFIG = {
     },
 
     spotTarget: {
+      title: "Spot the Target",
       category: "focus",
       measures: "Selective attention",
       // Find every target shape (e.g. blue triangles) among look-alikes before time runs out.
       // Round % = (correct taps − wrong taps) ÷ targets, never below 0.
       // tilt = how far shapes may turn (degrees; squares and diamonds always ≤ 10°).
       // lookalike = share of the other shapes that are look-alikes (same shape or same colour as the target).
+      // double = two kinds of target at once (different shape and colour), half of each; some look-alikes mix the two.
       rounds: [
-        { targets: 6, items: 24, seconds: 10, tilt: 15, lookalike: 0.9 },
-        { targets: 8, items: 32, seconds: 14, tilt: 25, lookalike: 0.9 },
-        { targets: 10, items: 40, seconds: 20, tilt: 35, lookalike: 0.9 },
-        { targets: 12, items: 48, seconds: 25, tilt: 35, lookalike: 0.95 },
-        { targets: 14, items: 60, seconds: 32, tilt: 45, lookalike: 1 }
+        { targets: 6, items: 24, seconds: 9, tilt: 15, lookalike: 0.9 },
+        { targets: 8, items: 32, seconds: 12, tilt: 25, lookalike: 0.9 },
+        { targets: 10, items: 40, seconds: 15, tilt: 35, lookalike: 0.9 },
+        { targets: 12, items: 48, seconds: 18, tilt: 35, lookalike: 0.95 },
+        { targets: 14, items: 60, seconds: 22, tilt: 45, lookalike: 1 },
+        { targets: 16, items: 64, seconds: 26, tilt: 35, lookalike: 0.95, double: true },
+        { targets: 18, items: 72, seconds: 30, tilt: 45, lookalike: 1, double: true }
       ],
       // Seconds of blank screen after the target is shown, before the shapes appear.
       pauseSeconds: 3,
@@ -222,6 +242,7 @@ window.TENX_CONFIG = {
     },
 
     catchMe: {
+      title: "Catch Me",
       category: "focus",
       measures: "Visual attention",
       // Coloured shapes are shown, then the child picks them from a numbered strip of look-alikes
@@ -242,6 +263,7 @@ window.TENX_CONFIG = {
     },
 
     followMe: {
+      title: "Follow Me",
       category: "focus",
       measures: "Sustained attention",
       // Coloured balls are shown for `show` s, turn white, and all balls move for `move` s
@@ -264,6 +286,7 @@ window.TENX_CONFIG = {
     },
 
     fastMaths: {
+      title: "FastMaths",
       category: "fastMaths",
       measures: "Calculation speed & accuracy",
       // The child (or the teacher's link) picks: course level, complexity, number of questions, seconds per question.
@@ -337,26 +360,30 @@ window.TENX_CONFIG = {
     },
 
     patternBuilder: {
+      title: "Pattern Builder",
       category: "logic",
       measures: "Pattern & spatial reasoning",
-      // 10 puzzles, generated fresh every game. 1 point each → % correct. Types:
+      // 12 puzzles, generated fresh every game. 1 point each → % correct. Types:
       //   mirror   – pick the mirror image of a grid (hard grids have arrows, which flip too)
-      //   shapes   – what comes next in a shape pattern (turning, counting, colours)
+      //   shapes   – what comes next in a shape pattern (turning, counting, colours; super hard = 3 rules)
       //   negative – pick the negative of a grid (dark ↔ light)
+      //   turn     – pick the grid after a quarter turn clockwise (hard 4×4; super hard 5×5 with arrows)
       //   combo    – pick the mirror image of the negative
       // (Number patterns moved to their own game, Number Logic, in scoring config version 8.)
-      // Standard is for older children; Junior (about 4½–9) uses only easy/medium puzzles, no arrows, more time.
+      // Standard: Easy 3, Medium 3, Hard 3, Super hard 3. Junior (about 4½–9) uses only easy/medium puzzles, no arrows, more time.
       rounds: [
-        { type: "mirror", level: "easy", seconds: 20 },
-        { type: "shapes", level: "easy", seconds: 20 },
-        { type: "negative", level: "easy", seconds: 20 },
-        { type: "mirror", level: "medium", seconds: 25 },
-        { type: "shapes", level: "medium", seconds: 25 },
-        { type: "negative", level: "medium", seconds: 25 },
-        { type: "mirror", level: "hard", seconds: 30 },
-        { type: "shapes", level: "hard", seconds: 30 },
-        { type: "negative", level: "hard", seconds: 30 },
-        { type: "combo", level: "hard", seconds: 30 }
+        { type: "mirror", level: "easy", seconds: 15 },
+        { type: "shapes", level: "easy", seconds: 15 },
+        { type: "negative", level: "easy", seconds: 15 },
+        { type: "mirror", level: "medium", seconds: 20 },
+        { type: "shapes", level: "medium", seconds: 20 },
+        { type: "negative", level: "medium", seconds: 20 },
+        { type: "mirror", level: "hard", seconds: 25 },
+        { type: "shapes", level: "hard", seconds: 25 },
+        { type: "turn", level: "hard", seconds: 25 },
+        { type: "turn", level: "super", seconds: 30 },
+        { type: "shapes", level: "super", seconds: 30 },
+        { type: "combo", level: "super", seconds: 30 }
       ],
       junior: [
         { type: "mirror", level: "easy", seconds: 30 },
@@ -377,7 +404,8 @@ window.TENX_CONFIG = {
     },
 
     moreOrEqual: {
-      category: "logic",
+      title: "More or Equal",
+      category: "observe",
       measures: "Quick comparison",
       // Two look-alike shapes in one colour, mixed on the left and right of a divider. Both sides always have the
       // same number of shapes in total. The child is NOT told which shape to count: they work out which shape is the most
@@ -402,6 +430,7 @@ window.TENX_CONFIG = {
     },
 
     numberLogic: {
+      title: "Number Logic",
       category: "logic",
       measures: "Number reasoning",
       // Number patterns, generated fresh every game: pick what comes next, or the missing number (shown as ?), from 4 choices.
@@ -427,6 +456,7 @@ window.TENX_CONFIG = {
     },
 
     alphanumeric: {
+      title: "Alphanumeric",
       category: "speed",
       measures: "Sequence memory",
       // Cards with letters appear in scattered places for `show` seconds, then flip over (10X logo on the level's colour).
@@ -450,6 +480,7 @@ window.TENX_CONFIG = {
     },
 
     catchBalloons: {
+      title: "Catch the Balloons",
       category: "speed",
       measures: "Quick ordering",
       // Water balloons with numbers or letters fall in groups. The child catches (taps) them in the order the note says:
@@ -467,6 +498,7 @@ window.TENX_CONFIG = {
     },
 
     rapidOrder: {
+      title: "Rapid Order",
       category: "speed",
       measures: "Visual search speed",
       // Tap the grid in order as fast as possible. The clock starts when the grid appears.
@@ -498,6 +530,7 @@ window.TENX_CONFIG = {
     },
 
     faceMatch: {
+      title: "Face Match",
       category: "observe",
       measures: "Visual discrimination",
       // A face is shown for `show` seconds, then the child picks it from 3 look-alike faces.
@@ -505,8 +538,11 @@ window.TENX_CONFIG = {
       rounds: [
         { level: "easy", show: 4, answer: 6 },
         { level: "easy", show: 4, answer: 6 },
+        { level: "easy", show: 4, answer: 6 },
         { level: "medium", show: 4, answer: 6 },
         { level: "medium", show: 4, answer: 6 },
+        { level: "medium", show: 4, answer: 6 },
+        { level: "hard", show: 3, answer: 6 },
         { level: "hard", show: 3, answer: 6 }
       ],
       choices: 3,
@@ -516,34 +552,42 @@ window.TENX_CONFIG = {
     },
 
     oddOneOut: {
-      category: "observe",
+      title: "Odd One Out",
+      category: "logic",
       measures: "Logical observation",
       // 4 pictures, one does not belong. Questions come from a bank (js/games/odd-one-out.js);
       // questions used in the last `noRepeatPlays` games on this device are skipped.
+      // 12 rounds: Easy 3 and Medium 3 (4 pictures), Hard 3 (5 pictures), Super hard 3 (6 pictures, with a decoy).
       rounds: [
         { level: "easy", answer: 8 },
         { level: "easy", answer: 8 },
         { level: "easy", answer: 8 },
-        { level: "medium", answer: 10 },
-        { level: "medium", answer: 10 },
-        { level: "medium", answer: 10 },
-        { level: "hard", answer: 12 },
-        { level: "hard", answer: 12 }
+        { level: "medium", answer: 8 },
+        { level: "medium", answer: 8 },
+        { level: "medium", answer: 8 },
+        { level: "hard", answer: 9 },
+        { level: "hard", answer: 9 },
+        { level: "hard", answer: 9 },
+        { level: "super", answer: 10 },
+        { level: "super", answer: 10 },
+        { level: "super", answer: 10 }
       ],
       noRepeatPlays: 5,
       practice: { level: "easy", answer: 20 }
     },
 
     spotDiff: {
+      title: "Spot the Difference",
       category: "observe",
       measures: "Detail observation",
       // Two pictures, find the differences. Every picture is generated fresh, so no two games
       // show the same picture; the same scene theme is not reused within `noRepeatPlays` rounds where possible.
       // Round % = differences found ÷ differences. A wrong tap costs `wrongTapSeconds` of time.
       rounds: [
-        { level: "easy", diffs: 6, objects: 11, seconds: 60 },
-        { level: "medium", diffs: 8, objects: 14, seconds: 75 },
-        { level: "hard", diffs: 10, objects: 17, seconds: 90 }
+        { level: "easy", diffs: 6, objects: 11, seconds: 45 },
+        { level: "medium", diffs: 8, objects: 14, seconds: 55 },
+        { level: "hard", diffs: 10, objects: 17, seconds: 65 },
+        { level: "super", diffs: 12, objects: 20, seconds: 75 }   // mostly small details and shades
       ],
       wrongTapSeconds: 3,
       noRepeatPlays: 5,

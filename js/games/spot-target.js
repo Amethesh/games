@@ -34,11 +34,12 @@
   TenX.game({
     id: "spotTarget",
     title: "Spot the Target",
-    rounds: "5 rounds: from 6 targets in 10 seconds up to 14 targets among 60 shapes.",
+    rounds: "7 rounds: from 6 targets in 9 seconds up to two kinds of target at once among 72 shapes.",
     howTo: [
       "You will be shown what to look for, for example <b>blue triangles</b>. Remember it: it is not shown again!",
       "Lots of shapes appear. Some look very similar!",
       "Tap <b>every</b> target as fast as you can.",
+      "In the last two rounds you look for <b>two</b> kinds of target at once!",
       "Careful: tapping a wrong shape takes a point away."
     ],
     async play(ctx) {
@@ -52,26 +53,34 @@
         const R = rounds[ri];
         ctx.setRound(ri + 1, rounds.length, ctx.practice ? "Practice" : null);
         ctx.clearTimer();
+        // One target kind, or two at once in "double" rounds (different shape and different colour).
         const tShape = rnd(shapeNames), tColor = rnd(colorNames);
-        const label = `${tColor} ${SHAPES[tShape].plural}`;
+        const T = [{ shape: tShape, color: tColor }];
+        if (R.double) T.push({ shape: rnd(shapeNames.filter((x) => x !== tShape)), color: rnd(colorNames.filter((x) => x !== tColor)) });
+        const isTarget = (s, c) => T.some((t) => t.shape === s && t.color === c);
+        const label = T.map((t) => `${t.color} ${SHAPES[t.shape].plural}`).join(" and ");
 
-        // Build the board: targets + look-alikes (same shape or same colour) + a few others.
+        // Build the board: targets + look-alikes (same shape or same colour as a target) + a few others.
+        // In double rounds some look-alikes mix the two targets (shape of one, colour of the other).
         const items = [];
-        for (let i = 0; i < R.targets; i++) items.push({ shape: tShape, color: tColor, target: true });
+        for (let i = 0; i < R.targets; i++) items.push({ ...T[i % T.length], target: true });
         while (items.length < R.items) {
-          const r = Math.random(), la = R.lookalike ?? 0.9;
-          let s = tShape, c = tColor;
-          if (r < la / 2) c = rnd(colorNames.filter((x) => x !== tColor));       // same shape, other colour
-          else if (r < la) s = rnd(shapeNames.filter((x) => x !== tShape));      // same colour, other shape
+          const r = Math.random(), la = R.lookalike ?? 0.9, base = rnd(T);
+          let s = base.shape, c = base.color;
+          if (T.length > 1 && r < 0.3) { s = T[0].shape; c = T[1].color; if (Math.random() < 0.5) { s = T[1].shape; c = T[0].color; } }
+          else if (r < la / 2) c = rnd(colorNames.filter((x) => x !== base.color));     // same shape, other colour
+          else if (r < la) s = rnd(shapeNames.filter((x) => x !== base.shape));         // same colour, other shape
           else { s = rnd(shapeNames); c = rnd(colorNames); }
-          if (s === tShape && c === tColor) continue;
+          if (isTarget(s, c)) continue;
           items.push({ shape: s, color: c, target: false });
         }
         const board = ctx.shuffle(items);
 
         // Show what to find
         ctx.stage.innerHTML = "";
-        await ctx.overlay(`<div>Find all the</div><div style="margin:10px auto;width:110px">${shapeSvg(tShape, tColor)}</div><div style="text-transform:capitalize">${label}!</div>`, 2200);
+        await ctx.overlay(T.length > 1
+          ? `<div>Find <b>both</b>:</div><div class="st-two">${T.map((t) => `<div><div style="width:96px;margin:0 auto">${shapeSvg(t.shape, t.color)}</div><div style="text-transform:capitalize;font-size:1.1rem">${t.color} ${SHAPES[t.shape].plural}</div></div>`).join(`<div class="st-and">and</div>`)}</div>`
+          : `<div>Find all the</div><div style="margin:10px auto;width:110px">${shapeSvg(tShape, tColor)}</div><div style="text-transform:capitalize">${label}!</div>`, T.length > 1 ? 3200 : 2200);
         await ctx.pause(cfg.pauseSeconds ?? 3);
 
         ctx.stage.innerHTML = `<div class="st-wrap">
@@ -121,8 +130,8 @@
         });
 
         const pct = Math.max(0, ((found - wrong) / R.targets) * 100);
-        results.push({ label: `Round ${ri + 1}`, detail: `${found}/${R.targets} found · ${wrong} wrong tap${wrong === 1 ? "" : "s"}${timedOut ? "" : ` · ${Math.round(t.elapsed())}s`}`, pct });
-        raw.push({ target: { shape: tShape, color: tColor }, items: R.items, targets: R.targets, found, wrong, timedOut, timeUsed: Math.round(t.elapsed() * 10) / 10, taps });
+        results.push({ label: `Round ${ri + 1}`, detail: `${T.length > 1 ? "Two targets · " : ""}${found}/${R.targets} found · ${wrong} wrong tap${wrong === 1 ? "" : "s"}${timedOut ? "" : ` · ${Math.round(t.elapsed())}s`}`, pct });
+        raw.push({ target: T[0], targets2: T.length > 1 ? T[1] : null, double: T.length > 1, items: R.items, targets: R.targets, found, wrong, timedOut, timeUsed: Math.round(t.elapsed() * 10) / 10, taps });
         ctx.setMsg(timedOut ? "Time's up!" : "All found! 🌟");
         await ctx.sleep(1500);
         await ctx.overlay(`${pct === 100 ? "🌟" : pct >= 50 ? "👍" : "💪"}<br>Round ${ri + 1}: ${Math.round(pct)}%`, 1300);

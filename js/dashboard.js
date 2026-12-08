@@ -47,6 +47,18 @@
   const wkLabel = (k) => parseWk(k).toLocaleDateString(undefined, { day: "numeric", month: "short" });
   const wkRange = (k) => { const a = parseWk(k), b = parseWk(addWeeks(k, 1)); b.setDate(b.getDate() - 1); return `${a.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${b.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`; };
 
+  // ---------- monthly reminders: Brain Games not played in the last `everyDays` days ----------
+  const REM = Object.assign({ badgeDays: 14, everyDays: 28 }, C.reminders || {});
+  const BRAIN_GAMES = Object.entries(C.games).filter(([, g]) => g.category && g.category !== FM).map(([id, g]) => ({ id, cat: g.category, title: g.title || id }));
+  /** Games the student has not played in the `everyDays` days up to the end of week `wk` (or now). */
+  function waitingGames(s, wk) {
+    const end = Math.min(Date.now(), parseWk(addWeeks(wk, 1)).getTime()), from = end - REM.everyDays * 86400000;
+    const last = {};
+    s.records.forEach((r) => { const t = new Date(r.finishedAt).getTime(); if (t <= end && !(last[gidOf(r)] >= t)) last[gidOf(r)] = t; });
+    return BRAIN_GAMES.filter((g) => !(last[g.id] >= from)).map((g) => ({ ...g, last: last[g.id] || null, days: last[g.id] ? Math.floor((end - last[g.id]) / 86400000) : null }))
+      .sort((a, b) => (a.last || 0) - (b.last || 0));
+  }
+
   // ---------- data ----------
   const valid = (r) => r && r.type === "tenx:brain-game-result" && typeof r.scorePct === "number" && r.finishedAt && !isNaN(new Date(r.finishedAt)) && (r.player || r.studentId);
   const recKey = (r) => [r.studentId || "", (r.player || "").toLowerCase(), r.gameId, r.finishedAt, r.code].join("|");
@@ -205,7 +217,7 @@
     if (sampleCache) return sampleCache;
     let seed = 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const games = Object.entries(C.games).filter(([, g]) => g.category).map(([id, g]) => ({ id, cat: g.category, title: id.replace(/([A-Z])/g, " $1").replace(/^./, (c) => c.toUpperCase()) }));
+    const games = Object.entries(C.games).filter(([, g]) => g.category).map(([id, g]) => ({ id, cat: g.category, title: g.title || id }));
     const titles = { flipcard: "FlipCard", hideSeek: "Hide & Seek", swapSpot: "Swap & Spot", spotDiff: "Spot the Difference", oddOneOut: "Odd One Out" };
     const out = [];
     const now = new Date();
@@ -298,7 +310,7 @@
   // ---------- class view ----------
   function renderClass() {
     const wk = state.week, prev = addWeeks(wk, -1);
-    const rows = visible().map((s) => ({ s, w: s.weeks.get(wk), p: s.weeks.get(prev) }));
+    const rows = visible().map((s) => ({ s, w: s.weeks.get(wk), p: s.weeks.get(prev), waiting: waitingGames(s, wk) }));
     if (!rows.length) {
       $("#view").innerHTML = `<section class="panel db-empty"><h2>No results yet</h2><p>Results appear here after children play the games on this device, or when you import their result files.</p><p>Want to see how it will look? Press <b>Show sample data</b>.</p></section>`;
       return;
@@ -309,7 +321,7 @@
     const wbsPrev = mean(rows.filter((r) => r.p && r.p.wbs != null).map((r) => r.p.wbs));
     const tSet = rows.reduce((a, r) => a + (r.w ? r.w.targetsSet : 0), 0), tMet = rows.reduce((a, r) => a + (r.w ? r.w.targetsMet : 0), 0);
     const sortKey = state.sort || "name";
-    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : k === "mins" ? (r.w ? r.w.minutes : 0) : k === "mission" ? (r.w ? r.w.mission.done : 0) : k === "turbo" ? (r.w && r.w.turbo != null ? r.w.turbo : -1) : k === "fm" ? (r.w && r.w.fm ? r.w.fm.v : -1) : k === "bg" ? (r.w && r.w.brain ? r.w.brain.v : -1) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
+    const val = (r, k) => k === "name" ? r.s.name.toLowerCase() : k === "wbs" ? (r.w && r.w.wbs != null ? r.w.wbs : -1) : k === "games" ? (r.w ? r.w.plays : 0) : k === "waiting" ? r.waiting.length : k === "mins" ? (r.w ? r.w.minutes : 0) : k === "mission" ? (r.w ? r.w.mission.done : 0) : k === "turbo" ? (r.w && r.w.turbo != null ? r.w.turbo : -1) : k === "fm" ? (r.w && r.w.fm ? r.w.fm.v : -1) : k === "bg" ? (r.w && r.w.brain ? r.w.brain.v : -1) : (r.w && r.w.cats[k] ? r.w.cats[k].v : -1);
     rows.sort((a, b) => { const x = val(a, sortKey), y = val(b, sortKey); return sortKey === "name" ? (x < y ? -1 : 1) : y - x; });
     const th = (k, label) => `<th class="${k === "name" ? "" : "num"}"><button class="sortbtn${sortKey === k ? " on" : ""}" data-sort="${k}">${label}</button></th>`;
     const lastPlayed = (s) => { const r = s.records.filter((x) => weekOf(x.finishedAt) <= wk).pop(); return r ? new Date(r.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "–"; };
@@ -327,7 +339,7 @@
       <section class="panel db-card">
         <div class="db-card-h"><h3>Students this week</h3><span class="db-legend">${RAMP.map((r, i) => `<i style="background:${r[1]}"></i>${i === 0 ? "0" : r[0]}`).join("")}<span class="db-legend-note">↺ = not played this week, last score carried · * = FastMaths or Brain Games missing</span></span></div>
         <div class="db-tablewrap"><table class="db-table">
-          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${th("fm", `FastMaths <small>${W_FM}%</small>`)}${th("bg", `Brain Games <small>${W_BG}%</small>`)}${M.usedCats.map((c) => th(c, esc(CATS[c].name.replace(" Games", "").replace("Focus & Attention", "Focus").replace("Speed & Accuracy", "Speed")))).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${M.hasChecks ? `<th class="num">Proficiency check</th>` : ""}${th("mission", "Mission")}${th("mins", "Minutes")}${th("games", "Games")}<th>Last played</th></tr></thead>
+          <thead><tr>${th("name", "Student")}${th("wbs", "Whole Brain")}<th class="num">vs last week</th>${th("fm", `FastMaths <small>${W_FM}%</small>`)}${th("bg", `Brain Games <small>${W_BG}%</small>`)}${M.usedCats.map((c) => th(c, `<span title="${esc(CATS[c].name)}">${esc(CATS[c].short || CATS[c].name)}</span>`)).join("")}${M.hasTurbo ? th("turbo", "Best Turbo ⚡") : ""}${M.hasChecks ? `<th class="num">Proficiency check</th>` : ""}${th("mission", "Mission")}${th("mins", "Minutes")}${th("games", "Games")}${th("waiting", `Not played <small>${Math.round(REM.everyDays / 7)} wks</small>`)}<th>Last played</th></tr></thead>
           <tbody>${rows.map((r) => `<tr>
             <td><button class="linkbtn strong" data-student="${esc(r.s.key)}">${esc(r.s.name)}</button>${r.s.program ? `<small class="db-prog">${esc(progLabel(r.s.program))}</small>` : ""}</td>
             ${r.w && r.w.wbs != null ? `<td class="num"><b class="db-wbs" ${r.w.incomplete ? `title="${r.w.fm ? "No Brain Games yet" : "No FastMaths yet"}"` : ""}>${round(r.w.wbs)}${r.w.incomplete ? "*" : ""}</b></td>` : `<td class="num empty">–</td>`}
@@ -339,6 +351,7 @@
             <td class="num">${r.w ? missionHtml(r.w.mission) : "–"}</td>
             <td class="num">${r.w ? minutesHtml(r.w.minutes) : "–"}</td>
             <td class="num">${r.w ? r.w.plays : 0}</td>
+            <td class="num">${(() => { const n = r.waiting.length; return `<span class="db-status ${n === 0 ? "good" : n > BRAIN_GAMES.length / 3 ? "bad" : "warn"}" title="${esc(r.waiting.map((g) => g.title).join(", "))}">${n === 0 ? "✓ all" : n}</span>`; })()}</td>
             <td>${lastPlayed(r.s)}${r.w && r.w.paused ? ` <span class="db-pause">⏸️ paused</span>` : ""}</td></tr>`).join("")}</tbody>
         </table></div>
       </section>`;
@@ -479,6 +492,15 @@
             <td>${g.target == null ? "–" : g.targetMet ? `<span class="db-status good">✓ ${g.target}% reached</span>` : `<span class="db-status warn">○ ${g.target}% not yet</span>`}</td></tr>`; }).join("")}</tbody>
         </table></div>` : `<p class="muted">No games played this week.</p>`}
       </section>
+
+      ${(() => {
+        const wait = waitingGames(s, wk), weeks = Math.round(REM.everyDays / 7);
+        return `<section class="panel db-card">
+        <div class="db-card-h"><h3>Every game once a month</h3><span class="db-status ${wait.length ? "warn" : "good"}">${wait.length ? `${BRAIN_GAMES.length - wait.length} of ${BRAIN_GAMES.length} played in the last ${weeks} weeks` : `✓ all ${BRAIN_GAMES.length} games played in the last ${weeks} weeks`}</span></div>
+        ${wait.length ? `<p class="muted">Not played in the last ${weeks} weeks. Encourage a try: a game skipped for a long time may feel too hard, too easy or boring.</p>
+        <div class="db-waitlist">${wait.map((g) => `<span class="db-wait"><span class="db-catdot" style="background:${(CATS[g.cat] || {}).color || "#999"}"></span><b>${esc(g.title)}</b> <small>${g.last ? `last played ${new Date(g.last).toLocaleDateString(undefined, { day: "numeric", month: "short" })} (${g.days} days)` : "never played"}</small></span>`).join("")}</div>` : ""}
+      </section>`;
+      })()}
 
       <section class="panel db-card">
         <div class="db-card-h"><h3>Recent games</h3><span class="db-kpi-sub">check codes match the result cards children send</span></div>

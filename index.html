@@ -30,6 +30,15 @@
   .gcard .recent { display: block; margin-top: 4px; font-size: .9rem; font-weight: 600; color: var(--ink); }
   .gcard .recent b, .gcard.featured .recent b { display: inline; font-size: inherit; color: var(--blue); }
   .gcard .recent.none { color: var(--ink-soft); font-weight: 600; }
+  .gcard .wait { display: inline-block; margin-top: 5px; padding: 2px 9px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
+  .gcard .wait.amber { background: #fff4dc; color: #8a5a00; }
+  .gcard .wait.red { background: #fdecec; color: #b3261e; }
+  .mission .m-month { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed rgba(11,77,162,.18); }
+  .mission .m-month h3 { margin: 0 0 4px; font-size: 1.05rem; color: var(--ink); }
+  .mission .m-month .m-sub { margin: 0 0 8px; }
+  .mission .m-wait { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #fff; border: 2px solid var(--c, #ccc); color: var(--ink); text-decoration: none; font-weight: 700; font-size: .92rem; }
+  .mission .m-wait small { color: var(--ink-soft); font-weight: 600; }
+  .mission .m-more { align-self: center; color: var(--ink-soft); font-weight: 600; }
   .gcard.featured .recent { margin-top: 8px; font-size: 1rem; }
   .mission { margin: 4px 0 8px; }
   .mission h2 { margin: 0; color: var(--blue); font-size: 1.4rem; }
@@ -150,9 +159,9 @@
     { cat: "focus", title: "Follow Me", id: "followMe", page: "games/follow-me.html", icon: "globe" },
     { cat: "focus", title: "Spot the Target", id: "spotTarget", page: "games/spot-target.html", icon: "owl" },
     { cat: "observe", title: "Face Match", id: "faceMatch", page: "games/face-match.html", icon: "sun" },
-    { cat: "observe", title: "Odd One Out", id: "oddOneOut", page: "games/odd-one-out.html", icon: "apple" },
+    { cat: "logic", title: "Odd One Out", id: "oddOneOut", page: "games/odd-one-out.html", icon: "apple" },
     { cat: "observe", title: "Spot the Difference", id: "spotDiff", page: "games/spot-diff.html", icon: "flower" },
-    { cat: "logic", title: "More or Equal", id: "moreOrEqual", page: "games/more-or-equal.html", icon: "ruler" },
+    { cat: "observe", title: "More or Equal", id: "moreOrEqual", page: "games/more-or-equal.html", icon: "ruler" },
     { cat: "logic", title: "Pattern Builder", id: "patternBuilder", page: "games/pattern-builder.html", icon: "crayon" },
     { cat: "logic", title: "Number Logic", id: "numberLogic", page: "games/number-logic.html", icon: "trophy" },
     { cat: "speed", title: "Rapid Order", id: "rapidOrder", page: "games/rapid-order.html", icon: "rocket" },
@@ -171,6 +180,21 @@
     who = (who || "").trim();
     return { who, hist: who ? h.filter((r) => (r.player || "").toLowerCase() === who.toLowerCase()) : [] };
   })();
+  // ---- monthly reminders: when did this child last play each game? ----
+  const REM = Object.assign({ badgeDays: 14, everyDays: 28 }, C.reminders || {});
+  const DAY = 86400000;
+  const gidOf = (r) => (r.gameId === "quickMaths" ? "fastMaths" : r.gameId);
+  const LAST = {};
+  ME.hist.forEach((r) => { const id = gidOf(r), t = new Date(r.finishedAt).getTime(); if (!(LAST[id] >= t)) LAST[id] = t; });
+  const daysSince = (id) => (LAST[id] ? Math.floor((Date.now() - LAST[id]) / DAY) : null);
+  function waitHtml(gameId) {
+    if (!ME.who || gameId === "fastMaths") return "";
+    const d = daysSince(gameId);
+    if (d == null) return "";
+    if (d >= REM.everyDays) return `<span class="wait red">Not played for ${Math.floor(d / 7)} weeks</span>`;
+    if (d >= REM.badgeDays) return `<span class="wait amber">Last played ${Math.floor(d / 7)} weeks ago</span>`;
+    return "";
+  }
   function recentHtml(gameId) {
     if (!ME.who) return "";
     const mine = ME.hist.filter((r) => (r.gameId === "quickMaths" ? "fastMaths" : r.gameId) === gameId)
@@ -192,7 +216,7 @@
         const m = g.id && C.games[g.id] ? C.games[g.id].measures : "Coming soon";
         if (g.featured) return `<a class="gcard featured" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m} · Abacus &amp; Vedic Maths sums, your level, your speed</small><span class="wnote">⭐ Counts for <b>${C.wholeBrain.fastMathsWeight}%</b> of your Whole Brain Score</span>${recentHtml(g.id)}</div><span class="play">▶</span></a>`;
         return g.page
-          ? `<a class="gcard" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m}</small>${recentHtml(g.id)}</div><span class="play">▶</span></a>`
+          ? `<a class="gcard" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m}</small>${recentHtml(g.id)}${waitHtml(g.id)}</div><span class="play">▶</span></a>`
           : `<div class="gcard soon" style="--c:${cat.color}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>Coming soon</small></div></div>`;
       }).join("")}</div>`;
     cats.appendChild(sec);
@@ -223,17 +247,30 @@
       const list = playable(k);
       if (!list.length) return; // areas without games yet are not part of the mission
       const done = mine.some((r) => catOf(r) === k);
-      const playedIds = new Set(mine.map(gid));
-      const next = list.find((g) => !playedIds.has(g.id)) || list[0];
+      // point to the game in this area that has waited longest (never played first)
+      const next = list.slice().sort((a, b) => (LAST[a.id] || 0) - (LAST[b.id] || 0))[0];
       items.push({ label: C.categories[k].name.replace(" Games", ""), color: C.categories[k].color, done, href: next.page });
     });
     if (MI.revisionTest) items.push({ label: "Revision test", color: "#0b4da2", done: false, soon: true });
+    // every Brain Game at least once in the last 4 weeks
+    function monthHtml() {
+      const brain = GAMES.filter((g) => g.page && g.cat !== "fastMaths");
+      const waiting = brain.filter((g) => { const d = daysSince(g.id); return d == null || d >= REM.everyDays; })
+        .sort((a, b) => (LAST[a.id] || 0) - (LAST[b.id] || 0));
+      const played = brain.length - waiting.length, weeks = Math.round(REM.everyDays / 7);
+      if (!waiting.length) return `<div class="m-month"><h3>🌈 Every game played in the last ${weeks} weeks</h3><p class="m-sub">Brilliant! You have tried all ${brain.length} Brain Games this month.</p></div>`;
+      const SHOW = 6;
+      return `<div class="m-month"><h3>🎯 Games waiting for you</h3>
+        <p class="m-sub">${played} of ${brain.length} Brain Games played in the last ${weeks} weeks. Try each game at least once a month.</p>
+        <div class="m-items">${waiting.slice(0, SHOW).map((g) => { const d = daysSince(g.id); return `<a class="m-wait" style="--c:${C.categories[g.cat].color}" href="${g.page}${qs}">${esc(g.title)} <small>${d == null ? "new" : `${Math.floor(d / 7)} wk`}</small></a>`; }).join("")}${waiting.length > SHOW ? `<span class="m-more">+ ${waiting.length - SHOW} more below</span>` : ""}</div></div>`;
+    }
     const n = items.filter((i) => i.done).length, total = items.length;
     const mins = Math.round(mine.reduce((a, r) => a + (r.durationSec || 0), 0) / 60);
     box.innerHTML = `<h2>⭐ ${who ? esc(who) + "'s" : "Your"} mission this week</h2>
       <p class="m-sub">${who ? `${n} of ${total} done · ${mins} minute${mins === 1 ? "" : "s"} of practice so far` : "Play any game and type your name to start tracking your mission."}</p>
       <div class="m-bar" aria-hidden="true"><i style="width:${total ? Math.round((n / total) * 100) : 0}%"></i></div>
       <div class="m-items">${items.map((i) => `<a class="m-item${i.done ? " done" : ""}${i.soon ? " soon" : ""}" style="--c:${i.color}" ${i.href && !i.soon ? `href="${i.href}${qs}"` : ""}><span class="tick">${i.done ? "✓" : ""}</span>${esc(i.label)}</a>`).join("")}</div>
+      ${who ? monthHtml() : ""}
       ${who && n === total && total ? `<p class="m-done">🎉 Mission complete! That's all you need this week. Any extra games are just for fun.</p>` : `<p class="m-foot">About 45 minutes a week is all it takes. A few minutes a day is perfect, and resting is part of training too. 🌙</p>`}`;
   })();
 
