@@ -376,6 +376,29 @@ window.TENX_CONFIG = {
       ]
     },
 
+    alphanumeric: {
+      category: "speed",
+      measures: "Sequence memory",
+      // Cards with letters appear in scattered places for `show` seconds, then flip over (10X logo on the level's colour).
+      // The child taps the cards in alphabetical order. A wrong tap ends the round and shows the right order.
+      // Round % = cards tapped in the right order before the first mistake ÷ cards. Game score = average of the rounds.
+      // letters: "start" = A, B, C … · "run" = in a row from the middle (K L M N) · "skip" = every other letter (D F H J)
+      //          · "gaps" = uneven gaps (C D G K L P). `answer` = seconds to tap them all.
+      rounds: [
+        { level: "easy", cards: 4, letters: "start", show: 3, answer: 10 },
+        { level: "easy", cards: 4, letters: "start", show: 3, answer: 10 },
+        { level: "easy", cards: 4, letters: "start", show: 3, answer: 10 },
+        { level: "medium", cards: 4, letters: "run", show: 3, answer: 10 },
+        { level: "medium", cards: 4, letters: "run", show: 3, answer: 10 },
+        { level: "hard", cards: 5, letters: "skip", show: 4, answer: 12 },
+        { level: "hard", cards: 5, letters: "skip", show: 4, answer: 12 },
+        { level: "hard", cards: 5, letters: "skip", show: 4, answer: 12 },
+        { level: "super", cards: 6, letters: "gaps", show: 5, answer: 15 },
+        { level: "super", cards: 6, letters: "gaps", show: 5, answer: 15 }
+      ],
+      practice: { level: "easy", cards: 3, letters: "start", show: 3, answer: 10 }
+    },
+
     rapidOrder: {
       category: "speed",
       measures: "Visual search speed",
