@@ -97,8 +97,11 @@ window.TENX_CONFIG = {
       vedic: {
         name: "Vedic Mathematics", short: "VM",
         levels: {
-          Basics: { badge: "badge-vedic-basic.png", cap: "cap-green.png" },
-          Master: { badge: "badge-vedic-master.png", cap: "cap-blue-rose.png" }
+          // logo + below: the letter logo with the level name under it, in that colour
+          Basics: { logo: "logo-vedic-basics.png", below: "#2d840e", cap: "cap-green.png" },
+          Advanced: { logo: "logo-vedic-advanced.png", below: "#024768" },
+          Master: { logo: "logo-vedic-master.png", below: "#7d0d71", cap: "cap-blue-rose.png" },
+          Grandmaster: { logo: "logo-vedic-grandmaster.png", below: "#bc470a" }
         }
       }
     },

@@ -116,6 +116,11 @@
   }
   // Long level names (Grandmaster, Vedic Champ) shrink to fit the arch.
   function fitArch() {
+    const below = document.querySelector(".b-below span");
+    if (below) {   // a name under a letter logo stays clear of the text beside the badge
+      let size = 50; below.style.fontSize = size + "px";
+      while (below.offsetWidth > 280 && size > 30) { size -= 2; below.style.fontSize = size + "px"; }
+    }
     const t = document.getElementById("bText"), arc = document.getElementById("bArc");
     if (!t || !arc || !t.getComputedTextLength) return;
     const room = arc.getTotalLength() - 30;   // glyphs fan out past the ends of an arch
