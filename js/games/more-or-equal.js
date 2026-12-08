@@ -36,12 +36,13 @@
   const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const ANS = { left: "Left", right: "Right", equal: "Equal" };
 
-  /** Main-shape counts for each side. Both sides have `T` shapes; at least one look-alike on each side, and the
-   *  main shape is about half or more of each side (so the child really has to count, as in the PPT). */
-  function makeCounts(T, diff, answer) {
-    const min = Math.max(1, Math.min(Math.ceil(T / 2) - 1, T - 1 - diff));
-    if (answer === "equal") { const m = rint(min, T - 1); return { L: m, R: m }; }
-    const lo = rint(min, T - 1 - diff), hi = lo + diff;
+  /** Main-shape counts for each side. Both sides have `T` shapes. The child is not told which shape to count, so the
+   *  main shape must clearly be the most common one overall: at least 2 more main shapes than look-alikes in total.
+   *  Easy rounds may have a side with no look-alike; harder rounds always have look-alikes on both sides. */
+  function makeCounts(T, diff, answer, easy) {
+    const max = easy ? T : T - 1;
+    if (answer === "equal") { const m = rint(Math.ceil(T / 2 + 1), T - 1); return { L: m, R: m }; }
+    const lo = rint(Math.ceil((T + 2 - diff) / 2), max - diff), hi = lo + diff;
     return answer === "left" ? { L: hi, R: lo } : { L: lo, R: hi };
   }
 
@@ -57,9 +58,9 @@
     rounds: "10 rounds: easy, medium, hard and super hard. The shapes look more and more alike.",
     howTo: [
       "Shapes appear on the <b>left</b> and the <b>right</b> of the line. Both sides have the same number of shapes.",
-      "Count the shape shown at the top. The other shape is a look-alike: don't count it!",
+      "There are two shapes that look alike. Work out which shape you see <b>most</b>.",
       "The shapes hide after a few seconds.",
-      "Which side had <b>more</b> of the shape? Tap <b>← Left</b>, <b>= Equal</b> or <b>Right →</b>. (On a keyboard: ← = →)"
+      "Which side had <b>more</b> of that shape? Tap <b>← Left</b>, <b>= Equal</b> or <b>Right →</b>. (On a keyboard: ← = →)"
     ],
     preview: `<div class="me-preview">${svg("hourglass", "#1e63c8")}${svg("diamond", "#1e63c8")}${svg("hourglass", "#1e63c8")}<span></span>${svg("hourglass", "#1e63c8")}${svg("diamond", "#1e63c8")}${svg("diamond", "#1e63c8")}</div>`,
     async play(ctx) {
@@ -82,7 +83,7 @@
         usedPairs.add(main + "," + alike);
         const color = ctx.pick(COLORS, 1)[0];
         const answer = answers[ri];
-        const counts = makeCounts(T, R.diff, answer);
+        const counts = makeCounts(T, R.diff, answer, R.level === "easy");
         const cols = 3, rows = Math.ceil((T * 1.25) / cols);
         const side = (m) => ctx.shuffle([...Array(m).fill(main), ...Array(T - m).fill(alike)]);
         const sides = { L: side(counts.L), R: side(counts.R) };
@@ -91,13 +92,13 @@
           `<span class="me-shape${s === main ? " main" : ""}" style="left:${pos[k][i].x.toFixed(1)}%;top:${pos[k][i].y.toFixed(1)}%">${svg(s, color)}</span>`).join("")}<b class="me-count"></b></div>`;
 
         ctx.stage.innerHTML = `<div class="me-wrap">
-            <div class="me-top"><span class="oo-level ${R.level}">${LEVEL[R.level]}</span><span class="me-ask" id="meAsk">Count the <span class="me-ref">${svg(main, color)}</span></span></div>
+            <div class="me-top"><span class="oo-level ${R.level}">${LEVEL[R.level]}</span><span class="me-ask" id="meAsk">Look carefully!</span></div>
             <div class="me-field" id="meField">${panel("L")}<div class="me-line"></div>${panel("R")}</div>
             <div class="me-btns" id="meBtns" hidden>
               <button class="btn me-btn" data-a="left">← Left</button><button class="btn me-btn" data-a="equal">= Equal</button><button class="btn me-btn" data-a="right">Right →</button>
             </div></div>`;
         const field = ctx.stage.querySelector("#meField"), btns = ctx.stage.querySelector("#meBtns"), ask = ctx.stage.querySelector("#meAsk");
-        ctx.setMsg("Count! 👀");
+        ctx.setMsg("Look! 👀");
 
         // 1) show
         await ctx.timer(R.show).done;
@@ -105,7 +106,7 @@
         if (!ctx.alive()) throw new ctx.Aborted();
         // 2) hide and ask
         field.classList.add("hide");
-        ask.innerHTML = `Which side had more <span class="me-ref">${svg(main, color)}</span>?`;
+        ask.textContent = "Which side had more of the shape you saw most?";
         btns.hidden = false;
         ctx.setMsg("Left, Equal or Right?");
         const t = ctx.timer(R.answer);
@@ -128,7 +129,7 @@
           b.disabled = true;
           if (b.dataset.a === answer) b.classList.add("good"); else if (b.dataset.a === choice) b.classList.add("bad");
         });
-        ask.textContent = answer === "equal" ? `Equal: ${counts.L} and ${counts.R}` : `${ANS[answer]} had more: ${counts.L} and ${counts.R}`;
+        ask.innerHTML = `<span class="me-line1">Most common: <span class="me-ref">${svg(main, color)}</span></span><span class="me-line2">${answer === "equal" ? `Equal: ${counts.L} and ${counts.R}` : `${ANS[answer]} had more: ${counts.L} and ${counts.R}`}</span>`;
         if (correct) ctx.sound.ok(); else ctx.sound.bad();
         ctx.setMsg(correct ? "Correct! 🌟" : choice === null ? "Time's up!" : "Not quite!");
         results.push({ label: `Round ${ri + 1}`, detail: `${LEVEL[R.level]} · left ${counts.L}, right ${counts.R} · ${choice ? (correct ? "correct" : `chose ${ANS[choice]}`) : "time up"}`, pct: correct ? 100 : 0 });

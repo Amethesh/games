@@ -380,8 +380,9 @@ window.TENX_CONFIG = {
       category: "logic",
       measures: "Quick comparison",
       // Two look-alike shapes in one colour, mixed on the left and right of a divider. Both sides always have the
-      // same number of shapes in total; the child counts the MAIN shape (shown at the top) and answers which side had
-      // more of it: Left, Right or Equal. The shapes show for `show` seconds, then hide before the answer.
+      // same number of shapes in total. The child is NOT told which shape to count: they work out which shape is the most
+      // common overall (always at least 2 more than the look-alike) and which side had more of it: Left, Right or Equal.
+      // The shapes show for `show` seconds, then hide before the answer.
       // perSide = shapes on each side · diff = how many more main shapes the "more" side has · answer = seconds to answer.
       // pairs: easy = clearly different, medium = similar, hard = close, super = almost the same. 1 point per round.
       rounds: [
