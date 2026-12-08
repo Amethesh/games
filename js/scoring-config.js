@@ -80,11 +80,18 @@ window.TENX_CONFIG = {
     programs: {
       m3: {
         name: "M³ Genius Program", short: "M3",
-        // badge: level artwork (assets/certificate/); levels without artwork show the level name instead
+        // logo: level logo (assets/certificate/), drawn under the level name, which arches over it in
+        // the colours given (top, bottom of the letters). cap: graduation cap artwork.
         levels: {
-          Beginner: { badge: "badge-m3-beginner.png", cap: "cap-blue-gold.png" },
-          Builder: { badge: "badge-m3-builder.png", cap: "cap-teal.png" },
-          Master: { badge: "badge-m3-master.png", cap: "cap-steel.png" }
+          Beginner: { logo: "logo-m3-beginner.png", colors: ["#3a86c8", "#123e6e"], cap: "cap-blue-gold.png" },
+          Mover: { logo: "logo-m3-mover.png", colors: ["#eaa83e", "#d0496f"] },
+          Explorer: { logo: "logo-m3-explorer.png", colors: ["#8d4bd0", "#1b2148"] },
+          Builder: { logo: "logo-m3-builder.png", colors: ["#e58f3a", "#8a4b1c"], cap: "cap-teal.png" },
+          Master: { logo: "logo-m3-master.png", colors: ["#eaa21f", "#7a4a10"], cap: "cap-steel.png" },
+          Challenger: { logo: "logo-m3-challenger.png", colors: ["#e0613a", "#8c2a1a"] },
+          Prodigy: { logo: "logo-m3-prodigy.png", colors: ["#f0913f", "#5a2d12"] },
+          Grandmaster: { logo: "logo-m3-grandmaster.png", colors: ["#4da83f", "#1c5a1a"] },
+          "Vedic Champ": { logo: "logo-m3-vedic-champ.png", colors: ["#d98a2c", "#6b3fa0"] }
         }
       },
       vedic: {

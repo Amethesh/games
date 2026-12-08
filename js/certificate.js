@@ -95,6 +95,35 @@
     while (span.offsetWidth > maxW && size > min) { size -= 3; el.style.fontSize = size + "px"; }
   }
 
+  // Level badge. logo + colors: the level name arches over the logo (M3). logo + below: the name sits
+  // under the logo in that colour (Vedic). badge: one finished image. Nothing: the name in a frame.
+  function badgeHtml(lv, level) {
+    const A = "assets/certificate/", name = esc(level || "");
+    if (lv.logo && lv.below) {
+      return `<div class="b-below"><img src="${A + lv.logo}" alt=""><span style="color:${lv.below}">${name}</span></div>`;
+    }
+    if (lv.logo) {
+      const [c1, c2] = lv.colors || ["#3a86c8", "#0d3f86"];
+      return `<svg class="b-arch" viewBox="0 0 340 250" role="img" aria-label="${name}">
+        <defs><linearGradient id="bGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+          <path id="bArc" d="M 14,146 A 172,172 0 0 1 276,146"/></defs>
+        <image href="${A + lv.logo}" x="45" y="88" width="200" height="162" preserveAspectRatio="xMidYMax meet"/>
+        <text id="bText" font-size="58"><textPath href="#bArc" startOffset="50%" text-anchor="middle">${name}</textPath></text>
+      </svg>`;
+    }
+    if (lv.badge) return `<img src="${A + lv.badge}" alt="${name}">`;
+    return `<div class="lvl">${name}</div>`;
+  }
+  // Long level names (Grandmaster, Vedic Champ) shrink to fit the arch.
+  function fitArch() {
+    const t = document.getElementById("bText"), arc = document.getElementById("bArc");
+    if (!t || !arc || !t.getComputedTextLength) return;
+    const room = arc.getTotalLength() - 30;   // glyphs fan out past the ends of an arch
+    let size = 58;
+    t.setAttribute("font-size", size);
+    while (t.getComputedTextLength() > room && size > 34) { size -= 2; t.setAttribute("font-size", size); }
+  }
+
   function draw() {
     const s = state();
     if (!noTouched) f.no.value = s.name ? autoNumber(s) : "";
@@ -104,7 +133,8 @@
     const prog = C.programs[s.program] || { name: s.program, levels: {} };
     const lv = (prog.levels || {})[s.level] || {};
     $("cName").innerHTML = `<span>${esc(s.name || "Child's Name")}</span>`;
-    $("cBadge").innerHTML = lv.badge ? `<img src="assets/certificate/${lv.badge}" alt="${esc(s.level)}">` : `<div class="lvl">${esc(s.level)}</div>`;
+    $("cBadge").innerHTML = badgeHtml(lv, s.level);
+    fitArch();
     $("cCap").src = "assets/certificate/" + (lv.cap || C.defaultCap);
     const progHtml = esc(prog.name).replace("³", "<sup>3</sup>");
     $("cLine").innerHTML = `<span>Level of <b>${progHtml}</b> with <b>${esc(s.grade || "–")} Grade</b> at</span>`;
