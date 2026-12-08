@@ -67,6 +67,37 @@ window.TENX_CONFIG = {
     revisionPassPct: 70, lessonRevisions: 10, levelRevisions: 2, modelExam: "taken"
   },
 
+  // Level completion certificate (certificate.html), given for a Final exam score of at least `passPct`.
+  // The QR code opens verifyUrl + the certificate number, where the website confirms the certificate.
+  // GRADES ARE A DRAFT until the school confirms them: [lowest %, grade], highest first.
+  certificate: {
+    passPct: 70,
+    grades: [[95, "A+"], [90, "A"], [85, "B+"], [80, "B"], [75, "C+"], [70, "C"]],
+    school: "The 10X School, Madurai, India",
+    signer: { name: "Karthik Subramanian", role: "Founder & Mentor" },
+    verifyUrl: "https://the10xschool.com/verify/",
+    showNumber: true,   // print the certificate number under the QR code
+    programs: {
+      m3: {
+        name: "M³ Genius Program", short: "M3",
+        // badge: level artwork (assets/certificate/); levels without artwork show the level name instead
+        levels: {
+          Beginner: { badge: "badge-m3-beginner.png", cap: "cap-blue-gold.png" },
+          Builder: { badge: "badge-m3-builder.png", cap: "cap-teal.png" },
+          Master: { badge: "badge-m3-master.png", cap: "cap-steel.png" }
+        }
+      },
+      vedic: {
+        name: "Vedic Mathematics", short: "VM",
+        levels: {
+          Basics: { badge: "badge-vedic-basic.png", cap: "cap-green.png" },
+          Master: { badge: "badge-vedic-master.png", cap: "cap-blue-rose.png" }
+        }
+      }
+    },
+    defaultCap: "cap-steel.png"
+  },
+
   // Every Brain Game at least once a month (rolling 4 weeks). On the hub, a game not played for `badgeDays` gets an
   // amber badge; after `everyDays` a red one, and it joins the "Games waiting for you" list. The weekly mission links
   // each area to the game that has waited longest, so the mission alone covers every game in 4 weeks.

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Certificate · The 10X School</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/main.css">
+<link rel="stylesheet" href="css/certificate.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="index.html" title="All games" aria-label="All games"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <div class="title"><h1>Level Certificate</h1><small>Final exam · certificate of completion</small></div>
+  <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="assets/logo-line.png" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="assets/logo-mark.png" alt="The 10X School"></a>
+</header>
+
+<main class="wrap ct">
+  <form class="panel ct-form" id="form" autocomplete="off">
+    <label>Child's name<input id="fName" maxlength="40" placeholder="e.g. A.D. Vedhaanth"></label>
+    <label>Programme<select id="fProgram"></select></label>
+    <label>Level<select id="fLevel"></select></label>
+    <label>Final exam score %<input id="fPct" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
+    <label>Grade<output id="fGrade">–</output></label>
+    <label>Date<input id="fDate" type="date"></label>
+    <label class="wide">Certificate number<input id="fNo" maxlength="40"></label>
+    <div class="ct-actions">
+      <button class="btn green" type="button" id="bPrint">Print / Save as PDF</button>
+    </div>
+    <p class="ct-note" id="note"></p>
+  </form>
+
+  <div class="ct-frame" id="frame">
+    <div class="cert" id="cert" aria-label="Certificate preview">
+      <img class="c-bg" src="assets/certificate/background.jpg" alt="">
+      <img class="c-wm" src="assets/certificate/watermark.png" alt="">
+      <p class="c-to">This certificate is Presented to</p>
+      <p class="c-name" id="cName"></p>
+      <i class="c-rule"></i>
+      <div class="c-badge" id="cBadge"></div>
+      <p class="c-l1">For successfully completing</p>
+      <p class="c-l2" id="cLine"></p>
+      <p class="c-l3" id="cSchool"></p>
+      <img class="c-cap" id="cCap" alt="">
+      <div class="c-qr" id="cQr"></div>
+      <p class="c-no" id="cNo"></p>
+      <p class="c-date" id="cDate"></p>
+      <p class="c-fail" id="cFail" hidden></p>
+    </div>
+  </div>
+</main>
+<div class="footer-note">© The 10X School · Empowering Minds, Transforming Futures</div>
+
+<script src="js/scoring-config.js"></script>
+<script src="js/vendor/qrcode.js"></script>
+<script src="js/certificate.js"></script>
+</body>
+</html>

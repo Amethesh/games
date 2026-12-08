@@ -131,6 +131,15 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
   - Results saved under the old name (`quickMaths`) are counted as FastMaths.
 - **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
 
+## Level certificate
+
+`certificate.html` (linked from the hub) makes the **certificate of completion** for a level, in the school's design (A4 landscape): the child's name, the level badge and graduation cap, "Level of M³ Genius Program / Vedic Mathematics with … Grade at The 10X School, Madurai, India", the date, the founder's signature and a **QR code**.
+
+- **Teachers:** type the name, programme, level, Final exam score and date, then **Print / Save as PDF**. The grade is worked out from the score. Below the pass mark (70%) there is no certificate, only a "keep practising" note.
+- **Settings** (`certificate` in `js/scoring-config.js`): pass mark, grade table (**a draft until the school confirms it**: A+ 95, A 90, B+ 85, B 80, C+ 75, C 70), school line, signer, `verifyUrl`, and per level the badge and cap artwork. Levels without badge artwork yet show the level name in a frame.
+- **Certificate number and QR code:** the QR code opens `verifyUrl` + the certificate number (e.g. `https://the10xschool.com/verify/M3-BEG-2611-K3F9`). Numbers are programme-level-YYMM-code; the 4-letter code avoids 0/O and 1/I/L so it can be read out. Until the website issues numbers, the page makes one from the details; keep a register of the certificates you give out.
+- **Artwork** is in `assets/certificate/`: the background, swirls, logo, signature and seal were cut from the school's sample certificates; badges and caps likewise. Replace any file with a clean export from the original design to sharpen it (same size and position). Fonts: Cinzel Decorative (name) and Noto Serif (text), SIL Open Font License. QR codes: qrcode-generator by Kazuhiko Arase (MIT), `js/vendor/qrcode.js`.
+
 ## Keeping it light for children
 
 - **Weekly mission** (hub): one FastMaths game plus one game from each Brain Games area that has games. That is all a child needs each week (about 45 minutes). Each area's button opens the game in that area the child has not played for the longest, so the mission alone brings up every game at least once in 4 weeks. The card shows what is done, the minutes practised this week, and "Mission complete!" when finished; extra play is just for fun. Settings: `weeklyMission`.
@@ -177,6 +186,10 @@ It is delivered in three ways, so you can use whichever suits the website:
 - **This browser:** saved under `localStorage["tenx.history"]` and shown on the hub page.
 
 Raw round data is always included, so scores can be recomputed if the scoring rules change later.
+
+**Certificates by email.** When a child's Final exam is marked and the score is at least the pass mark (`certificate.passPct`): issue a certificate number, store it with the child, programme, level, score, grade and date, then open
+`certificate.html?view=1&name=…&program=m3&level=Beginner&pct=92&date=2026-11-26&no=M3-BEG-2611-K3F9`
+in headless Chrome (wait for `body[data-ready="1"]`), print it to PDF (A4 landscape, background graphics on) and email it. Add a page at `verifyUrl` + number that looks the number up and shows the child's name, programme, level, grade and date, or "not found". The grade can be passed as `grade=` instead of `pct=`.
 
 **Monthly game reminders outside the app.** The hub and dashboard already show which games a child has not played in the last 4 weeks (`reminders.everyDays`). Once results are stored on the website, a weekly job can send the same list to parents or children (email, WhatsApp, app notification): for each child, the Brain Games with no result in the last 28 days, never-played games first, with a link to each game. Send it at most once a week, for example on Monday together with the new weekly mission.
 

@@ -1,0 +1,141 @@
+/* Level completion certificate (certificate.html).
+ *
+ * Teachers fill in the form and print or save a PDF. The website can open the same page with everything in the
+ * address and view=1, and print it to PDF on the server to email it:
+ *   certificate.html?view=1&name=A.D.%20Vedhaanth&program=m3&level=Beginner&pct=92&date=2026-11-26&no=M3-BEG-2611-K3F9
+ * (number format: programme-level-YYMM-code, e.g. M3-BEG-2611-K3F9)
+ * `grade=` can be given instead of `pct=`. Without `no=`, a number is made from the details (the website should
+ * issue and store its own, so the QR code can be checked at verifyUrl + number).
+ */
+(function () {
+  const CFG = window.TENX_CONFIG || {};
+  const C = CFG.certificate;
+  const FM_PROGRAMS = ((CFG.games || {}).fastMaths || {}).programs || {};
+  const $ = (id) => document.getElementById(id);
+  const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  const params = new URLSearchParams(location.search);
+  const view = params.get("view") === "1";
+  if (view) document.body.classList.add("view-only");
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const levelsOf = (p) => (FM_PROGRAMS[p] || {}).levels || Object.keys((C.programs[p] || {}).levels || {});
+
+  function gradeFor(pct) {
+    if (pct == null || isNaN(pct)) return null;
+    for (const [min, g] of C.grades) if (pct >= min) return g;
+    return null;
+  }
+  function today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+  function showDate(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!m) return "";
+    return `${+m[3]}-${MONTHS[+m[2] - 1]}-${m[1].slice(2)}`;
+  }
+  function hash(s) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    const A = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // no 0/O, 1/I/L: easy to read out and type
+    let out = "";
+    for (let i = 0; i < 4; i++) { out += A[h % A.length]; h = Math.floor(h / A.length); }
+    return out;
+  }
+  function levelCode(level) {
+    const w = String(level).trim().split(/\s+/);
+    return (w.length > 1 ? w.map((x) => x[0]).join("") + w[w.length - 1].slice(1, 3) : w[0].slice(0, 3)).toUpperCase().slice(0, 3);
+  }
+  function autoNumber(s) {
+    const p = C.programs[s.program] || {};
+    const ym = (s.date || "").replace(/-/g, "").slice(2, 6);
+    return `${p.short || s.program.toUpperCase()}-${levelCode(s.level)}-${ym}-${hash([s.name.trim().toLowerCase(), s.program, s.level, s.date].join("|"))}`;
+  }
+
+  function qrSvg(text) {
+    const qr = window.qrcode(0, "M");
+    qr.addData(text);
+    qr.make();
+    const n = qr.getModuleCount(), q = 1;
+    let d = "";
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c + q} ${r + q}h1v1h-1z`;
+    return `<svg viewBox="0 0 ${n + 2 * q} ${n + 2 * q}" shape-rendering="crispEdges" role="img" aria-label="QR code: ${esc(text)}"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#4d3b12"/></svg>`;
+  }
+
+  // ---------- form ----------
+  const f = { name: $("fName"), program: $("fProgram"), level: $("fLevel"), pct: $("fPct"), grade: $("fGrade"), date: $("fDate"), no: $("fNo") };
+  f.program.innerHTML = Object.keys(C.programs).map((k) => `<option value="${k}">${esc(C.programs[k].name)}</option>`).join("");
+  function fillLevels(sel) {
+    const lv = levelsOf(f.program.value);
+    f.level.innerHTML = lv.map((l) => `<option>${esc(l)}</option>`).join("");
+    if (sel && lv.includes(sel)) f.level.value = sel;
+  }
+  let noTouched = params.has("no");
+  f.name.value = params.get("name") || "";
+  if (params.get("program") && C.programs[params.get("program")]) f.program.value = params.get("program");
+  fillLevels(params.get("level"));
+  f.pct.value = params.get("pct") || "";
+  f.date.value = params.get("date") || today();
+  f.no.value = params.get("no") || "";
+  const gradeParam = params.get("grade");
+
+  function state() {
+    const pct = f.pct.value === "" ? null : +f.pct.value;
+    const grade = pct != null ? gradeFor(pct) : (gradeParam || null);
+    return { name: f.name.value.trim(), program: f.program.value, level: f.level.value, pct, grade, date: f.date.value, no: f.no.value.trim() };
+  }
+
+  // ---------- drawing ----------
+  const cert = $("cert"), frame = $("frame");
+  function scale() { cert.style.transform = `scale(${frame.clientWidth / 2000})`; }
+  function fit(el, maxW, size, min) {
+    const span = el.firstElementChild;
+    if (!span) return;
+    el.style.fontSize = size + "px";
+    while (span.offsetWidth > maxW && size > min) { size -= 3; el.style.fontSize = size + "px"; }
+  }
+
+  function draw() {
+    const s = state();
+    if (!noTouched) f.no.value = s.name ? autoNumber(s) : "";
+    s.no = f.no.value.trim();
+    f.grade.textContent = s.grade || (s.pct != null ? "Below " + C.passPct + "%" : "–");
+
+    const prog = C.programs[s.program] || { name: s.program, levels: {} };
+    const lv = (prog.levels || {})[s.level] || {};
+    $("cName").innerHTML = `<span>${esc(s.name || "Child's Name")}</span>`;
+    $("cBadge").innerHTML = lv.badge ? `<img src="assets/certificate/${lv.badge}" alt="${esc(s.level)}">` : `<div class="lvl">${esc(s.level)}</div>`;
+    $("cCap").src = "assets/certificate/" + (lv.cap || C.defaultCap);
+    const progHtml = esc(prog.name).replace("³", "<sup>3</sup>");
+    $("cLine").innerHTML = `<span>Level of <b>${progHtml}</b> with <b>${esc(s.grade || "–")} Grade</b> at</span>`;
+    $("cSchool").innerHTML = `<span>${esc(C.school)}</span>`;
+    $("cDate").textContent = showDate(s.date);
+    const url = C.verifyUrl + encodeURIComponent(s.no || "sample");
+    $("cQr").innerHTML = qrSvg(url);
+    $("cNo").textContent = C.showNumber && s.no ? "No. " + s.no : "";
+
+    const fail = s.pct != null && !s.grade;
+    $("cFail").hidden = !fail;
+    cert.classList.toggle("fail", fail);
+    $("cFail").textContent = fail ? `Final exam score ${s.pct}%. A certificate needs at least ${C.passPct}%: keep practising and try again!` : "";
+    const note = $("note");
+    note.className = "ct-note" + (fail || !s.name || !s.grade ? " warn" : "");
+    note.textContent = !s.name ? "Type the child's name." : fail ? `Below the ${C.passPct}% pass mark: no certificate.` : !s.grade ? "Type the Final exam score to work out the grade." :
+      `QR code opens ${url}`;
+    $("bPrint").disabled = !s.name || !s.grade;
+
+    fit($("cName"), 1380, 112, 64);
+    fit($("cLine"), 1000, 46, 34);
+    window.__certificate = { ...s, url, fail };
+    if (!view) history.replaceState(null, "", "?" + new URLSearchParams({ name: s.name, program: s.program, level: s.level, ...(s.pct != null ? { pct: s.pct } : s.grade ? { grade: s.grade } : {}), date: s.date, ...(noTouched ? { no: s.no } : {}) }));
+  }
+
+  f.program.addEventListener("change", () => { fillLevels(); draw(); });
+  f.no.addEventListener("input", () => { noTouched = f.no.value.trim() !== ""; draw(); });
+  ["name", "level", "pct", "date"].forEach((k) => f[k].addEventListener("input", draw));
+  $("bPrint").addEventListener("click", () => window.print());
+  $("form").addEventListener("submit", (e) => e.preventDefault());
+  window.addEventListener("resize", scale);
+  scale(); draw();
+  document.fonts.ready.then(() => { draw(); document.body.dataset.ready = "1"; });
+})();

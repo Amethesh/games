@@ -11,3 +11,9 @@ Web fonts used by the games:
                       (http://www.gust.org.pl/projects/e-foundry/tex-gyre/), under the
                       GUST Font License (GUST-FONT-LICENSE.txt in this folder), converted
                       to WOFF2 and reduced to the characters the titles use.
+
+  cinzel-decorative-900.woff2  Cinzel Decorative Black (Latin), the child's name on the level
+                      certificate. SIL Open Font License 1.1: CINZEL-OFL-LICENSE.txt.
+  noto-serif-latin.woff2  Noto Serif (variable weight and width, Latin), the certificate
+                      text. SIL Open Font License 1.1: NOTO-SERIF-OFL-LICENSE.txt.
+                      Both from the @fontsource packages.
