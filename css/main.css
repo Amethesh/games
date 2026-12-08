@@ -1,7 +1,8 @@
-/* Free look-alikes for devices without Palatino / Times New Roman (Android, Chromebook).
-   TeX Gyre Pagella and Termes, GUST Font License: see assets/fonts/. */
-@font-face { font-family: "Pagella 10X"; src: url("../assets/fonts/pagella-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "Pagella 10X"; src: url("../assets/fonts/pagella-bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
+/* Roboto (the font of www.the10xschool.com) for all text, SIL Open Font License: see assets/fonts/.
+   One variable file covers every weight from thin to black. */
+@font-face { font-family: "Roboto 10X"; src: url("../assets/fonts/roboto-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+/* Free look-alike for devices without Times New Roman (Android, Chromebook), used for the page titles only.
+   TeX Gyre Termes, GUST Font License: see assets/fonts/. */
 @font-face { font-family: "Termes 10X"; src: url("../assets/fonts/termes-regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Termes 10X"; src: url("../assets/fonts/termes-bold.woff2") format("woff2"); font-weight: 600 900; font-display: swap; }
 
@@ -23,9 +24,9 @@
   --radius: 18px;
   --shadow: 0 6px 20px rgba(20, 40, 90, .12);
   --shadow-lg: 0 14px 40px rgba(20, 40, 90, .18);
-  /* Body text: Palatino (Windows: Palatino Linotype / Book Antiqua; Mac & iPad: Palatino). */
-  --font: "Palatino Linotype", Palatino, "Book Antiqua", "Pagella 10X", serif;
-  /* Top-left page titles: Times New Roman, like the logo. */
+  /* All text: Roboto, like the website. */
+  --font: "Roboto 10X", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Header row (top-left page titles): Times New Roman, like the logo. */
   --font-brand: "Times New Roman", Times, "Termes 10X", serif;
 }
 

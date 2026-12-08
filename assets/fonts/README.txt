@@ -1,9 +1,13 @@
-Web fonts used when a device does not have Palatino or Times New Roman installed:
+Web fonts used by the games:
 
-  pagella-*.woff2  TeX Gyre Pagella (a free font in the style of Palatino)
-  termes-*.woff2   TeX Gyre Termes  (a free font in the style of Times)
+  roboto-latin.woff2  Roboto (variable, weights 100-900, Latin characters), the font of
+                      www.the10xschool.com. Used for all text except the header row.
+                      SIL Open Font License 1.1: ROBOTO-OFL-LICENSE.txt in this folder.
+                      Taken from the @fontsource-variable/roboto package.
 
-Both are from the TeX Gyre collection by GUST e-foundry
-(http://www.gust.org.pl/projects/e-foundry/tex-gyre/), distributed under the
-GUST Font License (GUST-FONT-LICENSE.txt in this folder). The files here were
-converted to WOFF2 and reduced to the characters the games use.
+  termes-*.woff2      TeX Gyre Termes (a free font in the style of Times), used for the
+                      page titles in the header row on devices without Times New Roman.
+                      From the TeX Gyre collection by GUST e-foundry
+                      (http://www.gust.org.pl/projects/e-foundry/tex-gyre/), under the
+                      GUST Font License (GUST-FONT-LICENSE.txt in this folder), converted
+                      to WOFF2 and reduced to the characters the titles use.

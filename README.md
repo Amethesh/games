@@ -142,7 +142,7 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
 
 ## Fonts
 
-Page titles in the top-left corner use **Times New Roman** (like the logo); everything else uses **Palatino**. Devices without these fonts (most Android tablets and Chromebooks) get free look-alikes bundled in `assets/fonts/`: TeX Gyre Termes and TeX Gyre Pagella (GUST Font License, see that folder). Code Echo keeps Atkinson Hyperlegible for its letter-and-number tiles, because that font is designed so look-alike characters (B/8, S/5, Z/2) are easy to tell apart.
+All text uses **Roboto**, the font of www.the10xschool.com, bundled in `assets/fonts/` (SIL Open Font License) so it looks the same on every device. The only exception is the header row: page titles in the top-left corner use **Times New Roman** (like the logo), with the free look-alike TeX Gyre Termes for devices that don't have it (GUST Font License, see that folder). Code Echo keeps Atkinson Hyperlegible for its letter-and-number tiles, because that font is designed so look-alike characters (B/8, S/5, Z/2) are easy to tell apart.
 
 ## Connecting to the10xschool.com (for the web developer)
 
