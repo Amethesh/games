@@ -131,9 +131,21 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
   - Results saved under the old name (`quickMaths`) are counted as FastMaths.
 - **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
 
-## Final exams (in progress)
+## Final exams
 
-`data/m3-final-exams-DRAFT.xlsx` has the five M3 Genius final exams (Beginner to Master) typed from the Google Forms, with answers. Memory questions are recall-only: the child recalls the workbook lists using the technique taught in class, and the app does not show the lists. To copy the answer keys, marks and pictures straight out of the Google Forms, use the Apps Script in `tools/google-forms/` (step-by-step guide in its README).
+`exam.html` (hub: **📝 Final exam**) is the M3 Genius final exam for Beginner, Mover, Explorer, Builder and Master, typed from the Google Forms. Share a link with the level and name filled in, e.g. `exam.html?level=Explorer&name=Aarav`.
+
+- **For the child:** choose the level, then answer one question at a time with Back / Next, or tap a question number to jump. 🚩 marks a question to check later. Before handing in, a check screen lists unanswered and flagged questions.
+- **No time limit.** The form's time (40 min to 1 hour) is shown as a guide; the time taken is recorded (only while the page is open).
+- **Saves itself** after every answer. Closing the page loses nothing: the start screen offers **Carry on** (or Start again).
+- **First attempt is official** (`exams.firstAttemptOfficial`). Later attempts are marked Practice. The teacher can make any attempt the official one.
+- **The child sees** the score, marks, and how many were right in each part, **never the correct answers**. A check code (like the games) is fixed when the exam is handed in.
+- **Answer types:** numbers (spaces, commas, $ / ₹ and units like "grams" are ignored; divisions have Answer + Remainder boxes, e.g. 7 R 32), multiple choice, pictures (colour squares, the maze, emoji drawings), true / false (Beejank: May be correct / Wrong), the number grids (tap a letter, then its number; 1 mark per letter), fill in the blank and short answers (small spelling slips accepted, plus the extra answers in "Also accept"), and written answers for the teacher.
+- **Memory questions** have no study screen: the child recalls the workbook lists with the technique from class. Peg questions show the peg pictures (⬆️ 🦋 🕷️ ⛵ 🐟 🤡 🍦 🏁 🍽️).
+- **Teacher review** (`exam.html?review=1`, or **📝 Exam results** on the hub and the dashboard): every attempt on this device; each answer next to the correct one (red = wrong); marks for written answers; **Mark right / Mark wrong** for anything the app marked unfairly; **🎓 Certificate** opens the certificate already filled in, once the attempt is official, fully marked and at least 70%. Optional PIN: `exams.teacherPin`. The dashboard's Final exam readiness card lists each child's exams.
+- **Questions and answers** come from `data/m3-final-exams-DRAFT.xlsx`. After a change, run `python3 tools/build_exams.py` (it writes `js/data/exams-m3.js` and prints the marks per level). **Marks** (column I): empty = 1 mark (grids: 1 per letter), 0 = not marked. **Until the Apps Script sheet arrives every question is 1 mark**, so totals are 33 / 38 / 39 / 52 / 50 instead of the forms' 35 / 40 / 45 / 60 / 60. Copy the real marks into column I and rebuild. To copy the answer keys, marks and pictures straight out of the Google Forms, use the Apps Script in `tools/google-forms/` (step-by-step guide in its README).
+- **Pictures:** the maze is the original (`assets/exams/`); the Beginner object drawings are emoji until the form's pictures arrive.
+- **Not in the offline app yet:** photo upload (the Master mind map is shown on paper and marked by the teacher), and Vedic Maths exams (add a workbook in the same layout).
 
 ## Level certificate
 
@@ -190,6 +202,8 @@ It is delivered in three ways, so you can use whichever suits the website:
 - **This browser:** saved under `localStorage["tenx.history"]` and shown on the hub page.
 
 Raw round data is always included, so scores can be recomputed if the scoring rules change later.
+
+**Final exams on the website.** `exam.html` sends each handed-in exam the same ways: `postMessage` to the parent page and a `tenx:exam-result` DOM event (record type `tenx:exam-result`: level, answers, marks per part, score, time, official/practice). On this device they are in `localStorage["tenx.exams"]` (unfinished exams in `tenx.exam.drafts`). For real exams, the website should: open the exam only when the teacher enables it, keep one official attempt per child and level, and mark on the server (the answer key in `js/data/exams-m3.js` is only lightly scrambled). `window.TENX_STUDENT` (as for the games) fills in the child's name.
 
 **Certificates by email.** When a child's Final exam is marked and the score is at least the pass mark (`certificate.passPct`): issue a certificate number, store it with the child, programme, level, score, grade and date, then open
 `certificate.html?view=1&name=…&program=m3&level=Beginner&pct=92&date=2026-11-26&no=M3-BEG-2611-K3F9`
