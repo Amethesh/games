@@ -561,6 +561,12 @@ const oneTeam = () => S.teams.length === 1;
 const teamOf = (i) => i % S.teams.length;
 const poolOf = (topic) => POOL[topic === "mixed" ? "all" : topic];
 
+/* Give every turn a round type. Each team (or each child, in whole-class play) takes the types in turn,
+   starting from a random one, and each round mixes the types across the teams in a random order. */
+function planTypes(total, tc, list) {
+  const types = shuffle(list.slice()), k = types.length, order = shuffle([...Array(tc).keys()]), off = Math.floor(Math.random() * k);
+  return Array.from({ length: total }, (_, i) => types[(order[i % tc] + Math.floor(i / tc) + off) % k]);
+}
 function buildQueue() {
   const st = S.settings, total = st.teamCount === 1 ? st.pics : st.teamCount * st.turns;
   /* "pp-used" lists shown pictures, oldest first. New pictures come first; when they run out,
@@ -572,8 +578,8 @@ function buildQueue() {
   const picks = shuffle(fresh.concat(oldest).slice(0, total));
   const pickedWords = new Set(picks.map((p) => p.word));
   store.set("pp-used", used.filter((w) => !pickedWords.has(w)).concat(picks.map((p) => p.word)));
-  const types = shuffle(st.types.slice()), tc = st.teamCount;
-  return picks.map((p, i) => ({ ...p, type: types[(i + Math.floor(i / tc)) % types.length] }));
+  const plan = planTypes(picks.length, st.teamCount, st.types);
+  return picks.map((p, i) => ({ ...p, type: plan[i] }));
 }
 function startGame() {
   const st = S.settings;

@@ -682,10 +682,15 @@ function makeRound(type, item, level, pool) {
   }
   return { type, topic: item.topic, answer: item, clues: item.clues };
 }
+/* Give every turn a round type. Each team (or each child, in whole-class play) takes the types in turn,
+   starting from a random one, and each round mixes the types across the teams in a random order. */
+function planTypes(total, tc, list) {
+  const types = shuffle(list.slice()), k = types.length, order = shuffle([...Array(tc).keys()]), off = Math.floor(Math.random() * k);
+  return Array.from({ length: total }, (_, i) => types[(order[i % tc] + Math.floor(i / tc) + off) % k]);
+}
 function buildQueue() {
   const st = S.settings, tc = st.teamCount, total = tc === 1 ? st.pics : tc * st.turns;
-  const types = shuffle(st.types.slice());
-  const plan = Array.from({ length: total }, (_, i) => types[(i + Math.floor(i / tc)) % types.length]);
+  const plan = planTypes(total, tc, st.types);
   const pool = poolOf(st.topic);
   const riddles = RIDDLES.filter((r) => st.topic === "mixed" || r.topic === st.topic);
   const whoPicks = pickFresh(riddles, plan.filter((t) => t === "who").length, "pz-who-used");
