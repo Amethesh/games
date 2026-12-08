@@ -131,6 +131,10 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
   - Results saved under the old name (`quickMaths`) are counted as FastMaths.
 - **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
 
+## Final exams (in progress)
+
+`data/m3-final-exams-DRAFT.xlsx` has the five M3 Genius final exams (Beginner to Master) typed from the Google Forms, with answers. Memory questions are recall-only: the child recalls the workbook lists using the technique taught in class, and the app does not show the lists. To copy the answer keys, marks and pictures straight out of the Google Forms, use the Apps Script in `tools/google-forms/` (step-by-step guide in its README).
+
 ## Level certificate
 
 `certificate.html` (linked from the hub) makes the **certificate of completion** for a level, in the school's design (A4 landscape): the child's name, the level badge and graduation cap, "Level of M³ Genius Program / Vedic Mathematics with … Grade at The 10X School, Madurai, India", the date, the founder's signature and a **QR code**.
