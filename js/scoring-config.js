@@ -460,7 +460,7 @@ window.TENX_CONFIG = {
       // numbers = range; lookalike = include easy-to-mix pairs (36 / 63 / 37). letterSpan = letters picked from a window this wide.
       rounds: [
         { level: "easy", groups: 5, size: 3, kinds: "alt", order: "asc", numbers: [1, 20], letterSpan: 10, fall: 12 },
-        { level: "medium", groups: 5, size: 5, kinds: "alt", order: "desc", numbers: [1, 50], letterSpan: 14, fall: 14 },
+        { level: "medium", groups: 5, size: 5, kinds: "alt", order: "desc", numbers: [1, 50], letterSpan: 14, fall: 10 },
         { level: "hard", groups: 8, size: 5, kinds: "alt", order: "switch", switchEvery: 2, numbers: [1, 99], lookalike: true, letterSpan: 9, fall: 9 }
       ],
       practice: { level: "easy", groups: 2, size: 3, kinds: "alt", order: "asc", numbers: [1, 10], letterSpan: 6, fall: 14 }
