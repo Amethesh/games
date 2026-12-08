@@ -366,6 +366,8 @@ button.mh-card:disabled { cursor: default; }
 .pb-opt.dim { opacity: .45; }
 .pb-opt:disabled { cursor: default; }
 .pb-num { font-size: 1.9rem; font-weight: 800; color: var(--ink); padding: 6px 0; }
+.pb-box.nl-good { border: 3px solid var(--ok); background: #effaf2; color: var(--ok); }
+.pb-box.nl-show { border: 3px solid var(--blue); background: #eef4ff; color: var(--blue); }
 .pb-why { min-height: 1.5em; text-align: center; font-weight: 600; color: var(--ink); max-width: 640px; }
 @media (max-width: 560px) { .pb-opts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pb-box { min-width: 42px; height: 46px; font-size: 1.25rem; } .pb-box.pb-tile { height: 40px; padding: 0 2px; } .pb-seq { gap: 4px; flex-wrap: wrap; justify-content: center; } .pb-q { padding: 10px 8px; } }
 @media (hover: none) { .pb-opt kbd { display: none; } }

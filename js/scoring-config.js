@@ -9,7 +9,7 @@
  * e.g. for 4 items: 0 wrong → 100%, 1 wrong → 80%, 2 → 50%, 3 → 0%.
  */
 window.TENX_CONFIG = {
-  version: 7,  // bump whenever scoring rules change (saved with every result)
+  version: 8,  // bump whenever scoring rules change (saved with every result)
 
   // Public address of the games folder, used in links that teachers copy and share,
   // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
@@ -341,34 +341,34 @@ window.TENX_CONFIG = {
       measures: "Pattern & spatial reasoning",
       // 10 puzzles, generated fresh every game. 1 point each → % correct. Types:
       //   mirror   – pick the mirror image of a grid (hard grids have arrows, which flip too)
-      //   numbers  – what comes next in a number pattern
       //   shapes   – what comes next in a shape pattern (turning, counting, colours)
       //   negative – pick the negative of a grid (dark ↔ light)
       //   combo    – pick the mirror image of the negative
+      // (Number patterns moved to their own game, Number Logic, in scoring config version 8.)
       // Standard is for older children; Junior (about 4½–9) uses only easy/medium puzzles, no arrows, more time.
       rounds: [
         { type: "mirror", level: "easy", seconds: 20 },
-        { type: "numbers", level: "easy", seconds: 20 },
+        { type: "shapes", level: "easy", seconds: 20 },
         { type: "negative", level: "easy", seconds: 20 },
-        { type: "shapes", level: "medium", seconds: 25 },
         { type: "mirror", level: "medium", seconds: 25 },
-        { type: "numbers", level: "medium", seconds: 25 },
+        { type: "shapes", level: "medium", seconds: 25 },
         { type: "negative", level: "medium", seconds: 25 },
-        { type: "shapes", level: "hard", seconds: 30 },
         { type: "mirror", level: "hard", seconds: 30 },
+        { type: "shapes", level: "hard", seconds: 30 },
+        { type: "negative", level: "hard", seconds: 30 },
         { type: "combo", level: "hard", seconds: 30 }
       ],
       junior: [
         { type: "mirror", level: "easy", seconds: 30 },
-        { type: "numbers", level: "easy", seconds: 30 },
-        { type: "negative", level: "easy", seconds: 30 },
         { type: "shapes", level: "easy", seconds: 30 },
+        { type: "negative", level: "easy", seconds: 30 },
         { type: "mirror", level: "easy", seconds: 30 },
-        { type: "numbers", level: "easy", seconds: 30 },
-        { type: "negative", level: "medium", seconds: 35 },
-        { type: "shapes", level: "medium", seconds: 35 },
+        { type: "shapes", level: "easy", seconds: 30 },
+        { type: "negative", level: "easy", seconds: 30 },
         { type: "mirror", level: "medium", seconds: 35, arrows: false },
-        { type: "numbers", level: "medium", seconds: 35 }
+        { type: "shapes", level: "medium", seconds: 35 },
+        { type: "negative", level: "medium", seconds: 35 },
+        { type: "shapes", level: "medium", seconds: 35 }
       ],
       practice: [
         { type: "mirror", level: "easy", seconds: 40 },
@@ -399,6 +399,31 @@ window.TENX_CONFIG = {
       ],
       equalShare: 0.3, // about 3 rounds in 10 are "Equal"
       practice: { level: "easy", perSide: 4, diff: 2, show: 4, answer: 10 }
+    },
+
+    numberLogic: {
+      category: "logic",
+      measures: "Number reasoning",
+      // Number patterns, generated fresh every game: pick what comes next, or the missing number (shown as ?), from 4 choices.
+      // The wrong choices are near-misses (a likely mistake, or 1, 2 or 10 away). 1 point per round → % correct.
+      //   easy   – add or take away 1–5, count in 2s / 5s / 10s
+      //   medium – missing number, gaps that grow, doubling, halving, square numbers
+      //   hard   – two rules taking turns, add the two before, two patterns mixed, ×2 ± 1, ×3, squares ± 1, missing number
+      //   super  – gaps that double, cubes, primes, n × (n + 1), + then −, ×2 ×3 ×4, ×3 − 1, two mixed patterns with doubling
+      // A puzzle type is not repeated in the same game. seconds = time to answer.
+      rounds: [
+        { level: "easy", seconds: 20 },
+        { level: "easy", seconds: 20 },
+        { level: "easy", seconds: 20 },
+        { level: "medium", seconds: 25 },
+        { level: "medium", seconds: 25 },
+        { level: "hard", seconds: 35 },
+        { level: "hard", seconds: 35 },
+        { level: "hard", seconds: 35 },
+        { level: "super", seconds: 45 },
+        { level: "super", seconds: 45 }
+      ],
+      practice: { level: "easy", seconds: 40 }
     },
 
     alphanumeric: {

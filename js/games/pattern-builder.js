@@ -1,4 +1,4 @@
-/* Pattern Builder — logic: mirror images, what comes next (numbers & shapes), negative images.
+/* Pattern Builder — logic: mirror images, what comes next (shapes), negative images.
    Every puzzle is generated fresh. Four choices; the wrong ones are near-misses (one rule broken, one square changed). */
 (function () {
   const cfg = window.TENX_CONFIG.games.patternBuilder;
@@ -106,34 +106,6 @@
     }
   }
 
-  // number patterns: [sequence shown, answer, rule text, likely-mistake answer]
-  function makeNumbers(level) {
-    const gen = {
-      easy: [
-        () => { const a = 2 + rnd(15), d = 2 + rnd(8); const s = [0, 1, 2, 3].map((i) => a + i * d); return [s, a + 4 * d, `Add ${d} each time.`, a + 4 * d + d]; },
-        () => { const d = 2 + rnd(6), a = 4 * d + 10 + rnd(20); const s = [0, 1, 2, 3].map((i) => a - i * d); return [s, a - 4 * d, `Take away ${d} each time.`, a - 3 * d]; }
-      ],
-      medium: [
-        () => { const a = 1 + rnd(6), g = 2 + rnd(3), st = 1 + rnd(2); const s = [a]; let gap = g; for (let i = 0; i < 4; i++) { s.push(s[s.length - 1] + gap); gap += st; } const ans = s.pop(); return [s, ans, `The gaps grow by ${st} each time.`, s[3] + (gap - st - st)]; },
-        () => { const a = 1 + rnd(4), m = pickOne([2, 3]); const s = [a, a * m, a * m * m, a * m ** 3]; return [s, a * m ** 4, `Multiply by ${m} each time.`, a * m ** 3 + (a * m ** 3 - a * m * m)]; },
-        () => { const k = 1 + rnd(4); const s = [k, k + 1, k + 2, k + 3].map((x) => x * x); return [s, (k + 4) ** 2, "Square numbers: each number times itself.", s[3] + (s[3] - s[2])]; }
-      ],
-      hard: [
-        () => { const a = 1 + rnd(5), add = 1 + rnd(3); const s = [a]; for (let i = 0; i < 4; i++) s.push(i % 2 === 0 ? s[s.length - 1] * 2 : s[s.length - 1] + add); const ans = s.pop(); return [s, ans, `Two rules take turns: ×2, then +${add}.`, s[3] * 2]; },
-        () => { const a = 1 + rnd(4), b = a + 1 + rnd(3); const s = [a, b]; while (s.length < 5) s.push(s[s.length - 1] + s[s.length - 2]); const ans = s.pop(); return [s, ans, "Add the two numbers before.", s[3] + (s[3] - s[2])]; },
-        () => { const k = 1 + rnd(3); const s = [k, k + 1, k + 2, k + 3].map((x) => x * x + 1); return [s, (k + 4) ** 2 + 1, "Square numbers plus 1.", (k + 4) ** 2]; }
-      ]
-    }[level];
-    for (let t = 0; t < 30; t++) {
-      const [seq, ans, rule, mistake] = pickOne(gen)();
-      if (ans <= 0 || seq.some((x) => x <= 0)) continue;
-      const cands = [mistake, ans + 1, ans - 1, ans + 2, ans - 2, ans + 10].filter((x) => x > 0 && x !== ans);
-      const wrong = [...new Set(cands)].slice(0, 3);
-      if (wrong.length < 3) continue;
-      return { title: "What comes next?", ask: "Find the rule.", q: { seq }, answer: ans, wrong, why: `${rule} So the next number is ${ans}.` };
-    }
-  }
-
   // shape patterns: tiles {shape, rot, dots, color}
   const SHAPES = { arrow: "M-16 -6 H4 V-15 L18 0 L4 15 V6 H-16 Z", tri: "M0 -17 L16 12 L-16 12 Z", flag: "M-12 -16 V16 M-12 -16 L14 -8 L-12 0", key: "M-15 -6 H8 L15 0 L8 6 H-15 Z" };
   const COLS = ["#1e88e5", "#e5484d", "#2fa84f", "#fbc02d", "#8e24aa"];
@@ -182,7 +154,6 @@
     if (R.type === "mirror") return { kind: "grid", ...makeMirror(R.level, R.arrows !== false) };
     if (R.type === "negative") return { kind: "grid", ...makeNegative(R.level) };
     if (R.type === "combo") return { kind: "grid", ...makeCombo() };
-    if (R.type === "numbers") return { kind: "num", ...makeNumbers(R.level) };
     return { kind: "tile", ...makeShapes(R.level) };
   }
 
@@ -204,10 +175,10 @@
   TenX.game({
     id: "patternBuilder",
     title: "Pattern Builder",
-    rounds: "10 puzzles: mirror images, what comes next, and negative images.",
+    rounds: "10 puzzles: mirror images, what comes next with shapes, and negative images.",
     howTo: [
       "<b>Mirror image:</b> imagine the grid folded over the red line. Arrows turn round too!",
-      "<b>What comes next:</b> find the rule in the numbers or shapes. Sometimes there are two rules at once.",
+      "<b>What comes next:</b> find the rule in the shapes: turning, dots, colours. Sometimes there are two or three rules at once.",
       "<b>Negative:</b> dark squares become light, light squares become dark.",
       "Tap the right answer from 4 choices (keys <b>1</b>–<b>4</b> on a keyboard). Each puzzle is new every time!"
     ],
@@ -217,7 +188,7 @@
       const version = (ctx.settings && ctx.settings.version) || "standard";
       const rounds = ctx.practice ? cfg.practice : version === "junior" ? cfg.junior : cfg.rounds;
       const results = [], raw = [];
-      const typeName = { mirror: "Mirror", numbers: "Numbers", shapes: "Shapes", negative: "Negative", combo: "Mirror of negative" };
+      const typeName = { mirror: "Mirror", shapes: "Shapes", negative: "Negative", combo: "Mirror of negative" };
       for (let ri = 0; ri < rounds.length; ri++) {
         const R = rounds[ri];
         ctx.setRound(ri + 1, rounds.length, ctx.practice ? "Practice" : null);
@@ -226,9 +197,8 @@
         const opts = ctx.shuffle([{ v: P.answer, ok: true }, ...P.wrong.map((w) => ({ v: w, ok: false }))]);
         const narrow = ctx.stage.clientWidth < 560;
         const qSize = narrow ? 120 : 150, oSize = narrow ? 86 : 104;
-        const render = (v, size, mirror) => (P.kind === "grid" ? gridHtml(v, size, mirror) : P.kind === "num" ? `<span class="pb-num">${v}</span>` : tileSvg(v, narrow ? 32 : 42));
+        const render = (v, size, mirror) => (P.kind === "grid" ? gridHtml(v, size, mirror) : tileSvg(v, narrow ? 32 : 42));
         const question = P.kind === "grid" ? gridHtml(P.q.grid, qSize, P.q.mirror)
-          : P.kind === "num" ? `<div class="pb-seq">${P.q.seq.map((x) => `<span class="pb-box">${x}</span>`).join("")}<span class="pb-box pb-qm">?</span></div>`
           : `<div class="pb-seq">${P.q.tiles.map((t) => `<span class="pb-box pb-tile">${tileSvg(t, narrow ? 24 : 40)}</span>`).join("")}<span class="pb-box pb-tile pb-qm">?</span></div>`;
         ctx.stage.innerHTML = `<div class="pb-wrap">
           <div class="pb-head"><span class="oo-level ${R.level}">${R.level}</span><b>${esc(P.title)}</b></div>
@@ -268,5 +238,5 @@
   });
 
   // for tests
-  window.__patternBuilder = { makeMirror, makeNegative, makeCombo, makeNumbers, makeShapes, flipH, flipV, invert, key };
+  window.__patternBuilder = { makeMirror, makeNegative, makeCombo, makeShapes, flipH, flipV, invert, key };
 })();
