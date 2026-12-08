@@ -449,6 +449,23 @@ window.TENX_CONFIG = {
       practice: { level: "easy", cards: 3, letters: "start", show: 3, answer: 10 }
     },
 
+    catchBalloons: {
+      category: "speed",
+      measures: "Quick ordering",
+      // Water balloons with numbers or letters fall in groups. The child catches (taps) them in the order the note says:
+      // asc = small → big / A → Z, desc = big → small / Z → A. The next to catch is the smallest (or biggest) still in the sky.
+      // Right catch +1, wrong catch −1 (it keeps falling), missed 0. Round % = (right − wrong) ÷ balloons, never below 0.
+      // Game score = average of the rounds. groups × size = balloons. kinds "alt" = number group, then letter group, …
+      // order "switch" = changes every `switchEvery` groups. fall = seconds from the top of the sky to the ground.
+      // numbers = range; lookalike = include easy-to-mix pairs (36 / 63 / 37). letterSpan = letters picked from a window this wide.
+      rounds: [
+        { level: "easy", groups: 5, size: 3, kinds: "alt", order: "asc", numbers: [1, 20], letterSpan: 10, fall: 8 },
+        { level: "medium", groups: 5, size: 5, kinds: "alt", order: "desc", numbers: [1, 50], letterSpan: 14, fall: 7 },
+        { level: "hard", groups: 8, size: 5, kinds: "alt", order: "switch", switchEvery: 2, numbers: [1, 99], lookalike: true, letterSpan: 9, fall: 6 }
+      ],
+      practice: { level: "easy", groups: 2, size: 3, kinds: "alt", order: "asc", numbers: [1, 10], letterSpan: 6, fall: 10 }
+    },
+
     rapidOrder: {
       category: "speed",
       measures: "Visual search speed",
