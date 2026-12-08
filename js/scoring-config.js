@@ -78,7 +78,7 @@ window.TENX_CONFIG = {
 
   // Level completion certificate (certificate.html), given for a Final exam score of at least `passPct`.
   // The QR code opens verifyUrl + the certificate number, where the website confirms the certificate.
-  // GRADES ARE A DRAFT until the school confirms them: [lowest %, grade], highest first.
+  // Grades (confirmed by the school): [lowest %, grade], highest first. Below passPct: no certificate.
   certificate: {
     passPct: 70,
     grades: [[95, "A+"], [90, "A"], [85, "B+"], [80, "B"], [75, "C+"], [70, "C"]],
