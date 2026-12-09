@@ -61,8 +61,8 @@ OVERRIDES = {
     # --- Builder model (corrected form, 9 Dec)
     (15, 48): {"text": "Find out the answer: 🏁 + 🍦 − 🦈 + 🤡 + 🕷️", "answer": "25",
                "note": "Peg pictures from the school's sheet: flag 7 + ice-cream 9 − fish 5 + clown 6 + spider 8 = 25."},
-    (15, 51): {"choices": "Dinner | Train | Mars | Forest", "note": "Choices made from Journey System words used in the forms. Please check."},
-    (15, 52): {"choices": "Dinosaur | Diamond | Vegetables | Rain", "note": "Choices made from Journey System words used in the forms. Please check."},
+    (15, 51): {"choices": "Dinner | Train | Mars | Forest", "note": "Choices made from Journey System words used in the forms (confirmed by the school)."},
+    (15, 52): {"choices": "Dinosaur | Diamond | Vegetables | Rain", "note": "Choices made from Journey System words used in the forms (confirmed by the school)."},
     (13, 31): {"answer": "Wrong", "note": "The form's key said 'May be correct'; the school confirmed it is Wrong."},
     (13, 38): {"type": "Waiting for picture", "note": "The form shows this question only as a picture: " + PICTURE},
     # --- Builder revision 2 (word problems)
