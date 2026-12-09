@@ -96,8 +96,9 @@ window.TENX_CONFIG = {
     // Who signs: the founder or a trainer. brands: which brands they sign for. signature: a transparent PNG in
     // assets/certificate/ ("" = no signature yet: the name and role are printed on their own).
     signers: [
-      { id: "karthik", name: "Karthik Subramanian", role: "Founder & Mentor", signature: "sig-karthik.png", brands: ["10x"] },
-      { id: "devi-sri", name: "Devi Sri", role: "Founder & Mentor", signature: "", brands: ["beads-brain"] }
+      { id: "karthik", name: "Karthik Babu", role: "Founder & Mentor", signature: "sig-karthik.png", brands: ["10x"] },
+      { id: "minu", name: "Minu", role: "Trainer", signature: "", brands: ["10x"] },
+      { id: "devi-sri", name: "Devi Sri", role: "Founder & Mentor", signature: "sig-devi-sri.png", brands: ["beads-brain"] }
     ],
     verifyUrl: "https://the10xschool.com/verify/",
     showNumber: true,   // print the certificate number under the QR code
