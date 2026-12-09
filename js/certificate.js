@@ -169,7 +169,9 @@
     const br = BRANDS[s.brand] || {}, sg = founderOf(s.brand), tr = SIGNERS.find((x) => x.id === s.signer && x.id !== sg.id);
     $("cSchool").innerHTML = `<span>${esc(br.school || C.school || "")}</span>`;
     const img = (el, file) => { el.hidden = !file; if (file) el.src = "assets/certificate/" + file; };
-    img($("cLogo"), br.logo); img($("cWm"), br.watermark); img($("cSig"), sg.signature); img($("cSeal"), br.seal);
+    img($("cLogo"), br.logo); img($("cWm"), br.watermark);
+    const [wmTop, wmWidth] = br.watermarkBox || [312, 700];
+    Object.assign($("cWm").style, { top: wmTop + "px", width: wmWidth + "px" }); img($("cSig"), sg.signature); img($("cSeal"), br.seal);
     img($("cPoweredImg"), br.poweredByImage);
     $("cSigner").textContent = sg.name || "";
     $("cRole").textContent = sg.role || "";
