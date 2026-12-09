@@ -93,7 +93,10 @@ def build_question(level, row, paper=None):
     q = {"id": qid, "no": int(no), "section": section, "type": kind}
     key = {}
     answer = None if answer in (None, "") else str(answer).strip()
-    accept = [a.strip() for a in str(accept or "").split("|") if a.strip()]
+    # "any 2 of: Bharati / Bharathi, Krishna, Tirthaji / Tirtha": at least 2 parts of a name, any order, each
+    # part with its own spellings (small slips are accepted too).
+    parts = re.match(r"^any (\d+) of:\s*(.+)$", str(accept or "").strip(), re.I)
+    accept = [] if parts else [a.strip() for a in str(accept or "").split("|") if a.strip()]
 
     if kind == "fill" and not answer:          # no agreed answer yet: the teacher marks it
         kind = q["type"] = "teacher"
@@ -151,6 +154,10 @@ def build_question(level, row, paper=None):
     elif kind in ("short", "fill"):
         q["text"] = text
         key = {"a": answer, "ok": accept}
+        if parts:
+            key["need"] = int(parts.group(1))
+            key["parts"] = [[w.strip() for w in p.split("/") if w.strip()] for p in parts.group(2).split(",")]
+            assert 1 <= key["need"] <= len(key["parts"]), (level, no)
     else:  # teacher, upload
         q["text"] = text
         if kind == "upload":

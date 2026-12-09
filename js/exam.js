@@ -89,6 +89,12 @@
     const tol = w.length >= 10 ? 2 : w.length >= 5 ? 1 : 0;
     return g === w || lev(g, w) <= tol;
   }
+  /** "At least 2 parts of the name, any order": each word typed is checked against each part's spellings. */
+  function partsMatch(given, key) {
+    const typed = String(given).split(/[^A-Za-z\u00C0-\u024F]+/).filter(Boolean);
+    const hit = key.parts.filter((alts) => typed.some((t) => alts.some((w) => wordMatch(t, w))));
+    return hit.length >= key.need;
+  }
   const answered = (q, a) => {
     if (a == null) return false;
     if (q.type === "grid") return q.letters.every((L) => a[L] != null);
@@ -112,7 +118,7 @@
       const all = [key.a, ...(key.ok || [])];
       const ok = q.type === "number" ? all.some((w) => numMatch(a, w))
         : q.type === "mcq" ? all.includes(a)
-        : all.some((w) => wordMatch(a, w));
+        : key.parts ? partsMatch(a, key) : all.some((w) => wordMatch(a, w));
       got = ok ? max : 0;
     }
     if (ov === true) got = max; else if (ov === false) got = 0;
@@ -668,6 +674,8 @@
     const k = keyOf(q);
     if (!k) return `<span class="muted">${q.type === "upload" ? "On paper" : "Teacher marks"}</span>`;
     if (q.type === "grid") return Object.entries(k.a).map(([L, v]) => `${L} ${v}`).join(" · ");
+    if (k.parts) return esc(k.a) + ` <small class="muted">(${k.parts.length === 1 ? `any answer with “${esc(k.parts[0][0])}”`
+      : `or any ${k.need} of ${k.parts.map((p) => esc(p[0])).join(", ")}, any order`})</small>`;
     return esc(k.a) + (k.ok && k.ok.length ? ` <small class="muted">(also: ${k.ok.map(esc).join(", ")})</small>` : "");
   }
 
