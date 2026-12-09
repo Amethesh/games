@@ -63,6 +63,7 @@ OVERRIDES = {
                "note": "Peg pictures from the school's sheet: flag 7 + ice-cream 9 − fish 5 + clown 6 + spider 8 = 25."},
     (15, 51): {"choices": "Dinner | Train | Mars | Forest", "note": "Choices made from Journey System words used in the forms. Please check."},
     (15, 52): {"choices": "Dinosaur | Diamond | Vegetables | Rain", "note": "Choices made from Journey System words used in the forms. Please check."},
+    (13, 31): {"answer": "Wrong", "note": "The form's key said 'May be correct'; the school confirmed it is Wrong."},
     (13, 38): {"type": "Waiting for picture", "note": "The form shows this question only as a picture: " + PICTURE},
     # --- Builder revision 2 (word problems)
     (14, 22): {"answer": "639480", "note": "876 × 730 days."},
@@ -100,8 +101,8 @@ OVERRIDES = {
     (24, 34): {"answer": "66795", "note": "1 + 2 + … + 365 = 365 × 366 ÷ 2. Please check (365 days)."},
     (24, 35): {"answer": "5/11", "note": "1 − 6/11 litre."},
     (24, 37): {"answer": "34", "note": "442 ÷ 13 cm."},
-    (24, 39): {"type": "Teacher marks", "note": "The question has a mistake: 34, 36, 38 … never reaches 83 (odd). The teacher marks it until it is fixed."},
-    (24, 40): {"type": "Teacher marks", "note": "The question has a mistake: 77, 79, 81 … never reaches 208 (even). The teacher marks it until it is fixed."},
+    (24, 39): {"answer": "1533", "note": "School's method: add up to 84 (1534), then take away 1 = 1533."},
+    (24, 40): {"answer": "9580", "note": "School's method: add up to 209 (9581), then take away 1 = 9580."},
     (24, 44): {"answer": "130", "note": "1571 ÷ 12 = 130 full packets (11 left over)."},
     (24, 45): {"answer": "76950", "note": "475 × 162."},
     (24, 46): {"answer": "38.4", "note": "√1474.56 metres."},
@@ -165,9 +166,9 @@ def convert(ws, tab):
         if re.match(r"^Verify (?:answer )?using Beejank", text, re.I):
             row["text"] = "Verify answer using Beejank: " + flatten(re.sub(r"^Verify (?:answer )?using Beejank\s*:?", "", text, flags=re.I))
             want, total = beejank(row["text"].split(":", 1)[1])
-            kind, row["choices"], row["answer"] = "True / False", "May be correct | Wrong", str(correct or "").strip()
+            kind, row["choices"], row["answer"] = "True / False", "May be correct | Wrong", o.get("answer") or str(correct or "").strip()
             stated = row["text"].split("=")[-1].strip()
-            row["note"] = f"Beejank says '{want}' (the real total is {total})."
+            row["note"] = f"Beejank says '{want}' (the real total is {total})." + (" " + o["note"] if o.get("note") else "")
             if row["answer"] != want: row["check"], row["note"] = True, row["note"] + f" The form's key says '{row['answer']}'."
         elif kind == "Waiting for picture" or text in ("None", "") or (typ in ("Checkboxes", "Multiple choice", "Drop-down") and any(c.startswith("Option ") for c in split_choices(choices))):
             kind = "Waiting for picture"
