@@ -4,7 +4,8 @@
  * address and view=1, and print it to PDF on the server to email it:
  *   certificate.html?view=1&name=A.D.%20Vedhaanth&program=m3&level=Beginner&pct=92&date=2026-11-26&no=M3-BEG-2611-K3F9
  * (number format: programme-level-YYMM-code, e.g. M3-BEG-2611-K3F9)
- * brand= (10x or a partner's key) and signer= (a trainer's id) pick the logo, footer and signature (see
+ * brand= (10x or a partner's key) picks the logo, footer and founder's signature; signer= (a trainer's id) adds the
+ * trainer's signature (none, or the founder's id = the founder only) (see
  * certificate.brands and certificate.signers in js/scoring-config.js); without them the admin's last choice is used.
  * `grade=` can be given instead of `pct=`. Without `no=`, a number is made from the details (the website should
  * issue and store its own, so the QR code can be checked at verifyUrl + number).
@@ -73,10 +74,14 @@
   const remember = (k, v) => { try { localStorage.setItem("tenx.cert." + k, v); } catch (e) { /* ignore */ } };
   const recall = (k) => { try { return localStorage.getItem("tenx.cert." + k); } catch (e) { return null; } };
   f.brand.innerHTML = Object.keys(BRANDS).map((k) => `<option value="${k}">${esc(BRANDS[k].name)}</option>`).join("");
+  const founderOf = (brand) => SIGNERS.find((x) => x.id === (BRANDS[brand] || {}).founder) || SIGNERS.find((x) => !x.brands || x.brands.includes(brand)) || {};
+  // Trainers of the chosen brand; "" = no separate trainer (the founder signs alone).
   function fillSigners(sel) {
-    const list = SIGNERS.filter((x) => !x.brands || x.brands.includes(f.brand.value));
-    f.signer.innerHTML = list.map((x) => `<option value="${esc(x.id)}" title="${esc(x.role || "")}">${esc(x.name)}</option>`).join("") || `<option value="">(none)</option>`;
-    if (sel && list.some((x) => x.id === sel)) f.signer.value = sel;
+    const founder = founderOf(f.brand.value);
+    const list = SIGNERS.filter((x) => (!x.brands || x.brands.includes(f.brand.value)) && x.id !== founder.id);
+    f.signer.innerHTML = `<option value="">${founder.name ? esc(founder.name) + " only (founder)" : "None"}</option>` +
+      list.map((x) => `<option value="${esc(x.id)}" title="${esc(x.role || "")}">${esc(x.name)}</option>`).join("");
+    f.signer.value = sel && list.some((x) => x.id === sel) ? sel : "";
   }
   const brandIn = params.get("brand") || (!view && recall("brand"));
   if (brandIn && BRANDS[brandIn]) f.brand.value = brandIn;
@@ -161,17 +166,21 @@
     $("cCap").src = "assets/certificate/" + (lv.cap || C.defaultCap);
     const progHtml = esc(prog.name).replace("³", "<sup>3</sup>");
     $("cLine").innerHTML = `<span>Level of <b>${progHtml}</b> with <b>${esc(s.grade || "–")} Grade</b> at</span>`;
-    const br = BRANDS[s.brand] || {}, sg = SIGNERS.find((x) => x.id === s.signer) || {};
+    const br = BRANDS[s.brand] || {}, sg = founderOf(s.brand), tr = SIGNERS.find((x) => x.id === s.signer && x.id !== sg.id);
     $("cSchool").innerHTML = `<span>${esc(br.school || C.school || "")}</span>`;
     const img = (el, file) => { el.hidden = !file; if (file) el.src = "assets/certificate/" + file; };
     img($("cLogo"), br.logo); img($("cWm"), br.watermark); img($("cSig"), sg.signature); img($("cSeal"), br.seal);
     img($("cPoweredImg"), br.poweredByImage);
     $("cSigner").textContent = sg.name || "";
     $("cRole").textContent = sg.role || "";
+    cert.classList.toggle("two", !!tr);
+    img($("cSig2"), tr && tr.signature);
+    $("cSigner2").textContent = tr ? tr.name : "";
+    $("cRole2").textContent = tr ? tr.role || "" : "";
     $("cPowered").textContent = br.poweredByImage ? "" : br.poweredBy || "";
     $("cPoweredImg").alt = br.poweredBy || "";
     $("cContact").innerHTML = [br.website ? (br.underline === false ? esc(br.website) : `<u>${esc(br.website)}</u>`) : "", br.phone ? esc(br.phone) : ""].filter(Boolean).join("<i>|</i>");
-    $("cDate").textContent = showDate(s.date);
+    $("cDate").textContent = (tr ? "Date: " : "") + showDate(s.date);
     const url = C.verifyUrl + encodeURIComponent(s.no || "sample");
     $("cQr").innerHTML = qrSvg(url);
     $("cNo").textContent = C.showNumber && s.no ? "No. " + s.no : "";

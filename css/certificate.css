@@ -63,6 +63,14 @@
 .c-contact { right: 22px; top: 1373px; font-size: 33px; color: #1c1a14; }
 .c-contact u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .c-contact i { font-style: normal; margin: 0 16px; }
+.c-sig2 { left: 1225px; top: 1012px; width: 380px; height: 192px; object-fit: contain; object-position: center bottom; }
+.c-signer2, .c-role2 { left: 1155px; width: 520px; text-align: center; font-size: 43px; }
+.c-signer2 { top: 1229px; }
+.c-role2 { top: 1284px; }
+.c-signer2:empty, .c-role2:empty { display: none; }
+.c-datelbl { left: 1205px; width: 420px; top: 1222px; text-align: center; font-size: 43px; }
+.cert.two .c-datelbl { display: none; }
+.cert.two .c-date { left: 1690px; width: 310px; top: 974px; font-size: 25px; color: #5c4514; }
 .c-date { left: 1205px; width: 420px; top: 1154px; text-align: center; font-size: 43px; }
 .c-fail { left: 450px; width: 1100px; top: 680px; white-space: normal !important; text-align: center; font-size: 52px; line-height: 1.3 !important;
   color: #a85400; background: rgba(255,255,255,.92); padding: 30px; border-radius: 30px; border: 4px dashed #e0a419; }

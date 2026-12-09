@@ -87,18 +87,20 @@ window.TENX_CONFIG = {
     // artwork from the school's blank certificate; poweredBy: the same as text if there is no image) and the seal
     // with the 10X head (seal). underline: false = the website isn't underlined.
     brands: {
-      "10x": { name: "The 10X School", logo: "brand-10x.png", school: "The 10X School, Madurai, India", watermark: "watermark.png",
+      "10x": { name: "The 10X School", founder: "karthik", logo: "brand-10x.png", school: "The 10X School, Madurai, India", watermark: "watermark.png",
         website: "https://the10xschool.com", phone: "+91 97872 20578", poweredBy: "" },
-      "beads-brain": { name: "Beads & Brain (LTP)", logo: "brand-beads-brain.png", school: "Beads & Brain LLC, USA", watermark: "brand-beads-brain-mark.png",
+      "beads-brain": { name: "Beads & Brain (LTP)", founder: "devisri", logo: "brand-beads-brain.png", school: "Beads & Brain LLC, USA", watermark: "brand-beads-brain-mark.png",
         website: "https://the10xschool.com", phone: "+1 7044905731", underline: false,
         poweredBy: "Powered by The 10X School, India", poweredByImage: "powered-by-10x.jpg", seal: "seal-10x-head.jpg" }
     },
-    // Who signs: the founder or a trainer. brands: which brands they sign for. signature: a transparent PNG in
-    // assets/certificate/ ("" = no signature yet: the name and role are printed on their own).
+    // Who signs. The brand's founder (brands.*.founder) always signs on the left. A trainer chosen on the page signs
+    // as well, on the right, and the date moves under the certificate number; when the founder is the trainer there
+    // is one signature. brands: which brands they sign for. signature: a transparent PNG in assets/certificate/
+    // ("" = no signature yet: the name and role are printed on their own).
     signers: [
-      { id: "karthik", name: "Karthik Babu", role: "Founder & Mentor", signature: "sig-karthik.png", brands: ["10x"] },
+      { id: "karthik", name: "Karthik Subramanian", role: "Founder & Mentor", signature: "sig-karthik.png", brands: ["10x"] },
       { id: "minu", name: "Minu", role: "Trainer", signature: "", brands: ["10x"] },
-      { id: "devi-sri", name: "Devi Sri", role: "Founder & Mentor", signature: "sig-devi-sri.png", brands: ["beads-brain"] }
+      { id: "devisri", name: "Devisri", role: "Founder & Mentor", signature: "sig-devisri.png", brands: ["beads-brain"] }
     ],
     verifyUrl: "https://the10xschool.com/verify/",
     showNumber: true,   // print the certificate number under the QR code
