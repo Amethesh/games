@@ -102,7 +102,7 @@ def build_question(level, row, paper=None):
         q["view"] = "column" if CHAIN.match(text) else "line"
         if DIV.match(text) and re.fullmatch(r"\d+(?: R \d+)?", str(answer or "")): q["remainder"] = True
         m = re.match(r"^(Answer correctly|Memory Maths|Find out the answer|Dot method):\s*(.*)$", text)
-        if m and re.search(r"[^\x00-⿿]", m.group(2)):          # peg pictures
+        if m and re.search(r"[^\x00-⿿]|\[hanger\]", m.group(2)):   # peg pictures
             q["lead"], q["text"], q["view"] = m.group(1), m.group(2), "pictures"
         elif m and m.group(1) == "Dot method":
             q["lead"], q["text"] = "Dot method", pretty(m.group(2))

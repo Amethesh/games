@@ -539,14 +539,16 @@
         const m = s.res[q.id], a = att.answers[q.id];
         const state = !m.max ? "info" : m.unmarked ? "todo" : m.ok ? "ok" : "bad";
         return `<div class="ex-rv-q ${state}"><span class="ex-rv-no">${q.no}</span>
-          <div class="ex-rv-txt"><div class="ex-rv-prompt">${esc(promptText(q))}</div>
+          <div class="ex-rv-txt"><div class="ex-rv-prompt">${promptHtml(q)}</div>
             <div class="ex-rv-ans"><span>You</span><b>${answerText(q, a)}</b><span>Answer</span><b>${keyText(q)}</b></div></div>
           <div class="ex-rv-mark">${m.unmarked ? "✍️" : m.ok ? "✓" : m.max ? "✗" : ""}</div></div>`;
       }).join("")}`).join("")}</section>`;
   }
-  /** Peg sums: the arrow (1) and hanger (2) pegs are the school's pictures (⬆️ and 🪝 in the question text). */
-  const PEG_IMG = { "⬆️": "assets/exams/peg-arrow.png", "⬆": "assets/exams/peg-arrow.png", "🪝": "assets/exams/peg-hanger.png" };
-  const pegHtml = (text) => esc(text).replace(/⬆️|⬆|🪝/g, (m) => `<img class="ex-peg" src="${PEG_IMG[m]}" alt="${m === "🪝" ? "hanger" : "arrow"}">`);
+  /** Peg sums: the arrow (1) and hanger (2) pegs are the school's pictures (⬆️ and [hanger] in the question text). */
+  const PEG_IMG = { "⬆️": "assets/exams/peg-arrow.png", "⬆": "assets/exams/peg-arrow.png", "[hanger]": "assets/exams/peg-hanger.png" };
+  const pegHtml = (text) => esc(text).replace(/⬆️|⬆|\[hanger\]/g, (m) => `<img class="ex-peg" src="${PEG_IMG[m]}" alt="${m === "[hanger]" ? "hanger" : "arrow"}">`);
+  /** A question as it reads in the answer lists, with the peg pictures shown. */
+  const promptHtml = (q) => q.view === "pictures" ? (q.lead ? esc(q.lead) + ": " : "") + pegHtml(q.text) : esc(promptText(q));
   const promptText = (q) => (q.lead ? q.lead + ": " : "") + q.text + (q.clues ? " " + q.clues.join(", ") : "") +
     (q.type === "grid" ? " (" + q.grid.map((r) => r.join(" ")).join(" / ") + ")" : "");
 
@@ -628,10 +630,9 @@
           ${qs.filter((q) => q.section === sec).map((q) => {
             const m = s.res[q.id], a = att.answers[q.id];
             const state = !m.max ? "info" : m.unmarked ? "todo" : m.ok ? "ok" : m.part ? "part" : "bad";
-            const prompt = promptText(q);
             return `<div class="ex-rv-q ${state}" data-q="${q.id}">
               <span class="ex-rv-no">${q.no}</span>
-              <div class="ex-rv-txt"><div class="ex-rv-prompt">${esc(prompt)}</div>
+              <div class="ex-rv-txt"><div class="ex-rv-prompt">${promptHtml(q)}</div>
                 <div class="ex-rv-ans"><span>Answer</span><b>${answerText(q, a)}</b><span>Correct</span><b>${keyText(q)}</b></div></div>
               <div class="ex-rv-mark">${m.auto
                 ? `<b>${m.got} / ${m.max}</b><button type="button" class="ex-ovr" data-ov="${m.ok ? "0" : "1"}">${m.ok ? "Mark wrong" : "Mark right"}</button>${m.override ? `<button type="button" class="ex-ovr" data-ov="">Undo</button>` : ""}`

@@ -42,13 +42,14 @@ PAPERS = [
 CHALLENGER_FINAL = 24
 
 # The school's peg key: 1 arrow, 2 hanger, 3 butterfly, 4 sailing boat, 5 shark (fish), 6 clown, 7 flag, 8 spider,
-# 9 ice-cream, 10 dining plate. ⬆️ and 🪝 are shown with the school's arrow and hanger pictures.
-PEGS = {"⬆️": 1, "🪝": 2, "🦋": 3, "⛵": 4, "🦈": 5, "🤡": 6, "🏁": 7, "🕷️": 8, "🍦": 9, "🍽️": 10}
+# 9 ice-cream, 10 dining plate. ⬆️ and [hanger] are shown with the school's arrow and hanger pictures
+# (there is no hanger emoji: 🪝 is a hook, so the text says [hanger]).
+PEGS = {"⬆️": 1, "[hanger]": 2, "🦋": 3, "⛵": 4, "🦈": 5, "🤡": 6, "🏁": 7, "🕷️": 8, "🍦": 9, "🍽️": 10}
 PEG_NAMES = {1: "arrow", 2: "hanger", 3: "butterfly", 4: "boat", 5: "shark", 6: "clown", 7: "flag", 8: "spider", 9: "ice-cream", 10: "plate"}
 
 
 def peg_sum(text):
-    """'🪝 + ⛵ − ⬆️' → (5, '2 + 4 − 1'). Checks the running total never goes below zero."""
+    """'[hanger] + ⛵ − ⬆️' → (5, '2 + 4 − 1'). Checks the running total never goes below zero."""
     total, sign, parts = 0, 1, []
     for tok in text.split():
         if tok in ("+", "−", "-"): sign = 1 if tok == "+" else -1; parts.append(tok); continue
@@ -84,10 +85,10 @@ OVERRIDES = {
     # --- Explorer: Memory Maths are peg sums. The form's pictures weren't exported, so (as the school asked)
     #     these are new sums made with the same peg pictures; the answers are worked out by peg_sum().
     **{(10, n): peg_question(t) for n, t in zip((36, 37, 38, 39), (
-        "🪝 + ⛵ + 🦋 − ⬆️ + 🤡", "🍽️ − 🦈 + 🕷️ + 🪝 − ⛵", "🏁 + 🍦 − 🦋 + ⬆️ + 🤡 − 🪝", "🦈 + 🦈 + 🕷️ − 🍦 + ⛵"))},
+        "[hanger] + ⛵ + 🦋 − ⬆️ + 🤡", "🍽️ − 🦈 + 🕷️ + [hanger] − ⛵", "🏁 + 🍦 − 🦋 + ⬆️ + 🤡 − [hanger]", "🦈 + 🦈 + 🕷️ − 🍦 + ⛵"))},
     **{(11, n): peg_question(t) for n, t in zip((34, 35, 36, 37, 38), (
-        "⬆️ + 🪝 + 🦋 + ⛵ + 🦈", "🍦 − 🏁 + 🍽️ − 🤡 + 🕷️", "🤡 + 🪝 − ⛵ + 🍦 − 🦋 + ⬆️",
-        "🍽️ + 🕷️ − 🍦 + 🦈 − 🪝 + 🏁", "🦋 + ⛵ + 🦈 + 🤡 − 🍽️ + 🍦 − ⬆️"))},
+        "⬆️ + [hanger] + 🦋 + ⛵ + 🦈", "🍦 − 🏁 + 🍽️ − 🤡 + 🕷️", "🤡 + [hanger] − ⛵ + 🍦 − 🦋 + ⬆️",
+        "🍽️ + 🕷️ − 🍦 + 🦈 − [hanger] + 🏁", "🦋 + ⛵ + 🦈 + 🤡 − 🍽️ + 🍦 − ⬆️"))},
     (9, 31): {"answer": "10000", "note": "Complement of 531 = 469; 469 × 11 = 5159; complement of 5159 = 4841; 5159 + 4841 = 10000."},
     (11, 28): {"answer": "5130", "note": "974 × 5 = 4870; complement = 5130."},
     # --- Builder revision 1
