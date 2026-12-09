@@ -45,6 +45,7 @@ PICTURE = "picture needed: will be added when the school sends the pictures"
 OVERRIDES = {
     # --- Beginner model
     (4, 32): {"type": "Waiting for picture", "note": PICTURE},
+    (4, 33): {"hint": "drawings", "note": "Shown with the Memory Boost drawings (all in one colour)."},
     (4, 34): {"type": "Waiting for picture", "note": PICTURE},
     # --- Mover
     (6, 22): {"type": "Short answer", "answer": "clock", "accept": "a clock | watch", "note": "Riddle: answer worked out (a clock)."},
@@ -187,6 +188,7 @@ def convert(ws, tab):
                 norm = lambda s: re.sub(r"\s*;\s*", " R ", s.strip())
                 if norm(ans) != calc and not (norm(ans).endswith(" R 0") and norm(ans)[:-4] == calc):
                     row["check"], row["note"] = True, f"Worked out: {calc}. The form's key says {ans}."
+            if o.get("hint"): row["choices"] += f" ({o['hint']})"
             if not ans or ans not in ch:
                 row["check"], row["note"] = True, (row["note"] + " No correct answer in the form." if not ans else row["note"])
         else:   # short answer

@@ -165,3 +165,4 @@
 .ex-answers .ex-rv-mark { font-size: 1.3rem; font-weight: 800; }
 .ex-answers .ex-rv-q.ok .ex-rv-mark { color: var(--ok); }
 .ex-answers .ex-rv-q.bad .ex-rv-mark { color: var(--bad); }
+.ex-drawing { width: 84px; height: 84px; object-fit: contain; }

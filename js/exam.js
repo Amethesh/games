@@ -365,13 +365,13 @@
       return `${lead}<div class="ex-expr">${esc(q.text)} <span>=</span></div><div class="ex-ans">${box}</div>`;
     }
     if (q.type === "mcq") {
-      const pic = q.choices.some((c) => c.emoji || c.color);
+      const pic = q.choices.some((c) => c.emoji || c.color || c.img);
       return `${lead}<p class="ex-text">${esc(q.text)}</p>
         ${q.clues ? `<div class="ex-clues">${q.clues.map((c) => `<div>${esc(c)}</div>`).join("")}</div>` : ""}
         ${q.image ? `<img class="ex-img" src="${esc(q.image)}" alt="">` : ""}
         <div class="ex-choices${pic ? " pic" : ""}${q.choices.length > 3 && !pic ? " two" : ""}" role="radiogroup">
         ${q.choices.map((c, i) => `<button type="button" role="radio" aria-checked="${a === c.label}" class="ex-choice${a === c.label ? " on" : ""}" data-v="${esc(c.label)}">
-          ${c.emoji ? `<span class="ex-emoji">${c.emoji}</span>` : ""}${c.color && !c.emoji ? `<span class="ex-swatch" style="background:${c.color}"></span>` : ""}
+          ${c.img ? `<img class="ex-drawing" src="${esc(c.img)}" alt="">` : ""}${c.emoji ? `<span class="ex-emoji">${c.emoji}</span>` : ""}${c.color && !c.emoji ? `<span class="ex-swatch" style="background:${c.color}"></span>` : ""}
           <span class="ex-clabel">${q.choices.length > 2 && !pic ? `<i>${"ABCDEF"[i]}</i>` : ""}${esc(c.label)}</span></button>`).join("")}</div>`;
     }
     if (q.type === "grid") {

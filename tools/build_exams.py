@@ -39,7 +39,11 @@ PRACTICE_OUT = ROOT / "js" / "data" / "practice-m3.js"
 PAPER_CODES = {"Model": "MO", "Revision 1": "R1", "Revision 2": "R2"}
 SALT = "10x-exam"
 
-# Pictures for "Picture choice" answers (the form's drawings; replace with the originals when available).
+# Pictures for "Picture choice" answers: the workbook's Memory Boost drawings (assets/exams/m3-beginner-*.png,
+# all in one colour so colour questions give nothing away), emoji for anything else.
+DRAWINGS = {n: f"assets/exams/m3-beginner-{n}.png" for n in
+            ("bear", "pen", "peacock", "dog", "dinosaur", "phone", "man", "elephant", "cat", "girl")}
+DRAWINGS["boy"] = DRAWINGS["man"]
 EMOJI = {"peacock": "🦚", "man": "👨", "elephant": "🐘", "girl": "👧", "phone": "📱", "dinosaur": "🦖", "pen": "🖊️",
          "dog": "🐕", "cat": "🐈‍⬛", "bear": "🧸", "boy": "👦"}
 COLOURS = {"brown": "#8b5a2b", "black": "#1e1e1e", "green": "#2fa84f", "grey": "#9aa0a6", "gray": "#9aa0a6",
@@ -115,7 +119,9 @@ def build_question(level, row, paper=None):
         for o in opts:
             c = {"label": o}
             if "colour" in hint: c["color"] = COLOURS.get(o.lower())
-            if "drawing" in hint: c["emoji"] = EMOJI.get(o.lower())
+            if "drawing" in hint:
+                if o.lower() in DRAWINGS: c["img"] = DRAWINGS[o.lower()]
+                else: c["emoji"] = EMOJI.get(o.lower())
             out.append(c)
         if "maze" in text:
             text = re.sub(r"\s*\(maze picture\)", "", text)
