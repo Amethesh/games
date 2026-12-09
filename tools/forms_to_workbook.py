@@ -58,12 +58,6 @@ def peg_sum(text):
     return total, " ".join(parts)
 
 
-def peg_question(text):
-    total, working = peg_sum(text)
-    return {"text": "Memory Maths: " + text, "answer": str(total),
-            "note": f"New peg sum made for the website (the school asked): {working} = {total}."}
-
-
 def school_peg(text):
     """A peg sum the school sent as pictures (the form's own question)."""
     total, working = peg_sum(text)
@@ -89,15 +83,15 @@ OVERRIDES = {
               "note": "Week 09 Memory Boost list (Bicycle … 9): the 7th object is the handshake; the other choices are the 6th and 8th."},
     (7, 26): {"type": "Teacher marks", "note": "Depends on the workbook list: the teacher marks it."},
     (7, 27): {"type": "Teacher marks", "note": "Depends on the workbook list: the teacher marks it."},
-    # --- Explorer: Memory Maths are peg sums. The form's pictures weren't exported, so (as the school asked)
-    #     these are new sums made with the same peg pictures; the answers are worked out by peg_sum().
+    # --- Explorer: Memory Maths are peg sums; the answers are worked out by peg_sum().
     #     Explorer revision 2: the form's own peg sums, sent by the school as pictures (9 Dec).
     **{(10, n): school_peg(t) for n, t in zip((36, 37, 38, 39), (
         "🕷️ − ⛵ + 🏁 − 🍦 + 🦋 + 🍽️", "🤡 + 🦈 − 🕷️ + ⛵ + 🦋 − 🤡", "⬆️ + ⛵ + 🦋 + 🦈 + 🍦 + 🕷️ + 🤡",
         "🦋 + 🦋 + 🦋 + 🦋 + ⛵ + 🦈 − 🕷️"))},
-    **{(11, n): peg_question(t) for n, t in zip((34, 35, 36, 37, 38), (
-        "⬆️ + [hanger] + 🦋 + ⛵ + 🦈", "🍦 − 🏁 + 🍽️ − 🤡 + 🕷️", "🤡 + [hanger] − ⛵ + 🍦 − 🦋 + ⬆️",
-        "🍽️ + 🕷️ − 🍦 + 🦈 − [hanger] + 🏁", "🦋 + ⛵ + 🦈 + 🤡 − 🍽️ + 🍦 − ⬆️"))},
+    #     Explorer model: the form's own peg sums, sent by the school as pictures (9 Dec).
+    **{(11, n): school_peg(t) for n, t in zip((34, 35, 36, 37, 38), (
+        "🍽️ + 🕷️ + 🦋 + ⛵ − 🤡 + 🦈", "🦈 + 🦋 + 🏁 − 🤡 + ⛵ + 🍦 − 🕷️", "🏁 + 🦈 + 🕷️ + 🍽️ − ⛵ − 🦋 + 🍦",
+        "🍦 + 🕷️ + ⛵ + ⛵ − 🏁 + 🍦 − 🤡 − 🦈", "⛵ + 🦋 + 🦈 + 🦋 − 🍦 + ⛵ + 🏁 − 🕷️"))},
     (9, 31): {"answer": "10000", "note": "Complement of 531 = 469; 469 × 11 = 5159; complement of 5159 = 4841; 5159 + 4841 = 10000."},
     (11, 28): {"answer": "5130", "note": "974 × 5 = 4870; complement = 5130."},
     # --- Builder revision 1
