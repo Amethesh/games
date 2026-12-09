@@ -22,7 +22,7 @@
   font-family: "Noto Serif 10X", "Noto Serif", Georgia, serif; color: #7d5c12; }
 .cert > * { position: absolute; margin: 0; }
 .c-bg { left: 0; top: 0; width: 2000px; height: 1414px; }
-.c-wm { left: 680px; top: 312px; width: 700px; opacity: .17; }
+.c-wm { left: 1005px; top: 312px; width: 700px; opacity: .17; transform: translateX(-50%); }   /* centred over the seal */
 .cert p { white-space: nowrap; line-height: 1; }
 .c-to { left: 0; width: 2010px; top: 354px; text-align: center; font-size: 43px; }
 .c-name { left: 300px; width: 1400px; top: 455px; height: 150px; display: flex; align-items: center; justify-content: center;
