@@ -44,9 +44,14 @@ CHALLENGER_FINAL = 24
 PICTURE = "picture needed: will be added when the school sends the pictures"
 OVERRIDES = {
     # --- Beginner model
-    (4, 32): {"type": "Waiting for picture", "note": PICTURE},
+    (4, 32): {"type": "Short answer", "text": "Write the correct colour of the Girl. [drawing: girl]", "answer": "Pink",
+              "accept": "magenta", "note": "The school: the question shows the girl; she is pink on the Memory Boost page."},
     (4, 33): {"hint": "drawings", "note": "Shown with the Memory Boost drawings (all in one colour)."},
-    (4, 34): {"type": "Waiting for picture", "note": PICTURE},
+    (4, 34): {"type": "MCQ", "text": "Select the correct order of these objects: Boy, Dinosaur, Elephant",
+              "choices": "Boy, Dinosaur, Elephant | Dinosaur, Boy, Elephant | Elephant, Dinosaur, Boy | Dinosaur, Elephant, Boy",
+              "answer": "Dinosaur, Boy, Elephant", "marks": 1,
+              "note": "The school: the objects are Boy, Dinosaur and Elephant. Memory Boost order: dinosaur 5th, boy 7th, elephant 8th. "
+                      "The form had a tick-box grid (marks not readable): made a 1-mark choice question. Please check."},
     # --- Mover
     (6, 22): {"type": "Short answer", "answer": "clock", "accept": "a clock | watch", "note": "Riddle: answer worked out (a clock)."},
     (6, 23): {"type": "Short answer", "answer": "elephant", "accept": "an elephant", "note": "E L E P H A N T."},
@@ -161,7 +166,7 @@ def convert(ws, tab):
             text = text[m.end():].strip()
         o = OVERRIDES.get((tab, qno), {})
         text = o.get("text", text)
-        row = {"section": sec, "text": text, "marks": marks, "check": False, "note": o.get("note", ""), "accept": o.get("accept", "")}
+        row = {"section": sec, "text": text, "marks": o.get("marks", marks), "check": False, "note": o.get("note", ""), "accept": o.get("accept", "")}
         kind = o.get("type")
         if re.match(r"^Dot me(?:th|t)od", text, re.I):
             text = "Dot method: " + flatten(re.sub(r"^Dot me(?:th|t)od\s*:?", "", text, flags=re.I))
@@ -176,11 +181,11 @@ def convert(ws, tab):
         elif kind == "Waiting for picture" or text in ("None", "") or (typ in ("Checkboxes", "Multiple choice", "Drop-down") and any(c.startswith("Option ") for c in split_choices(o.get("choices") or choices))):
             kind = "Waiting for picture"
             row["note"] = row["note"] or PICTURE
-        elif typ in ("CHECKBOX_GRID", "Multiple-choice grid", "GRID"):
+        elif typ in ("CHECKBOX_GRID", "Multiple-choice grid", "GRID") and not kind:
             kind, row["note"] = "Waiting for picture", row["note"] or PICTURE
         elif typ == "File upload":
             kind = "Upload"
-        elif typ in ("Multiple choice", "Checkboxes", "Drop-down") or kind == "True / False":
+        elif typ in ("Multiple choice", "Checkboxes", "Drop-down") or kind in ("True / False", "MCQ"):
             ch = split_choices(o.get("choices") or choices)
             ans = o.get("answer") or str(correct or "").strip()
             kind = kind or "MCQ"

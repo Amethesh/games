@@ -384,7 +384,7 @@
         <div class="ex-pick" id="exPick">${q.values.map((n) => `<button type="button" class="btn ghost" data-n="${n}">${n}</button>`).join("")}<button type="button" class="btn ghost" data-n="">⌫</button></div>
         <p class="ex-hint" id="exPickHint">Tap a letter first.</p>`;
     }
-    if (q.type === "short") return `<p class="ex-text">${esc(q.text)}</p><input class="ex-in" id="exA" autocomplete="off" placeholder="Type your answer" value="${esc(a || "")}">`;
+    if (q.type === "short") return `<p class="ex-text">${esc(q.text)}</p>${q.image ? `<img class="ex-drawing q" src="${esc(q.image)}" alt="">` : ""}<input class="ex-in" id="exA" autocomplete="off" placeholder="Type your answer" value="${esc(a || "")}">`;
     if (q.type === "fill") {
       const [pre, post] = q.text.split(/_{3,}/);
       return `<p class="ex-text ex-fill">${esc(pre)}<input class="ex-in inline" id="exA" autocomplete="off" aria-label="Missing word" value="${esc(a || "")}">${esc(post || "")}</p>`;

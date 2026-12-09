@@ -86,6 +86,8 @@ DIV = re.compile(r"^\s*[\d.]+(?:\^2|²)?\s*÷\s*\d+\s*$")
 def build_question(level, row, paper=None):
     no, section, text, typ, choices, answer, accept, note, marks = (list(row) + [None] * 9)[:9]
     text = str(text).strip()
+    drawing = re.search(r"\s*\[drawing:\s*(\w+)\]\s*$", text)     # "… [drawing: girl]" shows that drawing
+    if drawing: text = text[:drawing.start()].strip()
     kind = TYPES[typ]
     qid = f"{level[:3].upper()}-{PAPER_CODES[paper]}-{int(no):02d}" if paper else f"{level[:3].upper()}{int(no):02d}"
     q = {"id": qid, "no": int(no), "section": section, "type": kind}
@@ -155,6 +157,7 @@ def build_question(level, row, paper=None):
             q["text"] = re.sub(r"\s*Upload the image\.?$", "", text)
             q["note"] = "Draw it on paper and show it to your teacher."
 
+    if drawing: q["image"] = DRAWINGS[drawing.group(1).lower()]
     if marks in (None, ""):
         marks = len(q["letters"]) if kind == "grid" else 1
     q["marks"] = float(marks) if float(marks) % 1 else int(marks)
