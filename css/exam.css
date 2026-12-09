@@ -154,3 +154,14 @@
 .ex-ovr { font: inherit; font-size: .8rem; font-weight: 700; color: var(--blue); background: #f2f5fb; border: none; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
 @media (max-width: 560px) { .ex-rv-q { grid-template-columns: 28px 1fr; } .ex-rv-mark { grid-column: 2; justify-items: start; text-align: left; display: flex; gap: 8px; align-items: center; } }
 .ex-pin { max-width: 420px; margin: 0 auto; }
+
+/* ---------- practice papers ---------- */
+.ex-papers .ex-level { border-color: rgba(31,157,85,.3); color: #17803f; }
+.ex-papers .ex-level.on { background: var(--ok); border-color: var(--ok); color: #fff; }
+.ex-papers .ex-level.final { border-color: rgba(11,77,162,.2); color: var(--blue); }
+.ex-papers .ex-level.final.on { background: var(--blue); border-color: var(--blue); color: #fff; }
+.ex-answers { grid-column: 1 / -1; }
+.ex-ans-sec { margin: 16px 0 4px; color: var(--blue); }
+.ex-answers .ex-rv-mark { font-size: 1.3rem; font-weight: 800; }
+.ex-answers .ex-rv-q.ok .ex-rv-mark { color: var(--ok); }
+.ex-answers .ex-rv-q.bad .ex-rv-mark { color: var(--bad); }

@@ -4,6 +4,8 @@
 
 Reads data/m3-final-exams-DRAFT.xlsx (one sheet per level: No., Section, Question, Answer type, Choices,
 Correct Answer, Also accept, To check, Marks) and writes js/data/exams-m3.js.
+Reads data/m3-practice-papers-DRAFT.xlsx (one sheet per model / revision paper, same columns; made by
+tools/forms_to_workbook.py) and writes js/data/practice-m3.js.
 
 Answer types in the workbook → in the app:
   Number            typed number (spaces, commas, $ / ₹ and units are ignored; remainders as 7 R 32)
@@ -13,6 +15,8 @@ Answer types in the workbook → in the app:
   Grid              a number for each letter of the grid
   Teacher marks     open answer saved for the teacher (also a fill-in-the-blank with no answer yet)
   Upload            work shown to the teacher (photos need the website)
+  Waiting for picture  left out until the picture is added
+Numbers can be fractions (31/24; the app also accepts 1 7/24).
 
 Marks (column I): empty = 1 (Grid: 1 per letter), 0 = not marked.
 The answer key is stored lightly scrambled so it is not readable in the page source at a glance.
@@ -30,6 +34,9 @@ import openpyxl
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "m3-final-exams-DRAFT.xlsx"
 OUT = ROOT / "js" / "data" / "exams-m3.js"
+PRACTICE_SRC = ROOT / "data" / "m3-practice-papers-DRAFT.xlsx"
+PRACTICE_OUT = ROOT / "js" / "data" / "practice-m3.js"
+PAPER_CODES = {"Model": "MO", "Revision 1": "R1", "Revision 2": "R2"}
 SALT = "10x-exam"
 
 # Pictures for "Picture choice" answers (the form's drawings; replace with the originals when available).
@@ -40,7 +47,7 @@ COLOURS = {"brown": "#8b5a2b", "black": "#1e1e1e", "green": "#2fa84f", "grey": "
 MAZE = {"image": "assets/exams/m3-beginner-maze.webp",
         "colors": {"A": "#c45bc9", "B": "#3f8fe0", "C": "#e5832f", "D": "#d9493c", "E": "#4f9d3a"}}
 FRUIT = {"jam": "🍯", "cookie": "🍪", "popcorn": "🍿"}
-TYPES = {"Number": "number", "Short answer": "short", "MCQ": "mcq", "True / False": "mcq", "Picture choice": "mcq",
+TYPES = {"Waiting for picture": None, "Number": "number", "Short answer": "short", "MCQ": "mcq", "True / False": "mcq", "Picture choice": "mcq",
          "Fill in the blank": "fill", "Grid": "grid", "Teacher marks": "teacher", "Upload": "upload"}
 
 
@@ -72,11 +79,12 @@ CHAIN = re.compile(r"^\s*\d+(?:\.\d+)?(?:\s*[+\-−]\s*\d+(?:\.\d+)?){2,}\s*$")
 DIV = re.compile(r"^\s*[\d.]+(?:\^2|²)?\s*÷\s*\d+\s*$")
 
 
-def build_question(level, row):
+def build_question(level, row, paper=None):
     no, section, text, typ, choices, answer, accept, note, marks = (list(row) + [None] * 9)[:9]
     text = str(text).strip()
     kind = TYPES[typ]
-    q = {"id": f"{level[:3].upper()}{int(no):02d}", "no": int(no), "section": section, "type": kind}
+    qid = f"{level[:3].upper()}-{PAPER_CODES[paper]}-{int(no):02d}" if paper else f"{level[:3].upper()}{int(no):02d}"
+    q = {"id": qid, "no": int(no), "section": section, "type": kind}
     key = {}
     answer = None if answer in (None, "") else str(answer).strip()
     accept = [a.strip() for a in str(accept or "").split("|") if a.strip()]
@@ -86,7 +94,7 @@ def build_question(level, row):
 
     if kind == "number":
         q["view"] = "column" if CHAIN.match(text) else "line"
-        if DIV.match(text): q["remainder"] = True
+        if DIV.match(text) and re.fullmatch(r"\d+(?: R \d+)?", str(answer or "")): q["remainder"] = True
         m = re.match(r"^(Answer correctly|Memory Maths|Find out the answer|Dot method):\s*(.*)$", text)
         if m and re.search(r"[^\x00-⿿]", m.group(2)):          # peg pictures
             q["lead"], q["text"], q["view"] = m.group(1), m.group(2), "pictures"
@@ -151,6 +159,44 @@ def build_question(level, row):
     return q
 
 
+def sheet_questions(ws, level, paper=None):
+    head = [c.value for c in ws[1]]
+    assert head[:3] == ["No.", "Section", "Question (as in the form)"], head
+    return [build_question(level, row, paper) for row in ws.iter_rows(min_row=2, values_only=True)
+            if row[0] not in (None, "") and row[3] != "Waiting for picture"]
+
+
+def sections_of(qs):
+    out = []
+    for q in qs:
+        if q["section"] not in out: out.append(q["section"])
+    return out
+
+
+def build_practice():
+    wb = openpyxl.load_workbook(PRACTICE_SRC, data_only=True)
+    levels = {}
+    for r in wb["Read me"].iter_rows(min_row=6, values_only=True):
+        if not r or r[0] not in wb.sheetnames: continue
+        sheet, level, paper, minutes = r[0], r[1], r[2], r[3]
+        qs = sheet_questions(wb[sheet], level, paper)
+        levels.setdefault(level, {})[paper] = {"minutes": int(minutes or 30), "sections": sections_of(qs), "questions": qs}
+    body = json.dumps(levels, ensure_ascii=False, separators=(",", ":"))
+    version = hashlib.sha1(body.encode()).hexdigest()[:8]
+    PRACTICE_OUT.write_text(
+        "// M3 Genius practice papers (model exams and revision tests). Made by tools/build_exams.py from\n"
+        "// data/m3-practice-papers-DRAFT.xlsx: do not edit by hand.\n"
+        "window.TENX_EXAMS = window.TENX_EXAMS || {};\n"
+        f"window.TENX_EXAMS.m3practice = {{\"program\":\"m3\",\"version\":\"{version}\",\"salt\":\"{SALT}\",\"levels\":{body}}};\n",
+        encoding="utf-8")
+    for level, papers in levels.items():
+        for paper, p in papers.items():
+            total = sum(q["marks"] for q in p["questions"])
+            auto = sum(q["marks"] for q in p["questions"] if q["type"] not in ("teacher", "upload"))
+            print(f"  {level:10} {paper:10} {len(p['questions']):3} questions  {total:3} marks ({auto} by the app)")
+    print("wrote", PRACTICE_OUT.relative_to(ROOT), "version", version)
+
+
 def main():
     wb = openpyxl.load_workbook(SRC, data_only=True)
     info = {}
@@ -159,13 +205,8 @@ def main():
             info[r[0]] = {"formPoints": r[2], "minutes": minutes(r[3])}
     levels = {}
     for name in wb.sheetnames[1:]:
-        ws = wb[name]
-        head = [c.value for c in ws[1]]
-        assert head[:3] == ["No.", "Section", "Question (as in the form)"], head
-        qs = [build_question(name, row) for row in ws.iter_rows(min_row=2, values_only=True) if row[0] is not None]
-        sections = []
-        for q in qs:
-            if q["section"] not in sections: sections.append(q["section"])
+        qs = sheet_questions(wb[name], name)
+        sections = sections_of(qs)
         levels[name] = {"minutes": info.get(name, {}).get("minutes", 60), "formPoints": info.get(name, {}).get("formPoints"),
                         "sections": sections, "questions": qs}
     body = json.dumps(levels, ensure_ascii=False, separators=(",", ":"))
@@ -179,6 +220,8 @@ def main():
         auto = sum(q["marks"] for q in lv["questions"] if q["type"] not in ("teacher", "upload"))
         print(f"{n:9} {len(lv['questions']):3} questions  {total:3} marks ({auto} marked by the app)  form: {lv['formPoints']}  {lv['minutes']} min")
     print("wrote", OUT.relative_to(ROOT), "version", version)
+    print("Practice papers:")
+    build_practice()
 
 
 if __name__ == "__main__":

@@ -426,15 +426,15 @@
           <ul class="db-checks">
             ${row(R.habitOk, `Weekly mission done in ${R.missionWeeks} of the last ${R.window} week${R.window === 1 ? "" : "s"}`, `Needs ${ELIG.missionWeeksRequired} of ${ELIG.missionWindowWeeks}. Pause weeks don't count.`)}
             ${row(R.wbsOk, `Whole Brain Score average ${R.wbsAvg == null ? "–" : round(R.wbsAvg)}${R.wbsWeeks < ELIG.wbsAverageWeeks ? ` (only ${R.wbsWeeks} week${R.wbsWeeks === 1 ? "" : "s"} so far)` : ""}`, `Needs ${ELIG.wbsMin} or more over the last ${ELIG.wbsAverageWeeks} weeks.`)}
-            <li class="later"><span class="db-chk"></span><div><b>Lesson revisions (10), level revisions (2), model exam</b><small>Added here once the revision tests are on the website.</small></div></li>
+            <li class="later"><span class="db-chk"></span><div><b>Level revisions (2) and model exam</b><small>Practice papers on the Exams page (results below). Lesson revisions (10) come with the website.</small></div></li>
           </ul>
           <p class="db-kpi-sub">The teacher always decides and can enable the final exam for any child.</p>
           ${(() => {   // final exams taken on this device (exam.html)
             const ex = store.get("tenx.exams", []).filter((a) => (a.player || "").trim().toLowerCase() === String(s.name).trim().toLowerCase())
               .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
-            return ex.length ? `<p class="db-kpi-sub"><b>Final exams:</b> ${ex.slice(0, 4).map((a) => `${esc(a.level)} ${Math.round(a.scorePct)}%${a.grade ? " (" + esc(a.grade) + ")" : ""}${a.official ? "" : " practice"}${a.waitingMarks ? " · to mark" : ""}, ${new Date(a.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`).join(" · ")}</p>` : "";
+            return ex.length ? `<p class="db-kpi-sub"><b>Exams:</b> ${ex.slice(0, 4).map((a) => `${esc(a.level)}${a.paper ? " " + esc(a.paper === "Model" ? "model" : a.paper.toLowerCase()) : ""} ${Math.round(a.scorePct)}%${a.grade ? " (" + esc(a.grade) + ")" : ""}${a.official || a.paper ? "" : " practice"}${a.waitingMarks ? " · to mark" : ""}, ${new Date(a.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`).join(" · ")}</p>` : "";
           })()}
-          <div class="db-actions"><a class="btn ghost small" href="exam.html?review=1">📝 Final exam results</a><button class="btn ghost small" id="bPause" type="button">${isPaused(s.key, wk) ? "▶ Undo pause week" : "⏸️ Make this a pause week for " + esc(s.name)}</button></div>
+          <div class="db-actions"><a class="btn ghost small" href="exam.html?review=1">📝 Exam results</a><button class="btn ghost small" id="bPause" type="button">${isPaused(s.key, wk) ? "▶ Undo pause week" : "⏸️ Make this a pause week for " + esc(s.name)}</button></div>
         </section>`;
       })()}
 
