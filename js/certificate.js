@@ -4,6 +4,8 @@
  * address and view=1, and print it to PDF on the server to email it:
  *   certificate.html?view=1&name=A.D.%20Vedhaanth&program=m3&level=Beginner&pct=92&date=2026-11-26&no=M3-BEG-2611-K3F9
  * (number format: programme-level-YYMM-code, e.g. M3-BEG-2611-K3F9)
+ * brand= (10x or a partner's key) and signer= (a trainer's id) pick the logo, footer and signature (see
+ * certificate.brands and certificate.signers in js/scoring-config.js); without them the admin's last choice is used.
  * `grade=` can be given instead of `pct=`. Without `no=`, a number is made from the details (the website should
  * issue and store its own, so the QR code can be checked at verifyUrl + number).
  */
@@ -63,7 +65,22 @@
   }
 
   // ---------- form ----------
-  const f = { name: $("fName"), program: $("fProgram"), level: $("fLevel"), pct: $("fPct"), grade: $("fGrade"), date: $("fDate"), no: $("fNo") };
+  const f = { name: $("fName"), program: $("fProgram"), level: $("fLevel"), pct: $("fPct"), grade: $("fGrade"), date: $("fDate"), no: $("fNo"),
+    brand: $("fBrand"), signer: $("fSigner") };
+  // Brands (The 10X School and licensed teaching partners) and who signs. Older settings had one school + signer.
+  const BRANDS = C.brands || { "10x": { name: "The 10X School", school: C.school, logo: "", watermark: "watermark.png" } };
+  const SIGNERS = C.signers || (C.signer ? [{ id: "main", ...C.signer, brands: Object.keys(BRANDS) }] : []);
+  const remember = (k, v) => { try { localStorage.setItem("tenx.cert." + k, v); } catch (e) { /* ignore */ } };
+  const recall = (k) => { try { return localStorage.getItem("tenx.cert." + k); } catch (e) { return null; } };
+  f.brand.innerHTML = Object.keys(BRANDS).map((k) => `<option value="${k}">${esc(BRANDS[k].name)}</option>`).join("");
+  function fillSigners(sel) {
+    const list = SIGNERS.filter((x) => !x.brands || x.brands.includes(f.brand.value));
+    f.signer.innerHTML = list.map((x) => `<option value="${esc(x.id)}" title="${esc(x.role || "")}">${esc(x.name)}</option>`).join("") || `<option value="">(none)</option>`;
+    if (sel && list.some((x) => x.id === sel)) f.signer.value = sel;
+  }
+  const brandIn = params.get("brand") || (!view && recall("brand"));
+  if (brandIn && BRANDS[brandIn]) f.brand.value = brandIn;
+  fillSigners(params.get("signer") || (!view && recall("signer")));
   f.program.innerHTML = Object.keys(C.programs).map((k) => `<option value="${k}">${esc(C.programs[k].name)}</option>`).join("");
   function fillLevels(sel) {
     const lv = levelsOf(f.program.value);
@@ -82,7 +99,8 @@
   function state() {
     const pct = f.pct.value === "" ? null : +f.pct.value;
     const grade = pct != null ? gradeFor(pct) : (gradeParam || null);
-    return { name: f.name.value.trim(), program: f.program.value, level: f.level.value, pct, grade, date: f.date.value, no: f.no.value.trim() };
+    return { name: f.name.value.trim(), program: f.program.value, level: f.level.value, pct, grade, date: f.date.value, no: f.no.value.trim(),
+      brand: f.brand.value, signer: f.signer.value };
   }
 
   // ---------- drawing ----------
@@ -143,7 +161,14 @@
     $("cCap").src = "assets/certificate/" + (lv.cap || C.defaultCap);
     const progHtml = esc(prog.name).replace("³", "<sup>3</sup>");
     $("cLine").innerHTML = `<span>Level of <b>${progHtml}</b> with <b>${esc(s.grade || "–")} Grade</b> at</span>`;
-    $("cSchool").innerHTML = `<span>${esc(C.school)}</span>`;
+    const br = BRANDS[s.brand] || {}, sg = SIGNERS.find((x) => x.id === s.signer) || {};
+    $("cSchool").innerHTML = `<span>${esc(br.school || C.school || "")}</span>`;
+    const img = (el, file) => { el.hidden = !file; if (file) el.src = "assets/certificate/" + file; };
+    img($("cLogo"), br.logo); img($("cWm"), br.watermark); img($("cSig"), sg.signature);
+    $("cSigner").textContent = sg.name || "";
+    $("cRole").textContent = sg.role || "";
+    $("cPowered").textContent = br.poweredBy || "";
+    $("cContact").innerHTML = [br.website ? `<u>${esc(br.website)}</u>` : "", br.phone ? esc(br.phone) : ""].filter(Boolean).join("<i>|</i>");
     $("cDate").textContent = showDate(s.date);
     const url = C.verifyUrl + encodeURIComponent(s.no || "sample");
     $("cQr").innerHTML = qrSvg(url);
@@ -162,10 +187,12 @@
     fit($("cName"), 1380, 112, 64);
     fit($("cLine"), 1000, 46, 34);
     window.__certificate = { ...s, url, fail };
-    if (!view) history.replaceState(null, "", "?" + new URLSearchParams({ name: s.name, program: s.program, level: s.level, ...(s.pct != null ? { pct: s.pct } : s.grade ? { grade: s.grade } : {}), date: s.date, ...(noTouched ? { no: s.no } : {}) }));
+    if (!view) history.replaceState(null, "", "?" + new URLSearchParams({ name: s.name, program: s.program, level: s.level, ...(s.pct != null ? { pct: s.pct } : s.grade ? { grade: s.grade } : {}), date: s.date, ...(noTouched ? { no: s.no } : {}), brand: s.brand, signer: s.signer }));
   }
 
   f.program.addEventListener("change", () => { fillLevels(); draw(); });
+  f.brand.addEventListener("change", () => { remember("brand", f.brand.value); fillSigners(); remember("signer", f.signer.value); draw(); });
+  f.signer.addEventListener("change", () => { remember("signer", f.signer.value); draw(); });
   f.no.addEventListener("input", () => { noTouched = f.no.value.trim() !== ""; draw(); });
   ["name", "level", "pct", "date"].forEach((k) => f[k].addEventListener("input", draw));
   $("bPrint").addEventListener("click", () => window.print());

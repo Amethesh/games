@@ -23,6 +23,8 @@
     <label>Final exam score %<input id="fPct" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
     <label>Grade<output id="fGrade">–</output></label>
     <label>Date<input id="fDate" type="date"></label>
+    <label>Partner (LTP)<select id="fBrand"></select></label>
+    <label>Trainer (signs)<select id="fSigner"></select></label>
     <label class="wide">Certificate number<input id="fNo" maxlength="40"></label>
     <div class="ct-actions">
       <button class="btn green" type="button" id="bPrint">Print / Save as PDF</button>
@@ -32,8 +34,9 @@
 
   <div class="ct-frame" id="frame">
     <div class="cert" id="cert" aria-label="Certificate preview">
-      <img class="c-bg" src="assets/certificate/background.jpg" alt="">
-      <img class="c-wm" src="assets/certificate/watermark.png" alt="">
+      <img class="c-bg" src="assets/certificate/background-plain.jpg" alt="">
+      <img class="c-wm" id="cWm" alt="">
+      <img class="c-logo" id="cLogo" alt="">
       <p class="c-to">This certificate is Presented to</p>
       <p class="c-name" id="cName"></p>
       <i class="c-rule"></i>
@@ -44,7 +47,12 @@
       <img class="c-cap" id="cCap" alt="">
       <div class="c-qr" id="cQr"></div>
       <p class="c-no" id="cNo"></p>
+      <img class="c-sig" id="cSig" alt="">
+      <p class="c-signer" id="cSigner"></p>
+      <p class="c-role" id="cRole"></p>
       <p class="c-date" id="cDate"></p>
+      <p class="c-powered" id="cPowered"></p>
+      <p class="c-contact" id="cContact"></p>
       <p class="c-fail" id="cFail" hidden></p>
     </div>
   </div>

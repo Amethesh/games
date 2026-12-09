@@ -82,8 +82,20 @@ window.TENX_CONFIG = {
   certificate: {
     passPct: 70,
     grades: [[95, "A+"], [90, "A"], [85, "B+"], [80, "B"], [75, "C+"], [70, "C"]],
-    school: "The 10X School, Madurai, India",
-    signer: { name: "Karthik Subramanian", role: "Founder & Mentor" },
+    // Brand: The 10X School or a licensed teaching partner (LTP). Each has its own logo (top right), "at …" line,
+    // watermark, footer (website, phone) and, for a partner, the "Powered by The 10X School" note.
+    brands: {
+      "10x": { name: "The 10X School", logo: "brand-10x.png", school: "The 10X School, Madurai, India", watermark: "watermark.png",
+        website: "https://the10xschool.com", phone: "+91 97872 20578", poweredBy: "" },
+      "beads-brain": { name: "Beads & Brain (LTP)", logo: "brand-beads-brain.png", school: "Beads & Brain LLC, USA", watermark: "brand-beads-brain-mark.png",
+        website: "https://the10xschool.com", phone: "+1 7044905731", poweredBy: "Powered by The 10X School, India" }
+    },
+    // Who signs: the founder or a trainer. brands: which brands they sign for. signature: a transparent PNG in
+    // assets/certificate/ ("" = no signature yet: the name and role are printed on their own).
+    signers: [
+      { id: "karthik", name: "Karthik Subramanian", role: "Founder & Mentor", signature: "sig-karthik.png", brands: ["10x"] },
+      { id: "devi-sri", name: "Devi Sri", role: "Founder & Mentor", signature: "", brands: ["beads-brain"] }
+    ],
     verifyUrl: "https://the10xschool.com/verify/",
     showNumber: true,   // print the certificate number under the QR code
     programs: {

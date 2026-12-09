@@ -50,6 +50,17 @@
 .c-qr { left: 1733px; top: 709px; width: 226px; height: 226px; }
 .c-qr svg { width: 100%; height: 100%; display: block; }
 .c-no { left: 1706px; width: 280px; top: 944px; text-align: center; font-size: 19px; color: #5c4514; letter-spacing: .5px; }
+.c-logo { left: 1650px; top: 22px; width: 335px; height: 225px; object-fit: contain; }
+.c-sig { left: 410px; top: 1030px; width: 380px; height: 172px; object-fit: contain; object-position: center bottom; }
+.c-signer, .c-role { left: 340px; width: 520px; text-align: center; font-size: 43px; }
+.c-signer { top: 1229px; }
+.c-role { top: 1284px; }
+.c-powered { left: 430px; width: 800px; top: 1371px; text-align: center; font-family: "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", sans-serif;
+  font-weight: 900; font-size: 34px; color: #3d8fe0; -webkit-text-stroke: 1.5px #0e3d8c; paint-order: stroke fill; text-shadow: 0 0 6px #fff, 0 0 2px #fff; letter-spacing: .3px; }
+.c-powered:empty, .c-contact:empty, .c-signer:empty, .c-role:empty { display: none; }
+.c-contact { right: 22px; top: 1373px; font-size: 33px; color: #1c1a14; }
+.c-contact u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.c-contact i { font-style: normal; margin: 0 16px; }
 .c-date { left: 1205px; width: 420px; top: 1154px; text-align: center; font-size: 43px; }
 .c-fail { left: 450px; width: 1100px; top: 680px; white-space: normal !important; text-align: center; font-size: 52px; line-height: 1.3 !important;
   color: #a85400; background: rgba(255,255,255,.92); padding: 30px; border-radius: 30px; border: 4px dashed #e0a419; }
