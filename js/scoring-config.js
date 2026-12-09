@@ -83,12 +83,15 @@ window.TENX_CONFIG = {
     passPct: 70,
     grades: [[95, "A+"], [90, "A"], [85, "B+"], [80, "B"], [75, "C+"], [70, "C"]],
     // Brand: The 10X School or a licensed teaching partner (LTP). Each has its own logo (top right), "at …" line,
-    // watermark, footer (website, phone) and, for a partner, the "Powered by The 10X School" note.
+    // watermark, footer (website, phone) and, for a partner, the "Powered by The 10X School" note (poweredByImage: the
+    // artwork from the school's blank certificate; poweredBy: the same as text if there is no image) and the seal
+    // with the 10X head (seal). underline: false = the website isn't underlined.
     brands: {
       "10x": { name: "The 10X School", logo: "brand-10x.png", school: "The 10X School, Madurai, India", watermark: "watermark.png",
         website: "https://the10xschool.com", phone: "+91 97872 20578", poweredBy: "" },
       "beads-brain": { name: "Beads & Brain (LTP)", logo: "brand-beads-brain.png", school: "Beads & Brain LLC, USA", watermark: "brand-beads-brain-mark.png",
-        website: "https://the10xschool.com", phone: "+1 7044905731", poweredBy: "Powered by The 10X School, India" }
+        website: "https://the10xschool.com", phone: "+1 7044905731", underline: false,
+        poweredBy: "Powered by The 10X School, India", poweredByImage: "powered-by-10x.jpg", seal: "seal-10x-head.jpg" }
     },
     // Who signs: the founder or a trainer. brands: which brands they sign for. signature: a transparent PNG in
     // assets/certificate/ ("" = no signature yet: the name and role are printed on their own).

@@ -164,11 +164,13 @@
     const br = BRANDS[s.brand] || {}, sg = SIGNERS.find((x) => x.id === s.signer) || {};
     $("cSchool").innerHTML = `<span>${esc(br.school || C.school || "")}</span>`;
     const img = (el, file) => { el.hidden = !file; if (file) el.src = "assets/certificate/" + file; };
-    img($("cLogo"), br.logo); img($("cWm"), br.watermark); img($("cSig"), sg.signature);
+    img($("cLogo"), br.logo); img($("cWm"), br.watermark); img($("cSig"), sg.signature); img($("cSeal"), br.seal);
+    img($("cPoweredImg"), br.poweredByImage);
     $("cSigner").textContent = sg.name || "";
     $("cRole").textContent = sg.role || "";
-    $("cPowered").textContent = br.poweredBy || "";
-    $("cContact").innerHTML = [br.website ? `<u>${esc(br.website)}</u>` : "", br.phone ? esc(br.phone) : ""].filter(Boolean).join("<i>|</i>");
+    $("cPowered").textContent = br.poweredByImage ? "" : br.poweredBy || "";
+    $("cPoweredImg").alt = br.poweredBy || "";
+    $("cContact").innerHTML = [br.website ? (br.underline === false ? esc(br.website) : `<u>${esc(br.website)}</u>`) : "", br.phone ? esc(br.phone) : ""].filter(Boolean).join("<i>|</i>");
     $("cDate").textContent = showDate(s.date);
     const url = C.verifyUrl + encodeURIComponent(s.no || "sample");
     $("cQr").innerHTML = qrSvg(url);

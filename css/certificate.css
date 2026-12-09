@@ -58,6 +58,8 @@
 .c-powered { left: 430px; width: 800px; top: 1371px; text-align: center; font-family: "Arial Rounded MT Bold", "Nunito", "Trebuchet MS", sans-serif;
   font-weight: 900; font-size: 34px; color: #3d8fe0; -webkit-text-stroke: 1.5px #0e3d8c; paint-order: stroke fill; text-shadow: 0 0 6px #fff, 0 0 2px #fff; letter-spacing: .3px; }
 .c-powered:empty, .c-contact:empty, .c-signer:empty, .c-role:empty { display: none; }
+.c-seal { left: 868px; top: 1085px; width: 260px; height: 284px; }
+.c-powered-img { left: 742px; top: 1369px; width: 512px; height: 45px; }
 .c-contact { right: 22px; top: 1373px; font-size: 33px; color: #1c1a14; }
 .c-contact u { text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .c-contact i { font-style: normal; margin: 0 16px; }

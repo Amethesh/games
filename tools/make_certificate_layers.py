@@ -1,15 +1,18 @@
 """Splits the school's certificate artwork into layers, so the logo, signature and footer can change per brand
 (The 10X School or a licensed teaching partner) and per trainer.
 
-    python3 tools/make_certificate_layers.py ORIGINAL_BACKGROUND.jpg [PARTNER_SAMPLE.jpg]
+    python3 tools/make_certificate_layers.py ORIGINAL_BACKGROUND.jpg [PARTNER_BLANK.jpg]
 
 ORIGINAL_BACKGROUND is the first background (git c2597e9: assets/certificate/background.jpg, with the 10X logo,
 Karthik Subramanian's signature and the footer baked in). It writes:
   assets/certificate/background-plain.jpg   the background without logo, signature, signer name and footer text
   assets/certificate/brand-10x.png          The 10X School logo (transparent)
   assets/certificate/sig-karthik.png        the signature (transparent)
-With PARTNER_SAMPLE (a Beads & Brain sample certificate, 2000 × 1414):
-  assets/certificate/brand-beads-brain.png  their logo, and brand-beads-brain-mark.png (the picture only, for the watermark)
+With PARTNER_BLANK (the school's blank Beads & Brain certificate, 2000 × 1414, same artwork and positions):
+  - the signature area of background-plain.jpg is taken from it (it has no signature there)
+  assets/certificate/brand-beads-brain.png       their logo, and brand-beads-brain-mark.png (the picture only, watermark)
+  assets/certificate/seal-10x-head.jpg           the seal with the 10X head (partner certificates), drawn over the plain seal
+  assets/certificate/powered-by-10x.jpg          "Powered by The 10X School, India" in the footer strip
 Needs: pip install opencv-python-headless pillow numpy
 """
 import sys
@@ -77,13 +80,20 @@ def main(src, partner=None):
         t = (x - fx0) / (fx1 - fx0)
         out[fy0:, x] = (left * (1 - t) + right * t).astype(np.uint8)
 
-    Image.fromarray(out).save(OUT / "background-plain.jpg", quality=90, optimize=True)
-
     if partner:
         p = np.array(Image.open(partner).convert("RGB").resize((2000, 1414)))
+        # signature area above the line and just below it (the blank has only "Founder & Mentor" lower down)
+        y0, y1, x0, x1 = 1005, 1266, 330, 860
+        m = np.ones((y1 - y0, x1 - x0), np.float32)
+        m = cv2.GaussianBlur(np.pad(m, 12)[6:-6, 6:-6], (0, 0), 3)[6:-6, 6:-6][..., None]   # soft edges
+        out[y0:y1, x0:x1] = (p[y0:y1, x0:x1] * m + out[y0:y1, x0:x1] * (1 - m)).astype(np.uint8)
+        Image.fromarray(p[1085:1369, 868:1128]).save(OUT / "seal-10x-head.jpg", quality=92)
+        Image.fromarray(p[1369:1414, 742:1254]).save(OUT / "powered-by-10x.jpg", quality=92)
         logo = trim(white_to_alpha(p[20:255, 1600:1985]))
         Image.fromarray(logo).save(OUT / "brand-beads-brain.png", optimize=True)
         Image.fromarray(trim(white_to_alpha(p[30:180, 1690:1895]))).save(OUT / "brand-beads-brain-mark.png", optimize=True)
+
+    Image.fromarray(out).save(OUT / "background-plain.jpg", quality=90, optimize=True)
     print("written to", OUT)
 
 
