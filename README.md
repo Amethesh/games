@@ -135,7 +135,7 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
 
 `exam.html` (hub: **📝 Exams & practice**) has the M3 Genius final exam for Beginner, Mover, Explorer, Builder, Master and Challenger, and the **practice papers** for each level: **Revision 1**, **Revision 2** and the **Model exam**, all from the Google Forms. Share a link with the level, paper and name filled in, e.g. `exam.html?level=Explorer&name=Aarav` (final) or `exam.html?level=Explorer&paper=Model&name=Aarav`.
 
-- **Practice papers** never count as the exam result and get no certificate. They can be taken as often as the child likes, and the result page shows **every question with the right answer** (the final exam never does). The Builder model exam is left out until the corrected form arrives.
+- **Practice papers** never count as the exam result and get no certificate. They can be taken as often as the child likes, and the result page shows **every question with the right answer** (the final exam never does).
 - **For the child:** choose the level and the paper, then answer one question at a time with Back / Next, or tap a question number to jump. 🚩 marks a question to check later. Before handing in, a check screen lists unanswered and flagged questions.
 - **No time limit.** The form's time (40 min to 1 hour) is shown as a guide; the time taken is recorded (only while the page is open).
 - **Saves itself** after every answer. Closing the page loses nothing: the start screen offers **Carry on** (or Start again).

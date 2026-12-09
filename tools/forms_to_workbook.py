@@ -23,19 +23,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from mathexpr import solve  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "data" / "google-forms-answer-keys-2026-12-09.xlsx"
+SRC = ROOT / "data" / "google-forms-answer-keys-2026-12-09.xlsx"   # with the corrected Builder model
 PRACTICE = ROOT / "data" / "m3-practice-papers-DRAFT.xlsx"
 FINALS = ROOT / "data" / "m3-final-exams-DRAFT.xlsx"
 HEAD = ["No.", "Section", "Question (as in the form)", "Answer type", "Choices", "Correct Answer", "Also accept", "To check", "Marks"]
 YELLOW = PatternFill("solid", fgColor="FFF2B3")
 GREY = PatternFill("solid", fgColor="E6E6E6")
 
-# (tab number in the export, level, paper, suggested minutes). The Builder model waits for the corrected form.
+# (tab number in the export, level, paper, suggested minutes).
 PAPERS = [
     (2, "Beginner", "Revision 1", 30), (3, "Beginner", "Revision 2", 30), (4, "Beginner", "Model", 60),
     (6, "Mover", "Revision 1", 30), (5, "Mover", "Revision 2", 30), (7, "Mover", "Model", 60),
     (9, "Explorer", "Revision 1", 30), (10, "Explorer", "Revision 2", 30), (11, "Explorer", "Model", 60),
-    (13, "Builder", "Revision 1", 30), (14, "Builder", "Revision 2", 30),
+    (13, "Builder", "Revision 1", 30), (14, "Builder", "Revision 2", 30), (15, "Builder", "Model", 40),
     (17, "Master", "Revision 1", 30), (18, "Master", "Revision 2", 30), (19, "Master", "Model", 50),
     (21, "Challenger", "Revision 1", 30), (22, "Challenger", "Revision 2", 30), (23, "Challenger", "Model", 60),
 ]
@@ -58,6 +58,11 @@ OVERRIDES = {
     (9, 31): {"answer": "10000", "note": "Complement of 531 = 469; 469 × 11 = 5159; complement of 5159 = 4841; 5159 + 4841 = 10000."},
     (11, 28): {"answer": "5130", "note": "974 × 5 = 4870; complement = 5130."},
     # --- Builder revision 1
+    # --- Builder model (corrected form, 9 Dec)
+    (15, 48): {"text": "Find out the answer: 🏁 + 🍦 − 🦈 + 🤡 + 🕷️", "answer": "25",
+               "note": "Peg pictures from the school's sheet: flag 7 + ice-cream 9 − fish 5 + clown 6 + spider 8 = 25."},
+    (15, 51): {"choices": "Dinner | Train | Mars | Forest", "note": "Choices made from Journey System words used in the forms. Please check."},
+    (15, 52): {"choices": "Dinosaur | Diamond | Vegetables | Rain", "note": "Choices made from Journey System words used in the forms. Please check."},
     (13, 38): {"type": "Waiting for picture", "note": "The form shows this question only as a picture: " + PICTURE},
     # --- Builder revision 2 (word problems)
     (14, 22): {"answer": "639480", "note": "876 × 730 days."},
@@ -151,6 +156,7 @@ def convert(ws, tab):
         elif m:
             text = text[m.end():].strip()
         o = OVERRIDES.get((tab, qno), {})
+        text = o.get("text", text)
         row = {"section": sec, "text": text, "marks": marks, "check": False, "note": o.get("note", ""), "accept": o.get("accept", "")}
         kind = o.get("type")
         if re.match(r"^Dot me(?:th|t)od", text, re.I):
@@ -193,6 +199,9 @@ def convert(ws, tab):
                 calc = solve(text)
                 if calc is not None:
                     kind, row["answer"] = "Number", calc
+                elif re.match(r"^\s*\d[\d,]*(?:\.\d+)?(?:\s|$)", str(correct or "")):   # the school typed a number answer
+                    kind, row["answer"] = "Number", re.match(r"^\s*(\d[\d,]*(?:\.\d+)?)", str(correct)).group(1).replace(",", "")
+                    row["note"] = row["note"] or f"Answer from the school's sheet: {correct}."
                 elif choices:   # the school typed the answer in the export
                     kind, row["answer"] = "Short answer", str(choices).strip()
                 else:
