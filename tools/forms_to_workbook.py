@@ -41,6 +41,28 @@ PAPERS = [
 ]
 CHALLENGER_FINAL = 24
 
+# The school's peg key: 1 arrow, 2 hanger, 3 butterfly, 4 sailing boat, 5 shark (fish), 6 clown, 7 flag, 8 spider,
+# 9 ice-cream, 10 dining plate. ⬆️ and 🪝 are shown with the school's arrow and hanger pictures.
+PEGS = {"⬆️": 1, "🪝": 2, "🦋": 3, "⛵": 4, "🦈": 5, "🤡": 6, "🏁": 7, "🕷️": 8, "🍦": 9, "🍽️": 10}
+PEG_NAMES = {1: "arrow", 2: "hanger", 3: "butterfly", 4: "boat", 5: "shark", 6: "clown", 7: "flag", 8: "spider", 9: "ice-cream", 10: "plate"}
+
+
+def peg_sum(text):
+    """'🪝 + ⛵ − ⬆️' → (5, '2 + 4 − 1'). Checks the running total never goes below zero."""
+    total, sign, parts = 0, 1, []
+    for tok in text.split():
+        if tok in ("+", "−", "-"): sign = 1 if tok == "+" else -1; parts.append(tok); continue
+        v = PEGS[tok]; total += sign * v; parts.append(str(v))
+        assert total >= 0, text
+    return total, " ".join(parts)
+
+
+def peg_question(text):
+    total, working = peg_sum(text)
+    return {"text": "Memory Maths: " + text, "answer": str(total),
+            "note": f"New peg sum made for the website (the school asked): {working} = {total}."}
+
+
 PICTURE = "picture needed: will be added when the school sends the pictures"
 OVERRIDES = {
     # --- Beginner model
@@ -59,9 +81,13 @@ OVERRIDES = {
               "note": "Week 09 Memory Boost list (Bicycle … 9): the 7th object is the handshake; the other choices are the 6th and 8th."},
     (7, 26): {"type": "Teacher marks", "note": "Depends on the workbook list: the teacher marks it."},
     (7, 27): {"type": "Teacher marks", "note": "Depends on the workbook list: the teacher marks it."},
-    # --- Explorer: Memory Maths are picture sums
-    **{(10, n): {"type": "Waiting for picture", "note": PICTURE} for n in (36, 37, 38, 39)},
-    **{(11, n): {"type": "Waiting for picture", "note": PICTURE} for n in (34, 35, 36, 37, 38)},
+    # --- Explorer: Memory Maths are peg sums. The form's pictures weren't exported, so (as the school asked)
+    #     these are new sums made with the same peg pictures; the answers are worked out by peg_sum().
+    **{(10, n): peg_question(t) for n, t in zip((36, 37, 38, 39), (
+        "🪝 + ⛵ + 🦋 − ⬆️ + 🤡", "🍽️ − 🦈 + 🕷️ + 🪝 − ⛵", "🏁 + 🍦 − 🦋 + ⬆️ + 🤡 − 🪝", "🦈 + 🦈 + 🕷️ − 🍦 + ⛵"))},
+    **{(11, n): peg_question(t) for n, t in zip((34, 35, 36, 37, 38), (
+        "⬆️ + 🪝 + 🦋 + ⛵ + 🦈", "🍦 − 🏁 + 🍽️ − 🤡 + 🕷️", "🤡 + 🪝 − ⛵ + 🍦 − 🦋 + ⬆️",
+        "🍽️ + 🕷️ − 🍦 + 🦈 − 🪝 + 🏁", "🦋 + ⛵ + 🦈 + 🤡 − 🍽️ + 🍦 − ⬆️"))},
     (9, 31): {"answer": "10000", "note": "Complement of 531 = 469; 469 × 11 = 5159; complement of 5159 = 4841; 5159 + 4841 = 10000."},
     (11, 28): {"answer": "5130", "note": "974 × 5 = 4870; complement = 5130."},
     # --- Builder revision 1
