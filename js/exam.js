@@ -146,6 +146,7 @@
 
   const fmtTime = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
   const fmtMins = (sec) => { const m = Math.round(sec / 60); return m < 1 ? "under a minute" : m === 1 ? "1 minute" : m + " minutes"; };
+  const fmtTime24 = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
   if (!BANK) { app.innerHTML = `<section class="panel">The exam questions did not load.</section>`; return; }
@@ -275,6 +276,71 @@
   function stopClock() { if (clock) clearInterval(clock); clock = null; }
   document.addEventListener("visibilitychange", () => { lastTick = performance.now(); if (D && document.visibilityState === "hidden") saveDraft(true); });
 
+  // ---------- no copying the questions (every paper) ----------
+  // The sums can't be selected, copied, dragged or long-pressed; anything copied anyway becomes a note.
+  // The child's own answer boxes still work as usual.
+  const NO_COPY = "Exam question – please work it out yourself 🙂";
+  const inAnswer = (t) => !!(t && t.closest && t.closest("input, textarea"));
+  const examOpen = () => !!(D && document.querySelector("#exQ"));
+  ["copy", "cut"].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (!examOpen() || inAnswer(e.target)) return;
+    e.preventDefault();
+    try { e.clipboardData.setData("text/plain", NO_COPY); } catch (err) { /* ignore */ }
+  }));
+  ["contextmenu", "dragstart", "selectstart"].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (examOpen() && !inAnswer(e.target)) e.preventDefault();
+  }));
+
+  // ---------- leaving the exam (final exams only) ----------
+  // Switching to another tab, app or window is recorded for the teacher: when, how long, and which question
+  // was on screen. It never changes the marks. D.away is saved straight away, so closing the page while
+  // away is recorded too (as "closed") when the exam is opened again.
+  const watched = () => !!(D && !D.paper && document.querySelector("#exQ"));
+  const isAway = () => document.visibilityState === "hidden" || !document.hasFocus();
+  function goneAway() {
+    if (!watched() || D.away) return;
+    D.away = { at: new Date().toISOString(), q: QS[D.current] ? QS[D.current].no : null };
+    saveDraft(true);
+  }
+  function cameBack(closed) {
+    if (!D || !D.away) return;
+    const sec = Math.round((Date.now() - Date.parse(D.away.at)) / 1000);
+    const leave = { at: D.away.at, sec, q: D.away.q, ...(closed ? { closed: true } : {}) };
+    delete D.away;
+    if (sec >= 1 || closed) {
+      (D.leaves = D.leaves || []).push(leave);
+      awayMessage(closed);
+    }
+    saveDraft(true);
+  }
+  function awayMessage(closed) {
+    const old = document.querySelector(".ex-away"); if (old) old.remove();
+    const o = document.createElement("div");
+    o.className = "rest-modal ex-away"; o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true");
+    o.innerHTML = `<div class="rest-card pop"><div class="ex-away-ico">👀</div>
+      <p class="ex-confirm">${closed ? "You closed the exam and came back." : "You left the exam."} Your teacher can see this.</p>
+      <p class="muted">Stay on this page until you hand in.</p>
+      <div class="actions"><button class="btn green">OK, back to my exam</button></div></div>`;
+    document.body.appendChild(o);
+    o.querySelector("button").addEventListener("click", () => o.remove());
+  }
+  const checkAway = () => { if (!watched()) return; if (isAway()) goneAway(); else cameBack(false); };
+  document.addEventListener("visibilitychange", checkAway);
+  window.addEventListener("blur", checkAway);
+  window.addEventListener("focus", checkAway);
+  window.addEventListener("pagehide", () => { if (watched()) goneAway(); });
+  /** "Left the exam 3 times (2 min 10 s) – on Q12, Q18, Q30" for the teacher. */
+  function leavesText(att) {
+    const L = att.leaves || [];
+    if (!L.length) return "";
+    const sec = L.reduce((t, x) => t + (x.closed ? 0 : x.sec), 0), closed = L.filter((x) => x.closed).length;
+    const qs = [...new Set(L.map((x) => x.q).filter(Boolean))].map((n) => "Q" + n).join(", ");
+    const away = L.length - closed;
+    return [away ? `Left the exam ${away} time${away > 1 ? "s" : ""} (${fmtSecs(sec)})` : "",
+      closed ? `closed it and came back ${closed} time${closed > 1 ? "s" : ""}` : ""].filter(Boolean).join(", ") + (qs ? ` – on ${qs}` : "");
+  }
+  const fmtSecs = (s) => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? " " + (s % 60) + " s" : ""}`;
+
   function openExam(k) {
     DK = k; D = drafts()[k];
     if (!paperOf(D.level, D.paper)) { const all = drafts(); delete all[k]; Store.set(DRAFTS, all); return showStart(); }
@@ -293,6 +359,7 @@
       </div>`;
     startClock();
     showQ();
+    if (D.away && !D.paper) cameBack(true);
   }
 
   function navHtml() {
@@ -463,6 +530,7 @@
 
   function submit() {
     stopClock();
+    if (D.away) cameBack(false);
     const finishedAt = new Date();
     const list = attempts();
     const prior = list.filter((a) => sameChild(a, D.level, D.player, D.paper));
@@ -474,7 +542,8 @@
       player: D.player, studentId: D.studentId || null,
       official, attempt: prior.length + 1,
       startedAt: D.startedAt, finishedAt: finishedAt.toISOString(), activeSec: Math.round(D.activeSec),
-      answers: D.answers, flags: D.flags, teacherMarks: {}, overrides: {}
+      answers: D.answers, flags: D.flags, teacherMarks: {}, overrides: {},
+      ...(D.paper ? {} : { leaves: D.leaves || [] })
     };
     finalize(att);
     list.push(att); saveAttempts(list);
@@ -579,7 +648,7 @@
           ${shown.map((a) => `<tr data-id="${a.id}"><td><b>${esc(a.player)}</b></td><td>${esc(a.level)}${a.paper ? ` <small class="muted">${esc(paperName(a.paper))}</small>` : ""}</td><td>${fmtDate(a.finishedAt)}</td>
             <td><b>${Math.round(a.scorePct)}%</b> <small class="muted">${a.marks}/${a.maxMarks}</small></td>
             <td>${a.grade ? esc(a.grade) : a.complete ? (a.scorePct >= PASS ? "–" : `<small class="muted">below ${PASS}%</small>`) : ""}</td>
-            <td>${a.official ? `<span class="ex-badge off sm">Official</span>` : `<span class="ex-badge prac sm">${a.paper ? "Practice paper" : "Practice"}</span>`}${a.waitingMarks ? ` <span class="ex-badge todo sm">To mark</span>` : ""}</td></tr>`).join("")}
+            <td>${a.official ? `<span class="ex-badge off sm">Official</span>` : `<span class="ex-badge prac sm">${a.paper ? "Practice paper" : "Practice"}</span>`}${a.waitingMarks ? ` <span class="ex-badge todo sm">To mark</span>` : ""}${a.leaves && a.leaves.length ? ` <span class="ex-badge left sm" title="${esc(leavesText(a))}">👀 Left ${a.leaves.length}×</span>` : ""}</td></tr>`).join("")}
           </tbody></table></div>` : `<p class="ex-note">No exam results on this device yet.</p>`}
         ${progress.length ? `<h3 class="ex-h3">In progress</h3><p class="muted">${progress.map((d) => `${esc(d.player)} (${esc(d.level)}${d.paper ? " " + esc(paperName(d.paper)) : ""}, ${Object.keys(d.answers).length} answered)`).join(" · ")}</p>` : ""}
         <div class="actions"><a class="btn ghost" href="exam.html">← Exam page</a></div>
@@ -618,6 +687,10 @@
           <p class="muted">${fmtDate(att.finishedAt)} · ${fmtMins(att.activeSec)} · attempt ${att.attempt} · check code <b class="code">${att.code}</b></p></div>
           <div class="ex-rv-score"><b>${Math.round(att.scorePct)}%</b><small>${att.marks} / ${att.maxMarks} marks</small>${att.grade ? `<span>Grade ${esc(att.grade)}</span>` : ""}</div></div>
         ${versionNote}
+        ${att.leaves && att.leaves.length ? `<div class="ex-note ex-left"><b>👀 ${esc(leavesText(att))}</b>
+          <ul>${att.leaves.map((x) => `<li>${fmtTime24(x.at)} · ${x.closed ? "closed the exam page and opened it again later" : "away " + fmtSecs(x.sec)}${x.q ? ` · on question ${x.q}` : ""}</li>`).join("")}</ul>
+          <small class="muted">Switching to another tab, app or window during the exam. The marks are not changed.</small></div>`
+          : !att.paper && att.leaves ? `<p class="ex-note ok">👍 Stayed on the exam page the whole time.</p>` : ""}
         ${att.waitingMarks ? `<p class="ex-note">${s.waitingCount} written answer${s.waitingCount > 1 ? "s" : ""} to mark (${att.waitingMarks} marks). The score is final once they are marked.</p>` : ""}
         <div class="actions ex-rv-actions">
           <button class="btn ghost" id="rvBack">← All results</button>

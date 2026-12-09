@@ -432,7 +432,7 @@
           ${(() => {   // final exams taken on this device (exam.html)
             const ex = store.get("tenx.exams", []).filter((a) => (a.player || "").trim().toLowerCase() === String(s.name).trim().toLowerCase())
               .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
-            return ex.length ? `<p class="db-kpi-sub"><b>Exams:</b> ${ex.slice(0, 4).map((a) => `${esc(a.level)}${a.paper ? " " + esc(a.paper === "Model" ? "model" : a.paper.toLowerCase()) : ""} ${Math.round(a.scorePct)}%${a.grade ? " (" + esc(a.grade) + ")" : ""}${a.official || a.paper ? "" : " practice"}${a.waitingMarks ? " · to mark" : ""}, ${new Date(a.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`).join(" · ")}</p>` : "";
+            return ex.length ? `<p class="db-kpi-sub"><b>Exams:</b> ${ex.slice(0, 4).map((a) => `${esc(a.level)}${a.paper ? " " + esc(a.paper === "Model" ? "model" : a.paper.toLowerCase()) : ""} ${Math.round(a.scorePct)}%${a.grade ? " (" + esc(a.grade) + ")" : ""}${a.official || a.paper ? "" : " practice"}${a.waitingMarks ? " · to mark" : ""}${a.leaves && a.leaves.length ? " · left the exam " + a.leaves.length + "×" : ""}, ${new Date(a.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`).join(" · ")}</p>` : "";
           })()}
           <div class="db-actions"><a class="btn ghost small" href="exam.html?review=1">📝 Exam results</a><button class="btn ghost small" id="bPause" type="button">${isPaused(s.key, wk) ? "▶ Undo pause week" : "⏸️ Make this a pause week for " + esc(s.name)}</button></div>
         </section>`;

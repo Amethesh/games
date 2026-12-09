@@ -168,3 +168,17 @@
 .ex-drawing { width: 84px; height: 84px; object-fit: contain; }
 .ex-peg { width: 1.15em; height: 1.15em; vertical-align: -0.2em; object-fit: contain; }
 .ex-drawing.q { display: block; width: 130px; height: 130px; margin: 0 0 14px; }
+
+/* No copying the questions: nothing on the question card can be selected or long-pressed, except the answer boxes. */
+.ex-q { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ex-q input, .ex-q textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.ex-q img { -webkit-user-drag: none; pointer-events: none; }
+.ex-q button img, .ex-q label img { pointer-events: none; }
+
+/* Leaving the exam (final exams) */
+.ex-away-ico { font-size: 2.4rem; text-align: center; }
+.ex-away .ex-confirm { text-align: center; font-weight: 800; }
+.ex-away .muted { text-align: center; margin-top: 0; }
+.ex-badge.left { background: #8a5cd6; }
+.ex-note.ex-left ul { margin: 6px 0; padding-left: 20px; }
+.ex-note.ex-left li { margin: 2px 0; }
