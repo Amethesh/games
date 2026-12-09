@@ -41,11 +41,11 @@ PAPERS = [
 ]
 CHALLENGER_FINAL = 24
 
-# The school's peg key: 1 arrow, 2 hanger, 3 butterfly, 4 sailing boat, 5 shark (fish), 6 clown, 7 flag, 8 spider,
+# The school's peg key: 1 arrow, 2 hanger, 3 butterfly, 4 sailing boat, 5 fish, 6 clown, 7 flag, 8 spider,
 # 9 ice-cream, 10 dining plate. ⬆️ and [hanger] are shown with the school's arrow and hanger pictures
 # (there is no hanger emoji: 🪝 is a hook, so the text says [hanger]).
-PEGS = {"⬆️": 1, "[hanger]": 2, "🦋": 3, "⛵": 4, "🦈": 5, "🤡": 6, "🏁": 7, "🕷️": 8, "🍦": 9, "🍽️": 10}
-PEG_NAMES = {1: "arrow", 2: "hanger", 3: "butterfly", 4: "boat", 5: "shark", 6: "clown", 7: "flag", 8: "spider", 9: "ice-cream", 10: "plate"}
+PEGS = {"⬆️": 1, "[hanger]": 2, "🦋": 3, "⛵": 4, "🐟": 5, "🤡": 6, "🏁": 7, "🕷️": 8, "🍦": 9, "🍽️": 10}
+PEG_NAMES = {1: "arrow", 2: "hanger", 3: "butterfly", 4: "boat", 5: "fish", 6: "clown", 7: "flag", 8: "spider", 9: "ice-cream", 10: "plate"}
 
 
 def peg_sum(text):
@@ -86,22 +86,22 @@ OVERRIDES = {
     # --- Explorer: Memory Maths are peg sums; the answers are worked out by peg_sum().
     #     Explorer revision 2: the form's own peg sums, sent by the school as pictures (9 Dec).
     **{(10, n): school_peg(t) for n, t in zip((36, 37, 38, 39), (
-        "🕷️ − ⛵ + 🏁 − 🍦 + 🦋 + 🍽️", "🤡 + 🦈 − 🕷️ + ⛵ + 🦋 − 🤡", "⬆️ + ⛵ + 🦋 + 🦈 + 🍦 + 🕷️ + 🤡",
-        "🦋 + 🦋 + 🦋 + 🦋 + ⛵ + 🦈 − 🕷️"))},
+        "🕷️ − ⛵ + 🏁 − 🍦 + 🦋 + 🍽️", "🤡 + 🐟 − 🕷️ + ⛵ + 🦋 − 🤡", "⬆️ + ⛵ + 🦋 + 🐟 + 🍦 + 🕷️ + 🤡",
+        "🦋 + 🦋 + 🦋 + 🦋 + ⛵ + 🐟 − 🕷️"))},
     #     Explorer model: the form's own peg sums, sent by the school as pictures (9 Dec).
     **{(11, n): school_peg(t) for n, t in zip((34, 35, 36, 37, 38), (
-        "🍽️ + 🕷️ + 🦋 + ⛵ − 🤡 + 🦈", "🦈 + 🦋 + 🏁 − 🤡 + ⛵ + 🍦 − 🕷️", "🏁 + 🦈 + 🕷️ + 🍽️ − ⛵ − 🦋 + 🍦",
-        "🍦 + 🕷️ + ⛵ + ⛵ − 🏁 + 🍦 − 🤡 − 🦈", "⛵ + 🦋 + 🦈 + 🦋 − 🍦 + ⛵ + 🏁 − 🕷️"))},
+        "🍽️ + 🕷️ + 🦋 + ⛵ − 🤡 + 🐟", "🐟 + 🦋 + 🏁 − 🤡 + ⛵ + 🍦 − 🕷️", "🏁 + 🐟 + 🕷️ + 🍽️ − ⛵ − 🦋 + 🍦",
+        "🍦 + 🕷️ + ⛵ + ⛵ − 🏁 + 🍦 − 🤡 − 🐟", "⛵ + 🦋 + 🐟 + 🦋 − 🍦 + ⛵ + 🏁 − 🕷️"))},
     (9, 31): {"answer": "10000", "note": "Complement of 531 = 469; 469 × 11 = 5159; complement of 5159 = 4841; 5159 + 4841 = 10000."},
     (11, 28): {"answer": "5130", "note": "974 × 5 = 4870; complement = 5130."},
     # --- Builder revision 1
     # --- Builder model (corrected form, 9 Dec)
-    (15, 48): {"text": "Find out the answer: 🏁 + 🍦 − 🦈 + 🤡 + 🕷️", "answer": "25",
+    (15, 48): {"text": "Find out the answer: 🏁 + 🍦 − 🐟 + 🤡 + 🕷️", "answer": "25",
                "note": "Peg pictures from the school's sheet: flag 7 + ice-cream 9 − fish 5 + clown 6 + spider 8 = 25."},
     (15, 51): {"choices": "Dinner | Train | Mars | Forest", "note": "Choices made from Journey System words used in the forms (confirmed by the school)."},
     (15, 52): {"choices": "Dinosaur | Diamond | Vegetables | Rain", "note": "Choices made from Journey System words used in the forms (confirmed by the school)."},
     (13, 31): {"answer": "Wrong", "note": "The form's key said 'May be correct'; the school confirmed it is Wrong."},
-    (13, 38): {"text": "Find out the answer: 🦋 + 🕷️ − ⛵ + 🏁 − 🦈 + 🤡", "answer": "15",
+    (13, 38): {"text": "Find out the answer: 🦋 + 🕷️ − ⛵ + 🏁 − 🐟 + 🤡", "answer": "15",
                "note": "Peg sum from the school: 3 + 8 − 4 + 7 − 5 + 6 = 15."},
     # --- Builder revision 2 (word problems)
     (14, 22): {"answer": "639480", "note": "876 × 730 days."},
