@@ -50,7 +50,8 @@ OVERRIDES = {
     # --- Mover
     (6, 22): {"type": "Short answer", "answer": "clock", "accept": "a clock | watch", "note": "Riddle: answer worked out (a clock)."},
     (6, 23): {"type": "Short answer", "answer": "elephant", "accept": "an elephant", "note": "E L E P H A N T."},
-    (6, 24): {"type": "Waiting for picture", "note": PICTURE},
+    (6, 24): {"choices": "Coffee cup | Handshake | Beach ball", "answer": "Handshake",
+              "note": "Week 09 Memory Boost list (Bicycle … 9): the 7th object is the handshake; the other choices are the 6th and 8th."},
     (7, 26): {"type": "Teacher marks", "note": "Depends on the workbook list: the teacher marks it."},
     (7, 27): {"type": "Teacher marks", "note": "Depends on the workbook list: the teacher marks it."},
     # --- Explorer: Memory Maths are picture sums
@@ -65,7 +66,8 @@ OVERRIDES = {
     (15, 51): {"choices": "Dinner | Train | Mars | Forest", "note": "Choices made from Journey System words used in the forms (confirmed by the school)."},
     (15, 52): {"choices": "Dinosaur | Diamond | Vegetables | Rain", "note": "Choices made from Journey System words used in the forms (confirmed by the school)."},
     (13, 31): {"answer": "Wrong", "note": "The form's key said 'May be correct'; the school confirmed it is Wrong."},
-    (13, 38): {"type": "Waiting for picture", "note": "The form shows this question only as a picture: " + PICTURE},
+    (13, 38): {"text": "Find out the answer: 🦋 + 🕷️ − ⛵ + 🏁 − 🦈 + 🤡", "answer": "15",
+               "note": "Peg sum from the school: 3 + 8 − 4 + 7 − 5 + 6 = 15."},
     # --- Builder revision 2 (word problems)
     (14, 22): {"answer": "639480", "note": "876 × 730 days."},
     (14, 28): {"answer": "24 R 2", "note": "218 ÷ 9 = 24 in each box, 2 left over."},
@@ -171,7 +173,7 @@ def convert(ws, tab):
             stated = row["text"].split("=")[-1].strip()
             row["note"] = f"Beejank says '{want}' (the real total is {total})." + (" " + o["note"] if o.get("note") else "")
             if row["answer"] != want: row["check"], row["note"] = True, row["note"] + f" The form's key says '{row['answer']}'."
-        elif kind == "Waiting for picture" or text in ("None", "") or (typ in ("Checkboxes", "Multiple choice", "Drop-down") and any(c.startswith("Option ") for c in split_choices(choices))):
+        elif kind == "Waiting for picture" or text in ("None", "") or (typ in ("Checkboxes", "Multiple choice", "Drop-down") and any(c.startswith("Option ") for c in split_choices(o.get("choices") or choices))):
             kind = "Waiting for picture"
             row["note"] = row["note"] or PICTURE
         elif typ in ("CHECKBOX_GRID", "Multiple-choice grid", "GRID"):

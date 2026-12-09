@@ -359,7 +359,7 @@
         return `${lead}<div class="ex-sum"><div class="ex-col">${terms(q.text).map((t) => `<div>${esc(t)}</div>`).join("")}</div><div class="ex-col-line"></div>${box}</div>`;
       }
       if (q.view === "pictures") {
-        return `${lead}<div class="ex-pics">${esc(q.text)}</div><p class="ex-hint">Use the peg pictures you learnt in class.</p><div class="ex-ans">${box}</div>`;
+        return `${lead}<div class="ex-pics">${pegHtml(q.text)}</div><p class="ex-hint">Use the peg pictures you learnt in class.</p><div class="ex-ans">${box}</div>`;
       }
       if (q.view === "word") return `${lead}<p class="ex-word">${esc(q.text)}</p><div class="ex-ans">${box}</div>`;
       return `${lead}<div class="ex-expr">${esc(q.text)} <span>=</span></div><div class="ex-ans">${box}</div>`;
@@ -544,6 +544,9 @@
           <div class="ex-rv-mark">${m.unmarked ? "✍️" : m.ok ? "✓" : m.max ? "✗" : ""}</div></div>`;
       }).join("")}`).join("")}</section>`;
   }
+  /** Peg sums: the arrow (1) and hanger (2) pegs are the school's pictures (⬆️ and 🪝 in the question text). */
+  const PEG_IMG = { "⬆️": "assets/exams/peg-arrow.png", "⬆": "assets/exams/peg-arrow.png", "🪝": "assets/exams/peg-hanger.png" };
+  const pegHtml = (text) => esc(text).replace(/⬆️|⬆|🪝/g, (m) => `<img class="ex-peg" src="${PEG_IMG[m]}" alt="${m === "🪝" ? "hanger" : "arrow"}">`);
   const promptText = (q) => (q.lead ? q.lead + ": " : "") + q.text + (q.clues ? " " + q.clues.join(", ") : "") +
     (q.type === "grid" ? " (" + q.grid.map((r) => r.join(" ")).join(" / ") + ")" : "");
 

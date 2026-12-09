@@ -166,3 +166,4 @@
 .ex-answers .ex-rv-q.ok .ex-rv-mark { color: var(--ok); }
 .ex-answers .ex-rv-q.bad .ex-rv-mark { color: var(--bad); }
 .ex-drawing { width: 84px; height: 84px; object-fit: contain; }
+.ex-peg { width: 1.15em; height: 1.15em; vertical-align: -0.2em; object-fit: contain; }
