@@ -73,9 +73,9 @@ OVERRIDES = {
     (4, 33): {"hint": "drawings", "note": "Shown with the Memory Boost drawings (all in one colour)."},
     (4, 34): {"type": "MCQ", "text": "Select the correct order of these objects: Boy, Dinosaur, Elephant",
               "choices": "Boy, Dinosaur, Elephant | Dinosaur, Boy, Elephant | Elephant, Dinosaur, Boy | Dinosaur, Elephant, Boy",
-              "answer": "Dinosaur, Boy, Elephant", "marks": 1,
+              "answer": "Dinosaur, Boy, Elephant", "marks": 3,
               "note": "The school: the objects are Boy, Dinosaur and Elephant. Memory Boost order: dinosaur 5th, boy 7th, elephant 8th. "
-                      "The form had a tick-box grid (marks not readable): made a 1-mark choice question. Please check."},
+                      "The form had a tick-box grid: made a choice question worth 3 marks (the school, 9 Dec)."},
     # --- Mover
     (6, 22): {"type": "Short answer", "answer": "clock", "accept": "a clock | watch", "note": "Riddle: answer worked out (a clock)."},
     (6, 23): {"type": "Short answer", "answer": "elephant", "accept": "an elephant", "note": "E L E P H A N T."},
