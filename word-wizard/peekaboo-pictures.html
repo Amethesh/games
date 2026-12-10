@@ -120,7 +120,7 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .stars.drop svg.off { animation: drop 0.4s ease-out; }
 .stage { position: relative; width: min(100%, max(420px, calc((100svh - 400px) * 1.6))); aspect-ratio: 16 / 10; margin-inline: auto; border-radius: 22px; background: var(--white); box-shadow: 0 3px 0 var(--paper-edge), 0 16px 34px var(--shade); overflow: hidden; container-type: size; border: 6px solid var(--white); outline: 3px solid var(--lvl); }
 .pic { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
-.emo { display: block; font-size: 66cqh; line-height: 1; transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1), filter 1.1s ease; }
+.emo { display: block; width: max-content; font-size: 66cqh; line-height: 1; transition: transform 0.9s cubic-bezier(0.3, 1.2, 0.4, 1), transform-origin 0.9s ease, filter 1.1s ease; }
 .tiles { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 0; padding: 0; }
 .tile { border: 0; border-radius: 0; background: var(--c); color: var(--white); font: 800 18cqh/1 var(--font-display); cursor: pointer; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.45), inset 0 -6px 0 rgba(0, 0, 0, 0.16); text-shadow: 0 3px 0 rgba(0, 0, 0, 0.2); transition: transform 0.45s cubic-bezier(0.5, -0.4, 0.6, 1), opacity 0.45s; }
 .tile:hover { filter: brightness(1.08); }
@@ -505,7 +505,8 @@ const TYPES = {
 };
 const DEFAULT_NAMES = ["Lions", "Pandas", "Eagles", "Dolphins", "Tigers", "Owls"];
 const TILE_COLORS = ["#e53935", "#fb8c00", "#f9a825", "#43a047", "#1e88e5", "#8e24aa", "#ec5fa0", "#00897b", "#6d4c41"];
-const ZOOMS = [16, 9, 5, 2.8, 1.7, 1];
+/* 9 zoom-out steps, like Peekaboo's 9 windows: from 12x close-up down to the whole picture */
+const ZOOMS = [12, 9.1, 6.9, 5.2, 4, 3, 2.3, 1.75, 1.32, 1];
 const MIDDLE = 4; /* window 5 stays locked until the other 8 are open */
 
 /* ---------------- helpers ---------------- */
@@ -600,7 +601,8 @@ function loadTurn() {
 function potential() {
   const c = S.cur, t = S.queue[S.idx].type;
   if (t === "peek") return c.popped.length <= 3 ? 3 : c.popped.length <= 6 ? 2 : 1;
-  return c.zoom <= 1 ? 3 : c.zoom <= 3 ? 2 : 1;
+  /* same rule as Peekaboo: 3 steps free, then a star is lost after the 3rd and the 6th step */
+  return c.zoom <= 3 ? 3 : c.zoom <= 6 ? 2 : 1;
 }
 
 /* ---------------- actions ---------------- */
@@ -737,7 +739,7 @@ function renderPlay() {
       <div class="stamp">${oneTeam() ? "<b>Everyone</b>" : `<b>${esc(S.teams[t].name)}</b>`}${TYPES[it.type].label}</div>
       <div class="meter" id="meter"></div>
     </div>
-    <div class="stage ${it.type === "peek" ? "square" : ""}" id="stage" aria-label="Mystery picture">${stage}</div>
+    <div class="stage square" id="stage" aria-label="Mystery picture">${stage}</div>
     <div id="status"></div>
     <div id="actions"></div>
     <div class="scores">${S.teams.map((tm, i) => `<div class="score ${i === t && !oneTeam() ? "turn" : ""}" data-team="${i}"><i></i>${esc(tm.name)}<b>${tm.score}</b></div>`).join("")}</div>
@@ -751,7 +753,12 @@ function updateStage() {
   const mid = document.querySelector(`[data-tile="${MIDDLE}"]`), lockMid = !done && c.popped.length < 8;
   if (mid) { mid.classList.toggle("locked", lockMid); mid.setAttribute("aria-label", lockMid ? "Window 5, opens last" : "Window 5"); }
   const emo = $("#stage .emo");
-  if (it.type === "zoom") emo.style.transform = `scale(${done ? 1 : ZOOMS[c.zoom]})`;
+  if (it.type === "zoom") {
+    /* zoom in on a random spot, drifting back to the middle as it zooms out, so the last step shows the whole picture */
+    const z = done ? 1 : ZOOMS[c.zoom], t = (z - 1) / (ZOOMS[0] - 1);
+    emo.style.transformOrigin = `${(50 + (c.ox - 50) * t).toFixed(1)}% ${(50 + (c.oy - 50) * t).toFixed(1)}%`;
+    emo.style.transform = `scale(${(z * 0.82).toFixed(3)})`; /* 0.82: the whole picture fits the card at the last step */
+  }
 }
 function renderMeter(animate) {
   const c = S.cur, m = $("#meter"); if (!m) return;
