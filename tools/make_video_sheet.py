@@ -16,10 +16,12 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.worksheet.datavalidation import DataValidation
 
 SRC = "data/vedic-maths-questions.xlsx"
+M3 = "data/m3-genius-questions.xlsx"
+M3_LEVELS = ["Beginner", "Mover", "Explorer", "Builder", "Master", "Challenger", "Prodigy", "Grandmaster", "Vedic Champ"]
 LEVELS = [("Basics", "VB", 8), ("Advanced", "VA", 10), ("Master", "VM", 12), ("Grandmaster", "VG", 15)]
 HEAD = ["Code", "Level", "Tenex age", "Lessons", "Technique", "Questions in the bank",
-        "Video title (optional)", "Video link", "Notes"]
-WIDTHS = [9, 12, 9, 27, 40, 11, 34, 46, 40]
+        "Also shown in M3 Genius", "Video title (optional)", "Video link", "Notes"]
+WIDTHS = [9, 12, 9, 27, 40, 11, 30, 34, 46, 40]
 TITLE_ROW, HEAD_ROW = 1, 4
 
 BLUE = PatternFill("solid", fgColor="FF0B4DA2")
@@ -57,6 +59,38 @@ def techniques(wb):
     return out
 
 
+def ranges(nums):
+    """[1, 2, 3, 5, 7, 8] -> '1–3, 5, 7–8'"""
+    out, nums = [], sorted(nums)
+    for n in nums:
+        if out and n == out[-1][1] + 1:
+            out[-1][1] = n
+        else:
+            out.append([n, n])
+    return ", ".join(f"{a}" if a == b else f"{a}–{b}" for a, b in out)
+
+
+def m3_usage():
+    """technique (normalised) -> "Explorer L4; Builder L7–10" from the M3 Genius bank."""
+    use = {}
+    wb = openpyxl.load_workbook(M3, read_only=True)
+    for level in M3_LEVELS:
+        if level not in wb.sheetnames:
+            continue
+        rows = list(wb[level].iter_rows(values_only=True))
+        if not rows:
+            continue
+        head = [norm(c) for c in rows[0]]
+        cL, cT = head.index("lesson"), head.index("technique")
+        for r in rows[1:]:
+            if r[cT]:
+                try:
+                    use.setdefault(norm(r[cT]), {}).setdefault(level, set()).add(int(r[cL]))
+                except (TypeError, ValueError):
+                    pass
+    return {t: "; ".join(f"{L} L{ranges(ls)}" for L, ls in by.items()) for t, by in use.items()}
+
+
 def main():
     wb = openpyxl.load_workbook(SRC)
     kept = {}   # (level, technique) -> {code, title, link, notes}
@@ -71,15 +105,18 @@ def main():
                 "code": row[ix["code"]], "title": row[ix["video title (optional)"]],
                 "link": row[ix["video link"]], "notes": row[ix["notes"]]}
         del wb["Videos"]
+    m3 = m3_usage()
+    m3_done = set()
     ws = wb.create_sheet("Videos", 1)
 
     ws.cell(TITLE_ROW, 1, "Tenex videos: one per Vedic Maths technique").font = Font(bold=True, size=14)
     ws.cell(TITLE_ROW + 1, 1, "Paste each video's link in the yellow column (Vimeo, YouTube or Bunny Stream). "
             "The app will show a \"Watch Tenex explain\" button for every technique that has a link. "
-            "Same video for two levels? Paste the same link twice. Codes never change, so teachers can use them in homework.")
+            "Same video for two levels? Paste the same link twice. Codes never change, so teachers can use them in homework. "
+            "M3 Genius uses the same videos: the 'Also shown in M3 Genius' column (filled in automatically) shows where.")
     ws.cell(TITLE_ROW + 1, 1).alignment = Alignment(wrap_text=True, vertical="top")
     ws.merge_cells(start_row=TITLE_ROW + 1, start_column=1, end_row=TITLE_ROW + 1, end_column=len(HEAD))
-    ws.row_dimensions[TITLE_ROW + 1].height = 32
+    ws.row_dimensions[TITLE_ROW + 1].height = 46
 
     for i, h in enumerate(HEAD, 1):
         c = ws.cell(HEAD_ROW, i, h)
@@ -104,39 +141,46 @@ def main():
         else:
             counters[prefix] = max(counters.get(prefix, 0), int(code.split("-")[1]))
         codes_taken.add(code)
-        rows.append([code, level, age, ", ".join(map(str, lessons)), t, n,
+        # M3 Genius shows the video of the first Vedic level that teaches the technique
+        shown = m3.get(norm(t)) if norm(t) not in m3_done else None
+        m3_done.add(norm(t))
+        rows.append([code, level, age, ", ".join(map(str, lessons)), t, n, shown,
                      k and k["title"], k and k["link"], k and k["notes"]])
         used.add(level)
     for (level, _), k in kept.items():   # techniques no longer in the questions: keep the row
         prefix, age = next((p, a) for L, p, a in LEVELS if L == level)
-        rows.append([k["code"], level, age, "", _, 0, k["title"], k["link"],
+        rows.append([k["code"], level, age, "", _, 0, None, k["title"], k["link"],
                      "not in the questions any more" + (f"; {k['notes']}" if k["notes"] else "")])
     for level, prefix, age in LEVELS:
         if level not in used and not any(r[1] == level for r in rows):
             rows.append([None, level, age, "", "(no questions yet: run this again once they are in the workbook)",
-                         0, None, None, None])
+                         0, None, None, None, None])
 
     for r, row in enumerate(rows, HEAD_ROW + 1):
         for i, v in enumerate(row, 1):
             c = ws.cell(r, i, v)
-            c.alignment = Alignment(vertical="top", wrap_text=i in (4, 5, 7, 9),
+            c.alignment = Alignment(vertical="top", wrap_text=i in (4, 5, 7, 8, 10),
                                     horizontal="center" if i in (3, 6) else None)
-            if i in (7, 8) and row[0]:
+            if i in (8, 9) and row[0]:
                 c.fill = YELLOW
             if not row[0]:
                 c.fill = GREY
     last = HEAD_ROW + len(rows)
-    dv = DataValidation(type="custom", formula1=f'OR(H{HEAD_ROW + 1}="",LEFT(H{HEAD_ROW + 1},4)="http")',
+    dv = DataValidation(type="custom", formula1=f'OR(I{HEAD_ROW + 1}="",LEFT(I{HEAD_ROW + 1},4)="http")',
                         showErrorMessage=True, errorTitle="Video link",
                         error="Paste the full link, starting with https://")
-    dv.add(f"H{HEAD_ROW + 1}:H{last}")
+    dv.add(f"I{HEAD_ROW + 1}:I{last}")
     ws.add_data_validation(dv)
     ws.auto_filter.ref = f"A{HEAD_ROW}:{ws.cell(HEAD_ROW, len(HEAD)).column_letter}{last}"
     wb.save(SRC)
-    have = sum(1 for r in rows if r[7])
+    have = sum(1 for r in rows if r[8])
     print(f"Videos sheet: {sum(1 for r in rows if r[0])} techniques, {have} with a link")
     for level, _, _ in LEVELS:
         print(f"  {level:12} {sum(1 for r in rows if r[1] == level and r[0])}")
+    vedic = {norm(r[4]) for r in rows}
+    missing = sorted(t for t in m3 if t not in vedic and not t.startswith("abacus"))
+    if missing:
+        print("  M3 techniques with no Vedic row (name differs, or not in the Vedic bank):", ", ".join(missing))
 
 
 if __name__ == "__main__":
