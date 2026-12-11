@@ -420,6 +420,7 @@
           </section>
         </div>`;
       app.appendChild(wrap);
+      try { document.dispatchEvent(new CustomEvent("tenx:result-shown", { detail: { record: r, el: wrap } })); } catch (e) { /* ignore */ }
       $("#rAgain").onclick = () => { Sound.tap(); run(false); };
       if (!SOLO) $("#rHome").onclick = () => { location.href = `${root}/index.html`; };
 

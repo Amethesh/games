@@ -56,6 +56,14 @@
     return { cur: uniq(cur), prev: uniq(prev) };
   }
 
+  /** "Watch Tenex explain" buttons for the techniques of this lesson (js/videos.js; nothing when no video has a link yet). */
+  function lessonVideos(p, lvl, lesson) {
+    if (!window.TenexVideos || !window.TenexVideos.count) return "";
+    const techs = [...new Set(((LBANK[p] || {})[lvl] || []).filter((it) => it[1] === lesson && it[3]).map((it) => it[3]))];
+    const html = window.TenexVideos.forTechniques(techs, { program: p, level: lvl });
+    return html ? `<div class="qm-set qm-videos"><div class="qm-set-t">📺 Tenex explains this lesson's tricks</div><div>${html}</div></div>` : "";
+  }
+
   function setup(box, params) {
     const saved = TenX.Store.get(SAVE, {});
     const urlProg = ["m3", "vedic"].includes(params.get("program")) ? params.get("program") : null;
@@ -146,6 +154,7 @@
           ${group("lvl", "Your level", levelsOf(st.program).map((l) => [l, esc(l), available(st.program, l) ? "" : "soon", !available(st.program, l)]), levelNote)}
           ${group("lesson", "Lesson you are on", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, `${i + 1}`]),
             share.only ? "Only this lesson's questions." : c.lesson > 1 ? `Questions from lesson ${c.lesson}, with revision from lessons 1–${c.lesson - 1}.` : "")}
+          ${lessonVideos(st.program, c.lvl, c.lesson)}
           ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`, "", n > size]))}
           ${group("seconds", "Seconds for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]),
             `Medium questions get ${c.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).`)}

@@ -76,6 +76,15 @@ window.TENX_CONFIG = {
     teacherPin: ""        // optional PIN for the teacher's review on a shared device ("" = none)
   },
 
+  // Tenex videos (js/videos.js): links come from the Videos sheet of data/vedic-maths-questions.xlsx.
+  // bunnyTokenUrl: only for Bunny Stream with token authentication on: the website address that gives a
+  // logged-in student a short-lived token, e.g. "https://the10xschool.com/tenex-video-token.php"
+  // (code in tools/video-token/). Leave "" for Vimeo, YouTube, or Bunny without tokens.
+  videos: {
+    label: "Watch Tenex explain",
+    bunnyTokenUrl: ""
+  },
+
   // Level completion certificate (certificate.html), given for a Final exam score of at least `passPct`.
   // The QR code opens verifyUrl + the certificate number, where the website confirms the certificate.
   // Grades (confirmed by the school): [lowest %, grade], highest first. Below passPct: no certificate.
