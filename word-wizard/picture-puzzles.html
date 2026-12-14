@@ -117,6 +117,7 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .stage { position: relative; width: min(100%, max(420px, calc((100svh - 400px) * 1.6))); aspect-ratio: 16 / 10; margin-inline: auto; border-radius: 22px; background: var(--white); box-shadow: 0 3px 0 var(--paper-edge), 0 16px 34px var(--shade); overflow: hidden; container-type: size; border: 6px solid var(--white); outline: 3px solid var(--lvl); }
 .stage.count-stage { width: min(100%, max(420px, calc((100svh - 470px) * 1.6))); }
 .stage.next-stage { aspect-ratio: 16 / 4.6; width: min(100%, 1100px); }
+.stage.next-stage.two-rows { aspect-ratio: 16 / 7.6; width: min(100%, 1000px); }
 
 /* What's Missing? */
 .mgrid { position: absolute; inset: 0; display: grid; place-content: center; grid-template-columns: repeat(var(--cols), var(--cw)); gap: 3cqh 2.4cqw; }
@@ -157,8 +158,8 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .ask i { font-style: normal; font-size: 2.6rem; line-height: 1; }
 
 /* What Comes Next? */
-.pat { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: var(--g); padding: 0 3cqw; }
-.pcard { width: var(--s); aspect-ratio: 1; flex: none; border-radius: 2cqh; background: var(--paper); border: 0.6cqh solid var(--line); display: grid; place-items: center; font-size: calc(var(--s) * 0.66); line-height: 1; transition: background 0.3s, border-color 0.3s; }
+.pat { position: absolute; inset: 0; display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: center; gap: var(--g); padding: 0 2cqw; }
+.pcard { box-sizing: border-box; width: var(--s); aspect-ratio: 1; flex: none; border-radius: 2cqh; background: var(--paper); border: 0.6cqh solid var(--line); display: grid; place-items: center; font-size: calc(var(--s) * 0.66); line-height: 1; transition: background 0.3s, border-color 0.3s; }
 .pat.hinted .pcard.u0 { background: #fff3c4; border-color: #e0b100; }
 .pat.hinted .pcard.u1 { background: #d9ecff; border-color: #6aa8e8; }
 .pcard.q { background: var(--mixed-soft); border: 0.6cqh dashed var(--mixed); color: var(--mixed); font: 800 calc(var(--s) * 0.6)/1 var(--font-display); }
@@ -238,6 +239,7 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
   .stars svg { width: 26px; height: 26px; }
   .stage { aspect-ratio: 4 / 3; }
   .stage.next-stage { aspect-ratio: 16 / 7; }
+  .stage.next-stage.two-rows { aspect-ratio: 16 / 11; }
   .num { width: 46px; height: 46px; font-size: 1.3rem; }
   .panel { padding: 16px; }
   .btn { padding: 12px 16px; font-size: 1.05rem; }
@@ -657,13 +659,16 @@ const others = (pool, not, n) => shuffle(pool.filter((p) => !not.includes(p.word
 
 function makeRound(type, item, level, pool) {
   if (type === "missing") {
-    const n = 4 + level, set = [item, ...others(pool, [item.word], n - 1)];
+    const n = [5, 6, 7][level], set = [item, ...others(pool, [item.word], n - 1)];
     shuffle(set);
-    return { type, topic: item.topic, answer: item, cards: set.map((p) => ({ emo: p.emo, word: p.word })), gone: set.indexOf(item) };
+    /* hardest level: the cards swap places while eyes are closed */
+    let after = null;
+    if (level === 2) { do { after = shuffle([...Array(n).keys()]); } while (after.every((v, i) => v === i)); }
+    return { type, topic: item.topic, answer: item, cards: set.map((p) => ({ emo: p.emo, word: p.word })), gone: set.indexOf(item), after };
   }
   if (type === "count") {
-    const lo = [2, 4, 5][level], hi = [5, 7, 10][level], n = rint(lo, hi);
-    const extras = others(pool, [item.word], level === 0 ? 1 : 2).map((p) => ({ emo: p.emo, n: rint(2, 5) }));
+    const lo = [4, 6, 7][level], hi = [7, 9, 10][level], n = rint(lo, hi);
+    const extras = others(pool, [item.word], level === 0 ? 2 : 3).map((p) => ({ emo: p.emo, n: level === 0 ? rint(2, 5) : rint(3, 6) }));
     const objs = [{ emo: item.emo, n }, ...extras].flatMap((g, gi) => Array.from({ length: g.n }, () => ({ emo: g.emo, t: gi === 0 })));
     const cells = shuffle([...Array(28).keys()]).slice(0, objs.length);
     shuffle(objs);
@@ -672,10 +677,11 @@ function makeRound(type, item, level, pool) {
     return { type, topic: item.topic, answer: item, n, objs };
   }
   if (type === "next") {
-    const shapes = [["AB"], ["AAB", "ABB"], ["ABC", "AABB"]][level], shape = shapes[rint(0, shapes.length - 1)];
+    const shapes = [["AAB", "ABB", "ABC"], ["AABB", "ABCC", "AABC"], ["ABAC", "ABCB", "ABCD"]][level], shape = shapes[rint(0, shapes.length - 1)];
     const letters = [...new Set(shape)], els = [item, ...others(pool, [item.word], letters.length - 1)];
     const unit = [...shape].map((ch) => els[letters.indexOf(ch)]);
-    const shown = unit.length * (unit.length >= 4 ? 2 : unit.length === 3 ? 2 : 3);
+    /* two full repeats, then (after the first level) a few more pictures, so the "?" can be any picture in the pattern */
+    const shown = unit.length * 2 + (level === 0 ? 0 : rint(1, unit.length - 1));
     const seq = Array.from({ length: shown + 1 }, (_, i) => unit[i % unit.length]);
     const ans = seq.pop();
     return { type, topic: item.topic, answer: ans, shape, seq: seq.map((p, i) => ({ emo: p.emo, u: Math.floor(i / unit.length) % 2 })), unitLen: unit.length };
@@ -865,7 +871,7 @@ function renderPlay() {
       <div class="stamp">${oneTeam() ? "<b>Everyone</b>" : `<b>${esc(S.teams[t].name)}</b>`}${TYPES[q.type].label}</div>
       <div class="meter" id="meter"></div>
     </div>
-    <div class="stage ${q.type === "count" ? "count-stage" : q.type === "next" ? "next-stage" : ""}" id="stage" aria-live="polite"></div>
+    <div class="stage ${q.type === "count" ? "count-stage" : q.type === "next" ? (q.seq.length + 1 > 8 ? "next-stage two-rows" : "next-stage") : ""}" id="stage" aria-live="polite"></div>
     ${q.type === "count" ? `<div class="pad" id="pad"></div>` : ""}
     <div id="status"></div>
     <div id="actions"></div>
@@ -877,9 +883,10 @@ function renderStage() {
   const q = S.queue[S.idx], c = S.cur, st = $("#stage"), done = c.phase === "reveal" || c.phase === "check";
   if (!st) return;
   if (q.type === "missing") {
-    const n = q.cards.length, cols = n <= 5 ? n : 3, cw = n <= 5 ? `min(${(86 / n).toFixed(1)}cqw, 60cqh)` : "34cqh";
+    const n = q.cards.length, cols = n <= 5 ? n : n === 6 ? 3 : 4, cw = n <= 5 ? `min(${(86 / n).toFixed(1)}cqw, 60cqh)` : n === 6 ? "34cqh" : "min(20cqw, 34cqh)";
+    const order = c.phase !== "look" && q.after ? q.after : q.cards.map((_, i) => i);
     if (c.phase === "eyes") { st.innerHTML = `<div class="eyes"><i>🙈</i><b>Close your eyes!</b><span>3</span></div>`; return; }
-    st.innerHTML = `<div class="mgrid" style="--cols:${cols};--cw:${cw}">${q.cards.map((p, i) => {
+    st.innerHTML = `<div class="mgrid" style="--cols:${cols};--cw:${cw}">${order.map((i) => { const p = q.cards[i];
       if (i === q.gone && c.phase === "play") return `<div class="mcard gap"><i>?</i></div>`;
       return `<div class="mcard ${i === q.gone && done ? "found" : ""}"><i>${p.emo}</i><b>${esc(p.word)}</b></div>`;
     }).join("")}</div>`;
@@ -890,7 +897,8 @@ function renderStage() {
     st.innerHTML = `<div class="scene">${q.objs.map((o) => `<span class="obj ${(c.hint || done) && !o.t ? "dim" : ""}" style="left:${o.x.toFixed(1)}%;top:${o.y.toFixed(1)}%;rotate:${o.r}deg;scale:${o.s};--r:${o.r}deg">${o.emo}${done && o.t && o.k <= c.counted ? `<b class="b">${o.k}</b>` : ""}</span>`).join("")}</div>`;
   } else {
     const n = q.seq.length + 1;
-    st.innerHTML = `<div class="pat ${c.hint || done ? "hinted" : ""}" style="--s:min(calc((96cqw - ${n - 1} * 1.4cqw) / ${n}), 70cqh);--g:1.4cqw">${q.seq.map((p) => `<div class="pcard u${p.u}">${p.emo}</div>`).join("")}<div class="pcard q ${done ? "found" : ""}">${done ? q.answer.emo : "?"}</div></div>`;
+    const per = n > 8 ? Math.ceil(n / 2) : n; /* long patterns read across two rows, like a sentence */
+    st.innerHTML = `<div class="pat ${c.hint || done ? "hinted" : ""}" style="--s:min(calc((95cqw - ${per - 1} * 1.4cqw) / ${per}), ${per < n ? 40 : 70}cqh);--g:1.4cqw">${q.seq.map((p) => `<div class="pcard u${p.u}">${p.emo}</div>`).join("")}<div class="pcard q ${done ? "found" : ""}">${done ? q.answer.emo : "?"}</div></div>`;
   }
 }
 function renderPad() {
@@ -923,7 +931,7 @@ function renderPhase() {
     actions.innerHTML = `<div class="controls"><button class="btn primary" id="nextBtn" type="button">${S.idx + 1 >= S.queue.length ? "See the results" : "Next puzzle"} → <kbd>Enter</kbd></button></div>`;
   } else if (q.type === "missing") {
     if (c.phase === "look") {
-      status.innerHTML = `<div class="statusrow"><p class="say">${who}, look carefully and remember all ${q.cards.length} pictures!</p></div>`;
+      status.innerHTML = `<div class="statusrow"><p class="say">${who}, look carefully and remember all ${q.cards.length} pictures!${q.after ? " Careful, they will move!" : ""}</p></div>`;
       actions.innerHTML = `<div class="controls">${btn("stepBtn", "Close your eyes!", "Space", "primary")}</div>`;
     } else if (c.phase === "eyes") {
       status.innerHTML = `<div class="statusrow"><p class="say">Eyes closed… no peeking!</p></div>`; actions.innerHTML = "";
