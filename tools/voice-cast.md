@@ -1,7 +1,7 @@
 # Smart Maths voice cast (ElevenLabs)
 
-Use these voices for every Tenex / Teju / Saira video so the characters always sound the same.
-They are ElevenLabs Voice Library voices (child-character voices for animation). The voice IDs are
+Use these voices for every Tenex / Teju / Saira video, and the same teacher voice, so the characters always sound the same.
+They are ElevenLabs Voice Library voices. Several library voices are called Anjura: use the teacher's ID, not the name. The voice IDs are
 the ones to pass to text-to-speech.
 
 | Character | Personality | ElevenLabs voice | Voice ID |
@@ -9,7 +9,7 @@ the ones to pass to text-to-speech.
 | Tenex | maths wizard, confident, cheerful, explains tricks | Adik M – Playful Cartoon Character | `pt0Iailp6NXMdRw1n3c5` |
 | Teju | curious, bubbly, learns fast, asks lots of questions | Chutki – Cute Kids Cartoon Character | `Jr72SE8p9OcJmr8hyX0D` |
 | Saira | scared of maths (not weak), gentle, best artist | Piku – Expressive Kid Character | `EeQEodFZVtBkjtgK3HBc` |
-| Teacher | voice only | Same voice as the Smart Maths intro voiceover (Smart_Maths_Intro.mp3, made in the 10X School ElevenLabs account). Voice name and ID to be added | — |
+| Teacher | voice only | Anjura (the voice of the Smart Maths intro voiceover) | `a6XidOEnTywSiWFoBUhm` |
 
 Settings used for the approved test lines (16 Dec 2026): model `eleven_v4`, default voice settings,
 Indian English text, numbers written out in words ("two hundred and thirty-four") so they are read naturally.
