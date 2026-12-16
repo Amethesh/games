@@ -2,7 +2,7 @@
  *
  * Links come from js/data/tenex-videos.js (made from the Videos sheet by tools/make_video_sheet.py).
  * One video per technique serves both programmes: 10X Smart Maths looks for the child's own level first,
- * M3 Genius (and anywhere the level is unknown) uses the first Smart Maths level that teaches the technique.
+ * M³ Genius (and anywhere the level is unknown) uses the first Smart Maths level that teaches the technique.
  *
  * Works with Vimeo, YouTube and Bunny Stream links. For Bunny Stream with token authentication
  * switched on, set `videos.bunnyTokenUrl` in js/scoring-config.js to the website's token address

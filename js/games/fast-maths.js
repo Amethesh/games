@@ -1,5 +1,5 @@
 /* FastMaths — calculation speed & accuracy, for two lesson-based programmes:
- *   M3 Genius Program (Abacus & Vedic Maths): Beginner … Vedic Champ × 10 lessons (js/data/fast-maths-m3-bank.js)
+ *   M³ Genius Program (Abacus & Vedic Maths): Beginner … Vedic Champ × 10 lessons (js/data/fast-maths-m3-bank.js)
  *   10X Smart Maths (key "vedic"): Accelerator, Strategist, Master, Grand Master × 10 lessons (js/data/fast-maths-vedic-bank.js)
  * The child picks level, lesson, number of questions and seconds; complexities are mixed from the bank.
  * A logged-in child's own programme comes from window.TENX_STUDENT (set by the website); a teacher's link can set
@@ -7,7 +7,7 @@
  * The old M3 "pick a complexity" mode (js/data/fast-maths-bank.js) is used only if the M3 lesson bank is missing. */
 (function () {
   const cfg = window.TENX_CONFIG.games.fastMaths;
-  const PROG = cfg.programs || { m3: { label: "M3 Genius Program" } };
+  const PROG = cfg.programs || { m3: { label: "M³ Genius Program" } };
   const BANK = (window.TENX_FM_BANK || { levels: {} }).levels;
   // Lesson-based banks per programme. M3 falls back to the old "pick a complexity" bank only if its lesson bank is missing.
   const LBANK = { vedic: (window.TENX_FM_VEDIC || { levels: {} }).levels, m3: (window.TENX_FM_M3 || { levels: null }).levels };
@@ -172,7 +172,7 @@
           <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>`;
       }
       box.innerHTML = `<div class="qm-setup">
-        ${group("program", "Your programme", [["m3", PC("m3").label || "M3 Genius Program"], ["vedic", PC("vedic").label || "10X Smart Maths"]])}
+        ${group("program", "Your programme", [["m3", PC("m3").label || "M³ Genius Program"], ["vedic", PC("vedic").label || "10X Smart Maths"]])}
         ${body}
         ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
         ${locked.length || urlProg ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
@@ -364,7 +364,7 @@
         turbo = accPct < TURBO.minAccuracy ? 0 : Math.round(accPct * ch);
         factorPct = Math.round(ch * 100);
         turboNote = `Turbo ${turbo} = Accuracy ${accPct}% × challenge level ${factorPct}% (${CX[S.complexity].label}, ${sec} seconds).`;
-        settingsText = `${PROG.m3?.label || "M3 Genius"} · Level ${S.level} · ${CX[S.complexity].label} · ${sec} s`;
+        settingsText = `${PROG.m3?.label || "M³ Genius"} · Level ${S.level} · ${CX[S.complexity].label} · ${sec} s`;
       }
       // A quiz from another programme than the child's own (e.g. a Smart Maths check for an M3 child) is a proficiency check.
       const isCheck = !!(S.ownProgram && S.ownProgram !== S.program);

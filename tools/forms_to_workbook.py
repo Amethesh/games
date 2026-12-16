@@ -281,7 +281,7 @@ def main():
     wb = openpyxl.Workbook()
     rd = wb.active
     rd.title = "Read me"
-    rd.append(["M3 Genius Program — practice papers (model exams and revision tests), from the Google Forms export"])
+    rd.append(["M³ Genius Program — practice papers (model exams and revision tests), from the Google Forms export"])
     rd.append(["Yellow = please check · Grey = waiting for a picture (left out of the app until the picture is added)"])
     rd.append(["Sums were worked out by the computer (tools/mathexpr.py); word problems by hand, with the working in 'To check'."])
     rd.append([])

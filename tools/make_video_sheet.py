@@ -25,7 +25,7 @@ M3_LEVELS = ["Beginner", "Mover", "Explorer", "Builder", "Master", "Challenger",
 LEVELS = [("Accelerator", "VB", 8), ("Strategist", "VA", 10), ("Master", "VM", 12), ("Grand Master", "VG", 15)]
 OLD_NAMES = {"Basics": "Accelerator", "Advanced": "Strategist", "Grandmaster": "Grand Master"}   # rows typed before the rename
 HEAD = ["Code", "Level", "Tenex age", "Lessons", "Technique", "Questions in the bank",
-        "Also shown in M3 Genius", "Video title (optional)", "Video link", "Notes"]
+        "Also shown in M³ Genius", "Video title (optional)", "Video link", "Notes"]
 WIDTHS = [9, 12, 9, 27, 40, 11, 30, 34, 46, 40]
 TITLE_ROW, HEAD_ROW = 1, 4
 
@@ -129,7 +129,7 @@ def main():
     ws.cell(TITLE_ROW + 1, 1, "Paste each video's link in the yellow column (Vimeo, YouTube or Bunny Stream). "
             "The app will show a \"Watch Tenex explain\" button for every technique that has a link. "
             "Same video for two levels? Paste the same link twice. Codes never change, so teachers can use them in homework. "
-            "M3 Genius uses the same videos: the 'Also shown in M3 Genius' column (filled in automatically) shows where.")
+            "M³ Genius uses the same videos: the 'Also shown in M³ Genius' column (filled in automatically) shows where.")
     ws.cell(TITLE_ROW + 1, 1).alignment = Alignment(wrap_text=True, vertical="top")
     ws.merge_cells(start_row=TITLE_ROW + 1, start_column=1, end_row=TITLE_ROW + 1, end_column=len(HEAD))
     ws.row_dimensions[TITLE_ROW + 1].height = 46

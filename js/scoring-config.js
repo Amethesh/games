@@ -419,11 +419,11 @@ window.TENX_CONFIG = {
       //   weight of all questions in the quiz (complexity weights above), speed level = speed weight ÷ 2.
       //   Seconds per question apply to Medium; other complexities are scaled by timeScale.
       programs: {
-        // M3 Genius (confirmed by the school): lesson-based like 10X Smart Maths. 9 levels; a child does at least
+        // M³ Genius (confirmed by the school): lesson-based like 10X Smart Maths. 9 levels; a child does at least
         // 6 levels to complete the course, starting by age (4½–7 Beginner, 7–9 Mover, 9+ Explorer).
         // Vedic Champ is an optional advanced level for any age.
         m3: {
-          label: "M3 Genius Program",
+          label: "M³ Genius Program",   // M cube: the 3 is a superscript
           levels: ["Beginner", "Mover", "Explorer", "Builder", "Master", "Challenger", "Prodigy", "Grandmaster", "Vedic Champ"],
           lessonsPerLevel: 10,
           currentLessonShare: 50,

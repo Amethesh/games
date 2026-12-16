@@ -76,9 +76,11 @@
     return out;
   }
 
-  /** Results saved before the 10X Smart Maths rename show the new level names (the saved copy is not changed). */
+  /** Results saved before the renames show the new names: 10X Smart Maths levels, M³ (the saved copy is not changed). */
   function renamed(r) {
     const st = r.settings, old = (((C.games.fastMaths || {}).programs || {}).vedic || {}).oldLevels || {};
+    if (st && st.program === "m3" && Array.isArray(r.summary))   // "M3 Genius" saved before the M³ spelling
+      return { ...r, summary: r.summary.map((row) => (Array.isArray(row) && typeof row[1] === "string" ? [row[0], row[1].replace(/\bM3 Genius/g, "M³ Genius"), ...row.slice(2)] : row)) };
     if (!st || st.program !== "vedic") return r;
     const lvl = old[st.level] || st.level;
     const swap = (t) => typeof t !== "string" ? t : t.replace(/^Vedic Maths\b/, "10X Smart Maths").replace(" · " + st.level + " · ", " · " + lvl + " · ");
@@ -99,9 +101,9 @@
   // Brain Games areas that have at least one game (only those are part of the weekly mission)
   const AVAIL = BRAIN.filter((c) => Object.values(C.games).some((g) => g.category === c));
 
-  // ---------- programmes (M3 Genius / 10X Smart Maths) ----------
+  // ---------- programmes (M³ Genius / 10X Smart Maths) ----------
   const PROGS = (C.games.fastMaths || {}).programs || {};
-  const progLabel = (p) => (PROGS[p] || {}).label || (p === "vedic" ? "10X Smart Maths" : p === "m3" ? "M3 Genius Program" : "–");
+  const progLabel = (p) => (PROGS[p] || {}).label || (p === "vedic" ? "10X Smart Maths" : p === "m3" ? "M³ Genius Program" : "–");
   const isCheck = (r) => !!(r.settings && r.settings.proficiencyCheck);
   /** The child's own programme when this result was saved: from the login, else the FastMaths quiz programme. */
   const ownProg = (r) => r.enrolledProgram || (gidOf(r) === FM && !isCheck(r) ? (r.settings && r.settings.program) || "m3" : null);
