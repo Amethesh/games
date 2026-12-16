@@ -71,9 +71,19 @@
       if (!valid(r)) continue;
       const k = recKey(r);
       if (seen.has(k)) continue;
-      seen.add(k); out.push(r);
+      seen.add(k); out.push(renamed(r));
     }
     return out;
+  }
+
+  /** Results saved before the 10X Smart Maths rename show the new level names (the saved copy is not changed). */
+  function renamed(r) {
+    const st = r.settings, old = (((C.games.fastMaths || {}).programs || {}).vedic || {}).oldLevels || {};
+    if (!st || st.program !== "vedic") return r;
+    const lvl = old[st.level] || st.level;
+    const swap = (t) => typeof t !== "string" ? t : t.replace(/^Vedic Maths\b/, "10X Smart Maths").replace(" · " + st.level + " · ", " · " + lvl + " · ");
+    return { ...r, settings: { ...st, level: lvl },
+      summary: Array.isArray(r.summary) ? r.summary.map((row) => (Array.isArray(row) ? [row[0], swap(row[1]), ...row.slice(2)] : row)) : r.summary };
   }
 
   // ---------- pause weeks (exams, holidays): not counted against a child ----------
