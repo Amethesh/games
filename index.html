@@ -93,7 +93,7 @@
     <div>
       <h1>Train your whole brain!</h1>
       <p>Short, fun games that grow memory, focus, observation, logic and speed. Pick a game, beat your teacher's target, and watch your Whole Brain Score climb.</p>
-      <p class="wbs-note"><b>Whole Brain Score</b> = <b id="wFm">65</b>% FastMaths (Abacus &amp; Vedic Maths) + <b id="wBg">35</b>% Brain Games, worked out every week.</p>
+      <p class="wbs-note"><b>Whole Brain Score</b> = <b id="wFm">65</b>% FastMaths (Abacus &amp; Smart Maths) + <b id="wBg">35</b>% Brain Games, worked out every week.</p>
     </div>
   </section>
 
@@ -217,7 +217,7 @@
     sec.innerHTML = `<div class="cat"${key === "fastMaths" ? " hidden" : ""}><span class="dot" style="background:${cat.color}"></span><h2 style="color:${cat.color}">${cat.name}</h2></div>
       <div class="games">${list.map((g) => {
         const m = g.id && C.games[g.id] ? C.games[g.id].measures : "Coming soon";
-        if (g.featured) return `<a class="gcard featured" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m} · Abacus &amp; Vedic Maths sums, your level, your speed</small><span class="wnote">⭐ Counts for <b>${C.wholeBrain.fastMathsWeight}%</b> of your Whole Brain Score</span>${recentHtml(g.id)}</div><span class="play">▶</span></a>`;
+        if (g.featured) return `<a class="gcard featured" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m} · Abacus &amp; Smart Maths sums, your level, your speed</small><span class="wnote">⭐ Counts for <b>${C.wholeBrain.fastMathsWeight}%</b> of your Whole Brain Score</span>${recentHtml(g.id)}</div><span class="play">▶</span></a>`;
         return g.page
           ? `<a class="gcard" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m}</small>${recentHtml(g.id)}${waitHtml(g.id)}</div><span class="play">▶</span></a>`
           : `<div class="gcard soon" style="--c:${cat.color}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>Coming soon</small></div></div>`;

@@ -1,6 +1,6 @@
 # Tenex videos: locking them to registered students
 
-The app shows a **▶ Watch Tenex explain** button for each Vedic Maths technique that has a link in the
+The app shows a **▶ Watch Tenex explain** button for each 10X Smart Maths technique that has a link in the
 **Videos** sheet of `data/vedic-maths-questions.xlsx` (run `python3 tools/make_video_sheet.py` after
 pasting links). It plays Vimeo, YouTube and Bunny Stream links in a pop-up player.
 

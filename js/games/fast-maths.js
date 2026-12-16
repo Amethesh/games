@@ -1,6 +1,6 @@
 /* FastMaths — calculation speed & accuracy, for two lesson-based programmes:
  *   M3 Genius Program (Abacus & Vedic Maths): Beginner … Vedic Champ × 10 lessons (js/data/fast-maths-m3-bank.js)
- *   Vedic Maths: Basics … Grandmaster × 10 lessons (js/data/fast-maths-vedic-bank.js)
+ *   10X Smart Maths (key "vedic"): the Vedic Maths bank, Basics … Grandmaster × 10 lessons (js/data/fast-maths-vedic-bank.js)
  * The child picks level, lesson, number of questions and seconds; complexities are mixed from the bank.
  * A logged-in child's own programme comes from window.TENX_STUDENT (set by the website); a teacher's link can set
  * the quiz programme with ?program=vedic|m3 (a quiz from the other programme is a proficiency check).
@@ -169,7 +169,7 @@
           <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>`;
       }
       box.innerHTML = `<div class="qm-setup">
-        ${group("program", "Your programme", [["m3", PC("m3").label || "M3 Genius Program"], ["vedic", PC("vedic").label || "Vedic Maths"]])}
+        ${group("program", "Your programme", [["m3", PC("m3").label || "M3 Genius Program"], ["vedic", PC("vedic").label || "10X Smart Maths"]])}
         ${body}
         ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
         ${locked.length || urlProg ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
@@ -244,7 +244,7 @@
     targetLabel: "Accuracy target",
     rounds: "15, 20 or 30 questions.",
     howTo: [
-      "Choose your <b>programme</b> and <b>level</b> (Vedic Maths: also your <b>lesson</b>), <b>how many questions</b> and <b>how many seconds</b> for each one.",
+      "Choose your <b>programme</b> and <b>level</b> (10X Smart Maths: also your <b>lesson</b>), <b>how many questions</b> and <b>how many seconds</b> for each one.",
       "A sum appears. Work it out in your head. Use the quickest method you know!",
       "Tap the right answer from the choices (on a keyboard you can press <b>1</b>–<b>4</b>).",
       "You get two scores: <b>Accuracy</b> (how many you got right) and <b>Turbo ⚡</b> (rewards harder sums and more speed)."
@@ -363,7 +363,7 @@
         turboNote = `Turbo ${turbo} = Accuracy ${accPct}% × challenge level ${factorPct}% (${CX[S.complexity].label}, ${sec} seconds).`;
         settingsText = `${PROG.m3?.label || "M3 Genius"} · Level ${S.level} · ${CX[S.complexity].label} · ${sec} s`;
       }
-      // A quiz from another programme than the child's own (e.g. a Vedic check for an M3 child) is a proficiency check.
+      // A quiz from another programme than the child's own (e.g. a Smart Maths check for an M3 child) is a proficiency check.
       const isCheck = !!(S.ownProgram && S.ownProgram !== S.program);
       return {
         scorePct: accPct,

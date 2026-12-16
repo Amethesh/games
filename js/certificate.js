@@ -21,7 +21,12 @@
   if (view) document.body.classList.add("view-only");
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const levelsOf = (p) => (FM_PROGRAMS[p] || {}).levels || Object.keys((C.programs[p] || {}).levels || {});
+  // The certificate's own level list (old levels only when a link asks for one); FastMaths' list if it has none.
+  const levelsOf = (p, sel) => {
+    const lv = (C.programs[p] || {}).levels || {};
+    const own = Object.keys(lv).filter((l) => !lv[l].old || l === sel);
+    return own.length ? own : (FM_PROGRAMS[p] || {}).levels || [];
+  };
 
   function gradeFor(pct) {
     if (pct == null || isNaN(pct)) return null;
@@ -88,7 +93,7 @@
   fillSigners(params.get("signer") || (!view && recall("signer")));
   f.program.innerHTML = Object.keys(C.programs).map((k) => `<option value="${k}">${esc(C.programs[k].name)}</option>`).join("");
   function fillLevels(sel) {
-    const lv = levelsOf(f.program.value);
+    const lv = levelsOf(f.program.value, sel);
     f.level.innerHTML = lv.map((l) => `<option>${esc(l)}</option>`).join("");
     if (sel && lv.includes(sel)) f.level.value = sel;
   }
@@ -119,7 +124,7 @@
   }
 
   // Level badge. logo + colors: the level name arches over the logo (M3). logo + below: the name sits
-  // under the logo in that colour (Vedic). badge: one finished image. Nothing: the name in a frame.
+  // under the logo in that colour (10X Smart Maths). badge: one finished image. Nothing: the name in a frame.
   function badgeHtml(lv, level) {
     const A = "assets/certificate/", name = esc(level || "");
     if (lv.logo && lv.below) {

@@ -89,9 +89,9 @@
   // Brain Games areas that have at least one game (only those are part of the weekly mission)
   const AVAIL = BRAIN.filter((c) => Object.values(C.games).some((g) => g.category === c));
 
-  // ---------- programmes (M3 Genius / Vedic Maths) ----------
+  // ---------- programmes (M3 Genius / 10X Smart Maths) ----------
   const PROGS = (C.games.fastMaths || {}).programs || {};
-  const progLabel = (p) => (PROGS[p] || {}).label || (p === "vedic" ? "Vedic Maths" : p === "m3" ? "M3 Genius Program" : "–");
+  const progLabel = (p) => (PROGS[p] || {}).label || (p === "vedic" ? "10X Smart Maths" : p === "m3" ? "M3 Genius Program" : "–");
   const isCheck = (r) => !!(r.settings && r.settings.proficiencyCheck);
   /** The child's own programme when this result was saved: from the login, else the FastMaths quiz programme. */
   const ownProg = (r) => r.enrolledProgram || (gidOf(r) === FM && !isCheck(r) ? (r.settings && r.settings.program) || "m3" : null);
@@ -448,7 +448,7 @@
       </section>
 
       <h3 class="db-h3">The two parts of the Whole Brain Score</h3>
-      <div class="db-parts">${[["fm", "FastMaths", W_FM, CATS[FM].color, "Abacus & Vedic Maths practice"], ["brain", "Brain Games", W_BG, "#1fa39a", `average of the ${BRAIN.length} brain areas below`]].map(([k, name, wt, col, sub]) => {
+      <div class="db-parts">${[["fm", "FastMaths", W_FM, CATS[FM].color, "Abacus & Smart Maths practice"], ["brain", "Brain Games", W_BG, "#1fa39a", `average of the ${BRAIN.length} brain areas below`]].map(([k, name, wt, col, sub]) => {
         const x = w[k], px = p && p[k];
         const series = trendWeeks.map((wk2) => { const v = s.weeks.get(wk2)[k]; return v ? v.v : null; });
         return `<div class="db-area db-part">
@@ -512,7 +512,7 @@
         ${recent.length ? `<div class="db-tablewrap"><table class="db-table compact">
           <thead><tr><th>When</th><th>Game</th><th class="num">Score</th><th>Target</th><th>Check code</th></tr></thead>
           <tbody>${recent.map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
-            <td>${esc(r.gameTitle)}${isCheck(r) ? ` <span class="db-pause">(${esc(progLabel(r.settings.program))} check)</span>` : gidOf(r) === FM && r.settings && r.settings.program === "vedic" ? ` <span class="db-pause">(Vedic)</span>` : ""}</td><td class="num"><b>${r.scorePct}%</b>${turboOf(r) != null ? ` <span class="db-turbo">⚡${turboOf(r)}</span>` : ""}</td>
+            <td>${esc(r.gameTitle)}${isCheck(r) ? ` <span class="db-pause">(${esc(progLabel(r.settings.program))} check)</span>` : gidOf(r) === FM && r.settings && r.settings.program === "vedic" ? ` <span class="db-pause">(Smart Maths)</span>` : ""}</td><td class="num"><b>${r.scorePct}%</b>${turboOf(r) != null ? ` <span class="db-turbo">⚡${turboOf(r)}</span>` : ""}</td>
             <td>${r.target == null ? "–" : r.targetMet ? `<span class="db-status good">✓ ${r.target}%</span>` : `<span class="db-status warn">○ ${r.target}%</span>`}</td>
             <td class="mono">${esc(r.code || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No games yet.</p>`}
       </section>`;

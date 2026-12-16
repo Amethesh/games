@@ -24,6 +24,8 @@ CAPS = {  # file: (body colour, ribbon colour)
     "cap-vedic-advanced.png": ("#024768", "light"),
     "cap-vedic-master.png": ("#7d0d71", "light"),
     "cap-vedic-grandmaster.png": ("#bc470a", "light"),
+    # 10X Smart Maths: Fundamental, Accelerator, Master and Grand Master use the caps above; Strategist is new
+    "cap-smart-strategist.png": ("#0e8a8a", "light"),
 }
 SRC = "assets/certificate/cap-steel.png"
 

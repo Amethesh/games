@@ -131,14 +131,21 @@ window.TENX_CONFIG = {
           "Vedic Champ": { logo: "logo-m3-vedic-champ.png", colors: ["#d98a2c", "#6b3fa0"], cap: "cap-m3-vedic-champ.png" }
         }
       },
+      // 10X Smart Maths (was Vedic Maths; the key stays "vedic" so the website's links and records keep working).
+      // Smart techniques first, Vedic techniques in the later levels; a child can start at 7.
       vedic: {
-        name: "Vedic Mathematics", short: "VM",
+        name: "10X Smart Maths", short: "SM",
         levels: {
-          // logo + below: the letter logo with the level name under it, in that colour
-          Basics: { logo: "logo-vedic-basics.png", below: "#2d840e", cap: "cap-vedic-basics.png" },
-          Advanced: { logo: "logo-vedic-advanced.png", below: "#024768", cap: "cap-vedic-advanced.png" },
-          Master: { logo: "logo-vedic-master.png", below: "#7d0d71", cap: "cap-vedic-master.png" },
-          Grandmaster: { logo: "logo-vedic-grandmaster.png", below: "#bc470a", cap: "cap-vedic-grandmaster.png" }
+          // logo + below: the letter logo with the level name under it, in that colour. weeks: course length.
+          Fundamental: { logo: "logo-smart-fundamental.png", below: "#2d840e", cap: "cap-vedic-basics.png", weeks: 6 },
+          Accelerator: { logo: "logo-vedic-advanced.png", below: "#024768", cap: "cap-vedic-advanced.png", weeks: 12 },
+          Strategist: { logo: "logo-smart-strategist.png", below: "#0e8a8a", cap: "cap-smart-strategist.png", weeks: 12 },
+          Master: { logo: "logo-vedic-master.png", below: "#7d0d71", cap: "cap-vedic-master.png", weeks: 12 },
+          "Grand Master": { logo: "logo-vedic-grandmaster.png", below: "#bc470a", cap: "cap-vedic-grandmaster.png", weeks: 12 },
+          // levels of the old Vedic Maths course (old: not in the level list), so certificates already given still open
+          Basics: { logo: "logo-vedic-basics.png", below: "#2d840e", cap: "cap-vedic-basics.png", old: true },
+          Advanced: { logo: "logo-vedic-advanced.png", below: "#024768", cap: "cap-vedic-advanced.png", old: true },
+          Grandmaster: { logo: "logo-vedic-grandmaster.png", below: "#bc470a", cap: "cap-vedic-grandmaster.png", old: true }
         }
       }
     },
@@ -404,14 +411,15 @@ window.TENX_CONFIG = {
       // In about this share of questions the 4th choice is "None of these" — and half of those times
       // the right answer is hidden, so "None of these" is correct.
       // Programmes. Both are lesson-based (the old M3 "pick a complexity" mode is used only if the M3 lesson bank is missing).
-      // Vedic Maths (confirmed by the school; built when its question bank arrives):
+      // 10X Smart Maths (key "vedic"; FastMaths still uses the Vedic Maths question bank and its 4 levels.
+      // Fundamental children do not practise FastMaths yet):
       //   4 levels × 10 lessons; questions from the child's lesson and earlier lessons of that level
       //   (about half from the current lesson); complexities mixed in proportion to the bank, not chosen.
       //   Turbo = Weighted Accuracy × speed level, where Weighted Accuracy = weight of correct answers ÷
       //   weight of all questions in the quiz (complexity weights above), speed level = speed weight ÷ 2.
       //   Seconds per question apply to Medium; other complexities are scaled by timeScale.
       programs: {
-        // M3 Genius (confirmed by the school): lesson-based like Vedic Maths. 9 levels; a child does at least
+        // M3 Genius (confirmed by the school): lesson-based like 10X Smart Maths. 9 levels; a child does at least
         // 6 levels to complete the course, starting by age (4½–7 Beginner, 7–9 Mover, 9+ Explorer).
         // Vedic Champ is an optional advanced level for any age.
         m3: {
@@ -425,7 +433,7 @@ window.TENX_CONFIG = {
           optionalLevels: ["Vedic Champ"]
         },
         vedic: {
-          label: "Vedic Maths",
+          label: "10X Smart Maths",
           levels: ["Basics", "Advanced", "Master", "Grandmaster"],
           lessonsPerLevel: 10,
           currentLessonShare: 50,

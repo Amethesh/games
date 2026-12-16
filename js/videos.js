@@ -1,7 +1,7 @@
-/* Tenex videos: a "Watch Tenex explain" button for a Vedic Maths technique, and the pop-up player.
+/* Tenex videos: a "Watch Tenex explain" button for a 10X Smart Maths technique, and the pop-up player.
  *
  * Links come from js/data/tenex-videos.js (made from the Videos sheet by tools/make_video_sheet.py).
- * One video per technique serves both programmes: Vedic Maths looks for the child's own level first,
+ * One video per technique serves both programmes: 10X Smart Maths looks for the child's own level first,
  * M3 Genius (and anywhere the level is unknown) uses the first Vedic level that teaches the technique.
  *
  * Works with Vimeo, YouTube and Bunny Stream links. For Bunny Stream with token authentication

@@ -886,14 +886,21 @@ window.TENX_CONFIG = {
           "Vedic Champ": { logo: "logo-m3-vedic-champ.png", colors: ["#d98a2c", "#6b3fa0"], cap: "cap-m3-vedic-champ.png" }
         }
       },
+      // 10X Smart Maths (was Vedic Maths; the key stays "vedic" so the website's links and records keep working).
+      // Smart techniques first, Vedic techniques in the later levels; a child can start at 7.
       vedic: {
-        name: "Vedic Mathematics", short: "VM",
+        name: "10X Smart Maths", short: "SM",
         levels: {
-          // logo + below: the letter logo with the level name under it, in that colour
-          Basics: { logo: "logo-vedic-basics.png", below: "#2d840e", cap: "cap-vedic-basics.png" },
-          Advanced: { logo: "logo-vedic-advanced.png", below: "#024768", cap: "cap-vedic-advanced.png" },
-          Master: { logo: "logo-vedic-master.png", below: "#7d0d71", cap: "cap-vedic-master.png" },
-          Grandmaster: { logo: "logo-vedic-grandmaster.png", below: "#bc470a", cap: "cap-vedic-grandmaster.png" }
+          // logo + below: the letter logo with the level name under it, in that colour. weeks: course length.
+          Fundamental: { logo: "logo-smart-fundamental.png", below: "#2d840e", cap: "cap-vedic-basics.png", weeks: 6 },
+          Accelerator: { logo: "logo-vedic-advanced.png", below: "#024768", cap: "cap-vedic-advanced.png", weeks: 12 },
+          Strategist: { logo: "logo-smart-strategist.png", below: "#0e8a8a", cap: "cap-smart-strategist.png", weeks: 12 },
+          Master: { logo: "logo-vedic-master.png", below: "#7d0d71", cap: "cap-vedic-master.png", weeks: 12 },
+          "Grand Master": { logo: "logo-vedic-grandmaster.png", below: "#bc470a", cap: "cap-vedic-grandmaster.png", weeks: 12 },
+          // levels of the old Vedic Maths course (old: not in the level list), so certificates already given still open
+          Basics: { logo: "logo-vedic-basics.png", below: "#2d840e", cap: "cap-vedic-basics.png", old: true },
+          Advanced: { logo: "logo-vedic-advanced.png", below: "#024768", cap: "cap-vedic-advanced.png", old: true },
+          Grandmaster: { logo: "logo-vedic-grandmaster.png", below: "#bc470a", cap: "cap-vedic-grandmaster.png", old: true }
         }
       }
     },
@@ -1159,14 +1166,15 @@ window.TENX_CONFIG = {
       // In about this share of questions the 4th choice is "None of these" — and half of those times
       // the right answer is hidden, so "None of these" is correct.
       // Programmes. Both are lesson-based (the old M3 "pick a complexity" mode is used only if the M3 lesson bank is missing).
-      // Vedic Maths (confirmed by the school; built when its question bank arrives):
+      // 10X Smart Maths (key "vedic"; FastMaths still uses the Vedic Maths question bank and its 4 levels.
+      // Fundamental children do not practise FastMaths yet):
       //   4 levels × 10 lessons; questions from the child's lesson and earlier lessons of that level
       //   (about half from the current lesson); complexities mixed in proportion to the bank, not chosen.
       //   Turbo = Weighted Accuracy × speed level, where Weighted Accuracy = weight of correct answers ÷
       //   weight of all questions in the quiz (complexity weights above), speed level = speed weight ÷ 2.
       //   Seconds per question apply to Medium; other complexities are scaled by timeScale.
       programs: {
-        // M3 Genius (confirmed by the school): lesson-based like Vedic Maths. 9 levels; a child does at least
+        // M3 Genius (confirmed by the school): lesson-based like 10X Smart Maths. 9 levels; a child does at least
         // 6 levels to complete the course, starting by age (4½–7 Beginner, 7–9 Mover, 9+ Explorer).
         // Vedic Champ is an optional advanced level for any age.
         m3: {
@@ -1180,7 +1188,7 @@ window.TENX_CONFIG = {
           optionalLevels: ["Vedic Champ"]
         },
         vedic: {
-          label: "Vedic Maths",
+          label: "10X Smart Maths",
           levels: ["Basics", "Advanced", "Master", "Grandmaster"],
           lessonsPerLevel: 10,
           currentLessonShare: 50,
@@ -2028,10 +2036,10 @@ window.TENX_VIDEOS = { built: "2026-12-11", videos: [] };
 
 </script>
 <script>/* js/videos.js */
-/* Tenex videos: a "Watch Tenex explain" button for a Vedic Maths technique, and the pop-up player.
+/* Tenex videos: a "Watch Tenex explain" button for a 10X Smart Maths technique, and the pop-up player.
  *
  * Links come from js/data/tenex-videos.js (made from the Videos sheet by tools/make_video_sheet.py).
- * One video per technique serves both programmes: Vedic Maths looks for the child's own level first,
+ * One video per technique serves both programmes: 10X Smart Maths looks for the child's own level first,
  * M3 Genius (and anywhere the level is unknown) uses the first Vedic level that teaches the technique.
  *
  * Works with Vimeo, YouTube and Bunny Stream links. For Bunny Stream with token authentication
@@ -2220,7 +2228,7 @@ window.TENX_VIDEOS = { built: "2026-12-11", videos: [] };
 <script>/* js/games/fast-maths.js */
 /* FastMaths — calculation speed & accuracy, for two lesson-based programmes:
  *   M3 Genius Program (Abacus & Vedic Maths): Beginner … Vedic Champ × 10 lessons (js/data/fast-maths-m3-bank.js)
- *   Vedic Maths: Basics … Grandmaster × 10 lessons (js/data/fast-maths-vedic-bank.js)
+ *   10X Smart Maths (key "vedic"): the Vedic Maths bank, Basics … Grandmaster × 10 lessons (js/data/fast-maths-vedic-bank.js)
  * The child picks level, lesson, number of questions and seconds; complexities are mixed from the bank.
  * A logged-in child's own programme comes from window.TENX_STUDENT (set by the website); a teacher's link can set
  * the quiz programme with ?program=vedic|m3 (a quiz from the other programme is a proficiency check).
@@ -2389,7 +2397,7 @@ window.TENX_VIDEOS = { built: "2026-12-11", videos: [] };
           <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>`;
       }
       box.innerHTML = `<div class="qm-setup">
-        ${group("program", "Your programme", [["m3", PC("m3").label || "M3 Genius Program"], ["vedic", PC("vedic").label || "Vedic Maths"]])}
+        ${group("program", "Your programme", [["m3", PC("m3").label || "M3 Genius Program"], ["vedic", PC("vedic").label || "10X Smart Maths"]])}
         ${body}
         ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
         ${locked.length || urlProg ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
@@ -2464,7 +2472,7 @@ window.TENX_VIDEOS = { built: "2026-12-11", videos: [] };
     targetLabel: "Accuracy target",
     rounds: "15, 20 or 30 questions.",
     howTo: [
-      "Choose your <b>programme</b> and <b>level</b> (Vedic Maths: also your <b>lesson</b>), <b>how many questions</b> and <b>how many seconds</b> for each one.",
+      "Choose your <b>programme</b> and <b>level</b> (10X Smart Maths: also your <b>lesson</b>), <b>how many questions</b> and <b>how many seconds</b> for each one.",
       "A sum appears. Work it out in your head. Use the quickest method you know!",
       "Tap the right answer from the choices (on a keyboard you can press <b>1</b>–<b>4</b>).",
       "You get two scores: <b>Accuracy</b> (how many you got right) and <b>Turbo ⚡</b> (rewards harder sums and more speed)."
@@ -2583,7 +2591,7 @@ window.TENX_VIDEOS = { built: "2026-12-11", videos: [] };
         turboNote = `Turbo ${turbo} = Accuracy ${accPct}% × challenge level ${factorPct}% (${CX[S.complexity].label}, ${sec} seconds).`;
         settingsText = `${PROG.m3?.label || "M3 Genius"} · Level ${S.level} · ${CX[S.complexity].label} · ${sec} s`;
       }
-      // A quiz from another programme than the child's own (e.g. a Vedic check for an M3 child) is a proficiency check.
+      // A quiz from another programme than the child's own (e.g. a Smart Maths check for an M3 child) is a proficiency check.
       const isCheck = !!(S.ownProgram && S.ownProgram !== S.program);
       return {
         scorePct: accPct,
