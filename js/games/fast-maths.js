@@ -1,6 +1,6 @@
 /* FastMaths — calculation speed & accuracy, for two lesson-based programmes:
  *   M3 Genius Program (Abacus & Vedic Maths): Beginner … Vedic Champ × 10 lessons (js/data/fast-maths-m3-bank.js)
- *   10X Smart Maths (key "vedic"): the Vedic Maths bank, Basics … Grandmaster × 10 lessons (js/data/fast-maths-vedic-bank.js)
+ *   10X Smart Maths (key "vedic"): Accelerator, Strategist, Master, Grand Master × 10 lessons (js/data/fast-maths-vedic-bank.js)
  * The child picks level, lesson, number of questions and seconds; complexities are mixed from the bank.
  * A logged-in child's own programme comes from window.TENX_STUDENT (set by the website); a teacher's link can set
  * the quiz programme with ?program=vedic|m3 (a quiz from the other programme is a proficiency check).
@@ -40,8 +40,10 @@
   }
   const parseLevel = (p, v) => {
     if (v == null || v === "") return null;
-    const L = levelsOf(p);
+    const L = levelsOf(p), old = PC(p).oldLevels || {};
     if (/^\d+$/.test(v)) return L[+v - 1] || null;
+    const name = Object.keys(old).find((k) => k.toLowerCase() === String(v).toLowerCase());
+    if (name) return old[name];
     return L.find((l) => l.toLowerCase() === String(v).toLowerCase()) || null;
   };
   const available = (p, lvl) => ((LBANK[p] || {})[lvl] || []).length > 0;
@@ -88,6 +90,7 @@
     const L = {};
     ["m3", "vedic"].forEach((p) => {
       const sv = TenX.Store.get(SAVE_L(p), {});
+      if ((PC(p).oldLevels || {})[sv.lvl]) sv.lvl = PC(p).oldLevels[sv.lvl];   // saved before the level rename
       const firstAvail = levelsOf(p).find((l) => available(p, l)) || levelsOf(p)[0];
       const mine = p === program;
       L[p] = {

@@ -411,8 +411,8 @@ window.TENX_CONFIG = {
       // In about this share of questions the 4th choice is "None of these" — and half of those times
       // the right answer is hidden, so "None of these" is correct.
       // Programmes. Both are lesson-based (the old M3 "pick a complexity" mode is used only if the M3 lesson bank is missing).
-      // 10X Smart Maths (key "vedic"; FastMaths still uses the Vedic Maths question bank and its 4 levels.
-      // Fundamental children do not practise FastMaths yet):
+      // 10X Smart Maths (key "vedic"; the Vedic Maths question bank. Its old levels became Accelerator (Basics),
+      // Strategist (Advanced), Master and Grand Master (Grandmaster). Fundamental children do not practise FastMaths yet):
       //   4 levels × 10 lessons; questions from the child's lesson and earlier lessons of that level
       //   (about half from the current lesson); complexities mixed in proportion to the bank, not chosen.
       //   Turbo = Weighted Accuracy × speed level, where Weighted Accuracy = weight of correct answers ÷
@@ -434,7 +434,9 @@ window.TENX_CONFIG = {
         },
         vedic: {
           label: "10X Smart Maths",
-          levels: ["Basics", "Advanced", "Master", "Grandmaster"],
+          levels: ["Accelerator", "Strategist", "Master", "Grand Master"],
+          // old level names in teacher links and saved choices from before the rename
+          oldLevels: { Basics: "Accelerator", Advanced: "Strategist", Grandmaster: "Grand Master" },
           lessonsPerLevel: 10,
           currentLessonShare: 50,
           timeScale: { superEasy: 0.6, easy: 0.8, medium: 1, hard: 1.3, superHard: 1.6 }

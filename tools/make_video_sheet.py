@@ -1,10 +1,11 @@
 """Adds (or refreshes) the "Videos" sheet in data/vedic-maths-questions.xlsx.
 
-One row per technique per level, in lesson order, with a code (VB-01 = Vedic Basics,
-technique 1), the lessons it is used in and how many questions the bank has for it.
+One row per technique per level, in lesson order, with a code (VB-01 = Accelerator technique 1;
+the codes keep the letters of the old Vedic level names, VB Basics = Accelerator, VA Advanced = Strategist,
+VM Master, VG Grandmaster = Grand Master, because codes never change), the lessons it is used in and how many questions the bank has for it.
 The school pastes the video link (and optionally a title) into the yellow cells.
 
-Run it again after adding questions or a new level (e.g. Grandmaster): new techniques are
+Run it again after adding questions or a new level (e.g. Grand Master): new techniques are
 added and every link, title and note already typed in is kept. A technique that is no
 longer in the questions keeps its row, marked "not in the questions any more".
 
@@ -21,7 +22,8 @@ SRC = "data/vedic-maths-questions.xlsx"
 OUT_JS = "js/data/tenex-videos.js"
 M3 = "data/m3-genius-questions.xlsx"
 M3_LEVELS = ["Beginner", "Mover", "Explorer", "Builder", "Master", "Challenger", "Prodigy", "Grandmaster", "Vedic Champ"]
-LEVELS = [("Basics", "VB", 8), ("Advanced", "VA", 10), ("Master", "VM", 12), ("Grandmaster", "VG", 15)]
+LEVELS = [("Accelerator", "VB", 8), ("Strategist", "VA", 10), ("Master", "VM", 12), ("Grand Master", "VG", 15)]
+OLD_NAMES = {"Basics": "Accelerator", "Advanced": "Strategist", "Grandmaster": "Grand Master"}   # rows typed before the rename
 HEAD = ["Code", "Level", "Tenex age", "Lessons", "Technique", "Questions in the bank",
         "Also shown in M3 Genius", "Video title (optional)", "Video link", "Notes"]
 WIDTHS = [9, 12, 9, 27, 40, 11, 30, 34, 46, 40]
@@ -115,7 +117,7 @@ def main():
         for row in old.iter_rows(min_row=HEAD_ROW + 1, values_only=True):
             if not row or not row[ix["technique"]]:
                 continue
-            kept[(row[ix["level"]], norm(row[ix["technique"]]))] = {
+            kept[(OLD_NAMES.get(row[ix["level"]], row[ix["level"]]), norm(row[ix["technique"]]))] = {
                 "code": row[ix["code"]], "title": row[ix["video title (optional)"]],
                 "link": row[ix["video link"]], "notes": row[ix["notes"]]}
         del wb["Videos"]
@@ -123,7 +125,7 @@ def main():
     m3_done = set()
     ws = wb.create_sheet("Videos", 1)
 
-    ws.cell(TITLE_ROW, 1, "Tenex videos: one per Vedic Maths technique").font = Font(bold=True, size=14)
+    ws.cell(TITLE_ROW, 1, "Tenex videos: one per 10X Smart Maths technique").font = Font(bold=True, size=14)
     ws.cell(TITLE_ROW + 1, 1, "Paste each video's link in the yellow column (Vimeo, YouTube or Bunny Stream). "
             "The app will show a \"Watch Tenex explain\" button for every technique that has a link. "
             "Same video for two levels? Paste the same link twice. Codes never change, so teachers can use them in homework. "

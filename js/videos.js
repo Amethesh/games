@@ -2,7 +2,7 @@
  *
  * Links come from js/data/tenex-videos.js (made from the Videos sheet by tools/make_video_sheet.py).
  * One video per technique serves both programmes: 10X Smart Maths looks for the child's own level first,
- * M3 Genius (and anywhere the level is unknown) uses the first Vedic level that teaches the technique.
+ * M3 Genius (and anywhere the level is unknown) uses the first Smart Maths level that teaches the technique.
  *
  * Works with Vimeo, YouTube and Bunny Stream links. For Bunny Stream with token authentication
  * switched on, set `videos.bunnyTokenUrl` in js/scoring-config.js to the website's token address
@@ -15,7 +15,7 @@
   const DATA = (window.TENX_VIDEOS && window.TENX_VIDEOS.videos) || [];
   const CFG = (window.TENX_CONFIG && window.TENX_CONFIG.videos) || {};
   const LABEL = CFG.label || "Watch Tenex explain";
-  const LEVELS = ["Basics", "Advanced", "Master", "Grandmaster"];
+  const LEVELS = ["Accelerator", "Strategist", "Master", "Grand Master"];
   const norm = (s) => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const byCode = Object.fromEntries(DATA.map((v) => [v.code, v]));
