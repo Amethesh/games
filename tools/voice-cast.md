@@ -9,7 +9,7 @@ the ones to pass to text-to-speech.
 | Tenex | maths wizard, confident, cheerful, explains tricks | Adik M – Playful Cartoon Character | `pt0Iailp6NXMdRw1n3c5` |
 | Teju | curious, bubbly, learns fast, asks lots of questions | Chutki – Cute Kids Cartoon Character | `Jr72SE8p9OcJmr8hyX0D` |
 | Saira | scared of maths (not weak), gentle, best artist | Piku – Expressive Kid Character | `EeQEodFZVtBkjtgK3HBc` |
-| Teacher | voice only | still to choose (the intro used the teacher voice from the ElevenLabs MP3) | — |
+| Teacher | voice only | Same voice as the Smart Maths intro voiceover (Smart_Maths_Intro.mp3, made in the 10X School ElevenLabs account). Voice name and ID to be added | — |
 
 Settings used for the approved test lines (16 Dec 2026): model `eleven_v4`, default voice settings,
 Indian English text, numbers written out in words ("two hundred and thirty-four") so they are read naturally.
