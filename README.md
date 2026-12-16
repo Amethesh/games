@@ -172,6 +172,14 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
 - **Practice minutes** (dashboard): minutes per week per child, flagged above 90 ("a lot") or below 20 ("little").
 - **Final exam readiness** (dashboard, per child; rules confirmed for the pilot): weekly mission done in at least 8 of the last 12 non-paused weeks, and a Whole Brain Score average of at least 60 over the last 4 non-paused weeks (`eligibility`). Once on the website, also: all 10 lesson revisions and both level revisions passed (best score ≥ 70%) and the model exam taken. The teacher always decides and can enable the final for any child (override recorded with name, date and reason). Review the Whole Brain Score threshold after 4–6 weeks of pilot data.
 
+## Updates reach every browser (version numbers)
+
+Every script and stylesheet link in the pages carries a version number, e.g. `js/core.js?v=3fa1c09e`
+(the start of the file's SHA-1). When a file changes, its number changes, so browsers load the new file
+instead of an old copy from their cache; unchanged files stay cached. **After changing any `.js` or `.css`
+file, run `python3 tools/stamp_version.py` before pushing** (`--check` only lists pages that need it).
+A website that copies these pages should copy the links with their `?v=` numbers.
+
 ## Fonts
 
 All text uses **Roboto**, the font of www.the10xschool.com, bundled in `assets/fonts/` (SIL Open Font License) so it looks the same on every device. The only exception is the header row: page titles in the top-left corner use **Times New Roman** (like the logo), with the free look-alike TeX Gyre Termes for devices that don't have it (GUST Font License, see that folder). Code Echo keeps Atkinson Hyperlegible for its letter-and-number tiles, because that font is designed so look-alike characters (B/8, S/5, Z/2) are easy to tell apart.

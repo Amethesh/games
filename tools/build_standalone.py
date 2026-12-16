@@ -38,8 +38,8 @@ def inline_css(path):
 def build(name, spec):
     page = ROOT / spec["page"]
     html = page.read_text(encoding="utf-8")
-    styles = [inline_css((page.parent / h).resolve()) for h in re.findall(r'<link rel="stylesheet" href="([^"]+)">', html)]
-    scripts = [(page.parent / s).resolve() for s in re.findall(r'<script src="([^"]+)"></script>', html)]
+    styles = [inline_css((page.parent / h).resolve()) for h in re.findall(r'<link rel="stylesheet" href="([^"?]+)(?:\?v=[0-9a-f]*)?">', html)]
+    scripts = [(page.parent / s).resolve() for s in re.findall(r'<script src="([^"?]+)(?:\?v=[0-9a-f]*)?"></script>', html)]
     assets = {f: data_uri(ROOT / "assets" / f, "image/png") for f in ["logo-line.png", "logo-mark.png"]}
     js = []
     for s in scripts:
