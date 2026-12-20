@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Student Application Form · The 10X School</title>
+<meta name="description" content="Register for M³ Genius, Vedic Mathematics or Phonics classes at The 10X School.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/main.css?v=d160f941">
+<link rel="stylesheet" href="css/register.css?v=56e76af7">
+</head>
+<body>
+<header class="topbar">
+  <a class="home" href="https://www.the10xschool.com" title="The 10X School" aria-label="The 10X School website"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></a>
+  <div class="title"><h1>Student Application Form</h1><small>Register for a course</small></div>
+  <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="assets/logo-line.png" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="assets/logo-mark.png" alt="The 10X School"></a>
+</header>
+
+<main class="wrap rg">
+  <form class="panel rg-form" id="form" novalidate>
+    <p class="rg-intro">Please fill in this form to register. Fields marked <span class="req">*</span> are required.</p>
+
+    <div class="rg-field">
+      <label for="fEmail">Email <span class="req">*</span></label>
+      <input id="fEmail" name="email" type="email" autocomplete="email" inputmode="email" required>
+    </div>
+
+    <div class="rg-field">
+      <label for="fName">Name of the student <span class="req">*</span></label>
+      <small class="hint">This name will be printed on the Certificate, so please check the spelling.</small>
+      <input id="fName" name="name" maxlength="60" autocomplete="off" required>
+    </div>
+
+    <div class="rg-field">
+      <label for="fDob">Date of birth <span class="req">*</span></label>
+      <input id="fDob" name="dob" type="date" min="1940-01-01" required>
+    </div>
+
+    <div class="rg-field">
+      <label for="fFor">Registering for <span class="req">*</span></label>
+      <select id="fFor" name="for" required><option value="">Choose</option></select>
+    </div>
+
+    <div class="rg-field">
+      <label for="fHobbies">Hobbies &amp; Interests <span class="req">*</span></label>
+      <input id="fHobbies" name="hobbies" maxlength="200" required>
+    </div>
+
+    <fieldset class="rg-field" id="fCourse">
+      <legend>Course enrolling for <span class="req">*</span></legend>
+      <div class="rg-choices" id="courses"></div>
+    </fieldset>
+
+    <div class="rg-field">
+      <label for="fParents">Name of the parents <span class="req">*</span></label>
+      <input id="fParents" name="parents" maxlength="120" autocomplete="off" required>
+    </div>
+
+    <div class="rg-field">
+      <label for="fAddress">Address (with pincode for Indian students) <span class="req">*</span></label>
+      <textarea id="fAddress" name="address" rows="3" maxlength="400" autocomplete="street-address" required></textarea>
+    </div>
+
+    <div class="rg-field">
+      <label for="fPhone">Contact numbers (WhatsApp) <span class="req">*</span></label>
+      <small class="hint">With country code if outside India, e.g. +91 98765 43210</small>
+      <input id="fPhone" name="phone" type="tel" maxlength="80" autocomplete="tel" inputmode="tel" required>
+    </div>
+
+    <p class="rg-error" id="err" role="alert" hidden></p>
+    <div class="rg-actions">
+      <button class="btn green" type="submit" id="bSend">Submit</button>
+      <button class="btn ghost" type="reset" id="bClear">Clear form</button>
+    </div>
+  </form>
+
+  <section class="panel rg-done" id="done" hidden tabindex="-1">
+    <div class="rg-tick" aria-hidden="true">✓</div>
+    <h2>Student Application Form</h2>
+    <p id="doneMsg"></p>
+    <p class="muted" id="doneWho"></p>
+    <button class="btn ghost" type="button" id="bAgain">Register another student</button>
+  </section>
+</main>
+<div class="footer-note">© The 10X School · Empowering Minds, Transforming Futures</div>
+
+<script src="js/register.js?v=affd6556"></script>
+</body>
+</html>

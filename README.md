@@ -163,6 +163,33 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
 - **Certificate number and QR code:** the QR code opens `verifyUrl` + the certificate number (e.g. `https://the10xschool.com/verify/M3-BEG-2611-K3F9`). Numbers are programme-level-YYMM-code; the 4-letter code avoids 0/O and 1/I/L so it can be read out. Until the website issues numbers, the page makes one from the details; keep a register of the certificates you give out.
 - **Artwork** is in `assets/certificate/`: the background, swirls, logo, signature and seal were cut from the school's sample certificates; badges and caps likewise. Replace any file with a clean export from the original design to sharpen it (same size and position). Fonts: Cinzel Decorative (name) and Noto Serif (text), SIL Open Font License. QR codes: qrcode-generator by Kazuhiko Arase (MIT), `js/vendor/qrcode.js`. The background (`background-plain.jpg`) has no logo, signature or footer text; these are separate layers, cut from the original artwork and the school's blank Beads & Brain certificate by `tools/make_certificate_layers.py`; the 10X logo, and the sizes and places of the logo, signature and signer lines, follow the school's blank 10X certificate. Partner certificates also get the seal with the 10X head (`seal-10x-head.jpg`) and the "Powered by The 10X School, India" artwork (`powered-by-10x.jpg`) from that blank.
 
+## New student registration
+
+`register.html` is the **Student Application Form** for prospective students. Share its link (for example `https://<your site>/register.html`). It is also linked from the hub (**🧾 New student registration**).
+
+- **Questions:** the same as the school's Google Form, all required:
+  - email
+  - name of the student (printed on the certificate)
+  - date of birth
+  - registering for (Senior KG to 11th grade, Parent, Teacher)
+  - hobbies & interests
+  - course
+  - parents' names
+  - address with pincode
+  - WhatsApp contact numbers
+- **Where answers go:** each registration is sent into that Google Form, so it lands in the same Google Form responses, linked Sheet and email alerts as before. Nothing is kept on the device.
+- **Thank-you message:** the same as the Google Form's.
+- **Choosing a course in the link:** add `?course=` and the number of the course in the list, for example `register.html?course=3` for Vedic Mathematics – Group Class:
+  1. M³ Genius Program – Group Class
+  2. M³ Genius Program – 1 to 1 Class
+  3. Vedic Mathematics – Group Class
+  4. Vedic Mathematics – 1 to 1 Class
+  5. M³ Genius Program – Teacher Training
+  6. Vedic Mathematics – Teacher Training
+  7. Phonics
+- **If the Google Form changes:** if you add a question or rename an option, update `FORM` at the top of `js/register.js`. The option texts must match exactly. Run `python3 tools/read_google_form.py <form link>` to list the question ids and options. The Google Form must stay open to anyone with the link (no sign-in) and keep accepting responses.
+- **Checking it works:** Google doesn't let another site read its reply, so the page shows the thank-you message once the answers have been sent. After changing the Google Form, make one test registration and check that it appears in the responses.
+
 ## Keeping it light for children
 
 - **Weekly mission** (hub): one FastMaths game plus one game from each Brain Games area that has games. That is all a child needs each week (about 45 minutes). Each area's button opens the game in that area the child has not played for the longest, so the mission alone brings up every game at least once in 4 weeks. The card shows what is done, the minutes practised this week, and "Mission complete!" when finished; extra play is just for fun. Settings: `weeklyMission`.

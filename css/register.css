@@ -1,0 +1,34 @@
+/* Student Application Form (register.html) */
+.rg { max-width: 680px; }
+.rg-form, .rg-done { padding: 22px 22px 24px; }
+.rg-intro { margin: 0 0 18px; color: var(--ink-soft); }
+.req { color: var(--bad); font-weight: 800; }
+
+.rg-field { display: grid; gap: 6px; margin: 0 0 18px; padding: 0; border: 0; min-width: 0; }
+.rg-field > label, .rg-field > legend { font-weight: 700; color: var(--ink); padding: 0; }
+.rg-field > legend { margin-bottom: 6px; }
+.rg-field .hint { color: var(--ink-soft); font-size: .85rem; margin-top: -2px; }
+.rg-field input, .rg-field select, .rg-field textarea {
+  width: 100%; font-size: 1rem; padding: 11px 12px; border-radius: 12px;
+  border: 2px solid rgba(11,77,162,.18); background: #fff; color: var(--ink);
+}
+.rg-field textarea { resize: vertical; min-height: 76px; }
+.rg-field input:focus, .rg-field select:focus, .rg-field textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(11,77,162,.15); }
+.rg-field .invalid, .rg-field.invalid .rg-choices, .rg-field input.invalid, .rg-field select.invalid, .rg-field textarea.invalid { border-color: var(--bad); }
+
+.rg-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; border: 2px solid transparent; border-radius: 14px; }
+.rg-choice { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(11,77,162,.14); background: #fff; cursor: pointer; font-weight: 500; }
+.rg-choice input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--blue); }
+.rg-choice:has(input:checked) { border-color: var(--blue); background: #eef4ff; }
+
+.rg-error { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #fdecec; color: #a3262a; font-weight: 600; }
+.rg-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.rg-actions .btn { min-width: 140px; }
+
+.rg-done { text-align: center; }
+.rg-done:focus { outline: none; }
+.rg-done h2 { margin: 6px 0 10px; color: var(--blue); }
+.rg-done p { margin: 0 auto 12px; max-width: 46ch; }
+.rg-tick { width: 64px; height: 64px; margin: 4px auto 0; border-radius: 50%; background: var(--ok); color: #fff; font-size: 2rem; font-weight: 800; display: grid; place-items: center; }
+
+@media (max-width: 520px) { .rg-form, .rg-done { padding: 18px 16px 20px; } .rg-actions .btn { flex: 1; } }
