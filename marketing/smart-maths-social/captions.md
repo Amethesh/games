@@ -13,7 +13,7 @@ File: `reel-1-times-11.mp4`
 
 Now you try: 62 × 11 = ? Tell Tenex in the comments 👇
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #MathsTricks #MentalMaths #VedicMaths #KidsLearning
 
@@ -28,7 +28,7 @@ Four sums. No paper. No calculator.
 
 Write your 4 answers in the comments, then tag a friend who should try it too. We'll post the answers tomorrow!
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #BeatTenex #10XSmartMaths #The10XSchool #MathsChallenge #MentalMaths #BrainGames
 
@@ -49,7 +49,7 @@ Save this one for homework time 📌
 
 Your turn: 10,000 − 4,218 = ?
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #VedicMaths #MathsTricks #HomeworkHelp #ParentingTips
 
@@ -66,7 +66,7 @@ File: `reel-2-squares-ending-in-5.mp4`
 
 It works for every number that ends in 5. Try 65 × 65 and comment your answer 👇
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #MathsTricks #SquareNumbers #MentalMaths #VedicMaths
 
@@ -85,7 +85,7 @@ If the middle adds up to 10 or more, carry the 1.
 
 What's 62 × 11? 👇
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #MathsTricks #MentalMaths #StudyTips
 
@@ -103,7 +103,7 @@ Answer: 10,918
 
 Try 105 × 107 and comment your answer 👇
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #VedicMaths #MathsTricks #MentalMaths
 
@@ -118,7 +118,7 @@ Six odd numbers, so 6 × 6 = 36. Watch how each odd number wraps around to make 
 
 Your turn: add the first 10 odd numbers 👇
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #MathsIsFun #NumberPatterns #MathsTricks #VisualMaths
 
@@ -133,7 +133,7 @@ Any number that ends in 5, squared in two steps 💡
 
 Save it, share it with a classmate, and try 75² 👇
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #MathsTricks #SquareNumbers #MentalMaths
 
@@ -148,7 +148,7 @@ Each odd number wraps around the one before it. Six odd numbers make a 6 × 6 sq
 
 How much are the first 10 odd numbers? 👇
 
-📲 Book a FREE Speed Maths Assessment: WhatsApp +91 97872 20578
+📲 Book a FREE Speed Maths Assessment for ages 8 to 15: WhatsApp +91 97872 20578
 
 #10XSmartMaths #The10XSchool #NumberPatterns #VisualMaths #MathsIsFun
 

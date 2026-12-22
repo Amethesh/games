@@ -2,7 +2,7 @@
 .p{position:relative;width:1080px;height:1350px;overflow:hidden}
 h1{position:absolute;left:64px;top:52px;font-size:104px;line-height:.98;letter-spacing:-.015em}
 .f{position:absolute;left:0;bottom:0;width:1080px;height:150px;background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 56px;z-index:5}
-.f img{width:380px}.tj{position:absolute;overflow:hidden;border-radius:34px}.tj img{display:block;width:100%}.f div{text-align:right;font-size:31px;line-height:1.18;color:var(--blue)}.f b{display:block;color:var(--grn);font-size:38px}
+.ag{display:block;font-style:normal;font-size:30px;color:var(--ink)}.f img{width:380px}.tj{position:absolute;overflow:hidden;border-radius:34px}.tj img{display:block;width:100%}.f div{text-align:right;font-size:31px;line-height:1.18;color:var(--blue)}.f b{display:block;color:var(--grn);font-size:38px}
 .c{text-align:center}.try{font-size:46px;line-height:1.1}
 .n{font:800 34px/1.25 Nun}
 .t{position:absolute;display:grid;place-items:center;line-height:1;border-radius:34px;padding-top:.12em}
@@ -67,7 +67,7 @@ svg{position:absolute;overflow:visible}
  <div class="a try c" style="left:0;width:1080px;top:1116px;font-size:52px">Write your 4 answers in the comments!</div>
 </section>
 <script>
-const F='<div class=f><img src=img/logo-line.png><div>Book a FREE Speed Maths Assessment<b>WhatsApp +91 97872 20578</b></div></div>';
+const F='<div class=f><img src=img/logo-line.png><div>Book a FREE Speed Maths Assessment<i class=ag>For kids aged 8 to 15</i><b>WhatsApp +91 97872 20578</b></div></div>';
 document.querySelectorAll('.p').forEach(p=>p.insertAdjacentHTML('beforeend',F));
 const C=['#ffc61a','#0b45b5','#d6336c','#0c9a4a','#7a3dd8','#ff6b2c'];
 let h='';for(let r=0;r<6;r++)for(let c=0;c<6;c++){const k=Math.max(r,c);h+=`<div class=t style="left:${c*113}px;top:${r*113}px;width:105px;height:105px;border-radius:24px;background:${C[k]};color:${k?'#fff':'#14204a'};font-size:62px">${r===k&&c===0||(k===0)?2*k+1:''}</div>`}
