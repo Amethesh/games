@@ -68,6 +68,24 @@ body { margin: 0; background-color: var(--sky); background-image: radial-gradien
 .rb-card span { font-size: 2.8rem; line-height: 1; }
 .rb-card b { font: 700 1.8rem/1 var(--font-display); color: #56647f; }
 .rb-card em { font: 800 2rem/1 var(--font-display); font-style: normal; color: #2a43a8; background: #e0e6fb; border-radius: 10px; padding: 4px 14px; }
+.l-tf { background: #e7f1fb; gap: 10px; display: grid; place-items: center; }
+.tf-card { background: #fff; border-radius: 14px; padding: 10px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 8px 16px rgba(0, 0, 0, 0.12); rotate: -2deg; }
+.tf-card span { font-size: 2rem; }
+.tf-card b { font: 800 1.15rem var(--font-display); }
+.thumbs { position: absolute; right: 16px; bottom: 12px; display: flex; gap: 6px; }
+.thumbs i { font-style: normal; font-size: 1.6rem; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #2e9e57; }
+.thumbs i + i { background: #cc2d66; }
+.l-qm { background: #2b78c2; }
+.qm-sum { background: #fff; border-radius: 14px; padding: 10px 20px; font: 800 2.2rem/1 var(--font-display); box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2); }
+.qm-sum em { font-style: normal; display: inline-block; min-width: 1.3em; text-align: center; border: 3px dashed #2b78c2; border-radius: 8px; color: #2b78c2; }
+.qm-clock { position: absolute; right: 16px; top: 12px; font-size: 1.8rem; }
+.l-ss { background: #7b3fa8; }
+.ss-row { display: flex; align-items: center; gap: 6px; }
+.ss-row span { font-size: 2.4rem; margin-right: 6px; }
+.ss-row i, .ss-row b { width: 38px; height: 44px; border-radius: 9px; display: grid; place-items: center; font: 800 1.5rem/1 var(--font-display); font-style: normal; }
+.ss-row i { background: #fff; border: 3px dashed #d9c8ee; }
+.ss-row b { background: #eddff7; color: #5e2c84; }
+.ss-pair { position: absolute; right: 14px; bottom: 12px; background: #fff; color: #2b78c2; border-radius: 999px; padding: 3px 12px; font: 800 1rem var(--font-display); }
 .l-country { background-color: #d7ebf7; background-image: linear-gradient(rgba(15, 76, 117, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(15, 76, 117, 0.1) 1px, transparent 1px); background-size: 36px 36px; }
 .l-peek { background: #7b3fa8; }
 .peek { width: 116px; height: 116px; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--white); border: 4px solid var(--white); border-radius: 12px; overflow: hidden; position: relative; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25); }
@@ -170,6 +188,39 @@ body { margin: 0; background-color: var(--sky); background-image: radial-gradien
           <ul class="facts"><li>In the classroom</li><li>Touchscreen or whiteboard</li><li>Up to 6 teams</li></ul>
           <p class="note">Needs children at the screen or board, so it doesn't suit online classes.</p>
           <a class="play" href="doodle-guess.html">Play →</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="shelf" aria-labelledby="quiz">
+    <h2 id="quiz">Quiz games <small>Ages 5–13 · pick the level by age</small></h2>
+    <div class="games three">
+      <article class="game">
+        <div class="lid l-tf" aria-hidden="true"><div class="tf-card"><span>🐧</span><b>Penguins can fly.</b></div><div class="thumbs"><i>👍</i><i>👎</i></div></div>
+        <div class="body">
+          <h3>True or False</h3>
+          <p>The game reads out a statement; teams show thumbs up or down. Every answer comes with a fun fact.</p>
+          <ul class="facts"><li>105 statements</li><li>Ages 5–13</li><li>Up to 6 teams</li></ul>
+          <a class="play" href="true-or-false.html">Play →</a>
+        </div>
+      </article>
+      <article class="game">
+        <div class="lid l-qm" aria-hidden="true"><div class="qm-sum">7 + 5 = <em>?</em></div><div class="qm-clock">⏱️</div></div>
+        <div class="body">
+          <h3>Quick Maths Race</h3>
+          <p>Fresh sums every game, against the clock. You type the answer the team says; faster answers win more stars.</p>
+          <ul class="facts"><li>Adding to times tables</li><li>Ages 5–10</li><li>Up to 6 teams</li></ul>
+          <a class="play" href="quick-maths-race.html">Play →</a>
+        </div>
+      </article>
+      <article class="game">
+        <div class="lid l-ss" aria-hidden="true"><div class="ss-row"><span>🐭</span><i></i><b>I</b><b>C</b><b>E</b></div><div class="ss-pair">sun · son</div></div>
+        <div class="body">
+          <h3>Spell &amp; Sound</h3>
+          <p>Word endings like -ight, -ice and silent -mb, plus homophones like there, their and they're.</p>
+          <ul class="facts"><li>Endings &amp; homophones</li><li>Ages 5–13</li><li>Up to 6 teams</li></ul>
+          <a class="play" href="spell-and-sound.html">Play →</a>
         </div>
       </article>
     </div>

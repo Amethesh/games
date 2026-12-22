@@ -1,0 +1,758 @@
+<title>True or False</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* True or False: a statement card the size of the screen, thumbs-up green and thumbs-down pink, a fun fact with every answer.
+   Same family as the other Word Wizard games: the teacher shares the screen and drives everything,
+   children answer out loud, with thumbs or with fingers. Deliberately single-theme (bright, screen-share friendly). */
+:root {
+  color-scheme: light;
+  --sky: #e7f1fb; --dot1: rgba(46,158,87,0.16); --dot2: rgba(204,45,102,0.13);
+  --ink: #2b2140; --ink-soft: #6a5f7d; --paper: #fffdf7; --paper-edge: #dccdb0; --line: #ecd9b4;
+  --sun: #ffbe1a; --sun-deep: #d99700; --white: #ffffff; --shade: rgba(43, 33, 64, 0.16);
+  --star: #ffb300; --star-off: #e7dcc6; --good: #2e9e57; --good-deep: #1d7440; --good-soft: #dcf2e2;
+  --bad: #cc2d66; --bad-deep: #9c1f4d; --bad-soft: #fde3ea;
+  --l0: #23924a; --l0-deep: #17703a; --l0-soft: #dcf2e2;
+  --l1: #e2701a; --l1-deep: #b0540e; --l1-soft: #fde6d2;
+  --l2: #cc2d66; --l2-deep: #9c1f4d; --l2-soft: #fadbe6;
+  --lm: #2b78c2; --lm-deep: #1d5b98; --lm-soft: #dbeafa;
+  --team-1: #2d6bd9; --team-2: #7a4bd4; --team-3: #0d8a80; --team-4: #c26f00; --team-5: #c23b3b; --team-6: #4d7a12;
+  --miss: #8a9bab;
+  --font-display: "Baloo 2", "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --font-body: "Nunito", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { background-color: var(--sky); background-image: radial-gradient(circle at 14px 16px, var(--dot1) 3.5px, transparent 4.5px), radial-gradient(circle at 52px 48px, var(--dot2) 3px, transparent 4px); background-size: 76px 76px; color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.45; }
+.app { max-width: 1240px; margin: 0 auto; min-height: 100%; box-sizing: border-box; padding-block: 14px 28px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: flex; flex-direction: column; gap: 16px; }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font: 800 1.35rem var(--font-display); }
+.brand svg { width: 34px; height: 34px; flex: none; }
+.top-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; align-items: center; }
+.school-logo { display: block; height: 52px; width: auto; flex: none; margin-left: 6px; }
+.icon-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); color: var(--ink); border: 2px solid var(--line); border-radius: 999px; padding: 6px 12px; font: 700 0.9rem var(--font-body); cursor: pointer; }
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover { border-color: var(--ink-soft); }
+.icon-btn.danger { color: var(--bad-deep); }
+.icon-btn.confirm { background: var(--bad); color: var(--white); border-color: var(--bad); }
+button:focus-visible, input:focus-visible + span, input[type="text"]:focus-visible, .pick-card:focus-within { outline: 3px solid var(--ink); outline-offset: 3px; }
+.btn { --b: var(--paper); --b-edge: var(--paper-edge); --c: var(--ink); display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: var(--b); color: var(--c); border: 0; border-radius: 16px; box-shadow: 0 5px 0 var(--b-edge); padding: 14px 22px; min-height: 56px; font: 800 1.15rem var(--font-display); cursor: pointer; transition: transform 0.08s, box-shadow 0.08s; }
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 0 var(--b-edge); }
+.btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--b-edge); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn.primary { --b: var(--sun); --b-edge: var(--sun-deep); }
+.btn.go { --b: var(--good); --b-edge: var(--good-deep); --c: var(--white); }
+.btn.no { --b: var(--bad-soft); --b-edge: #e7a9bf; --c: var(--bad-deep); }
+.btn.big { font-size: 1.4rem; padding: 16px 34px; min-height: 64px; }
+kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 1.5px solid currentColor; border-radius: 6px; padding: 1px 6px; line-height: 1.3; }
+
+/* ---------- setup ---------- */
+.setup { display: grid; gap: 22px; }
+.hero { text-align: center; padding-block: 4px; }
+.hero-art { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.hero-art > span { min-width: 84px; height: 84px; padding: 0 14px; box-sizing: border-box; border-radius: 18px; background: var(--white); box-shadow: 0 4px 0 var(--paper-edge), 0 10px 18px var(--shade); display: grid; place-items: center; font: 800 2.3rem/1 var(--font-display); }
+.hero h1 { font: 800 clamp(2.2rem, 6vw, 4rem)/1 var(--font-display); margin: 0; text-wrap: balance; }
+.hero p { margin: 10px auto 0; max-width: 62ch; color: var(--ink-soft); font-size: 1.08rem; text-wrap: balance; }
+.panel { background: var(--paper); border-radius: 22px; padding: 22px; box-shadow: 0 2px 0 var(--line), 0 14px 30px var(--shade); display: grid; gap: 22px; }
+.field { display: grid; gap: 10px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.field > legend { font: 800 0.78rem var(--font-body); text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-soft); padding: 0; margin-bottom: 10px; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.cards.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pick-card { position: relative; cursor: pointer; display: block; }
+.pick-card input { position: absolute; opacity: 0; pointer-events: none; }
+.pick-card .card { display: grid; gap: 4px; align-content: start; height: 100%; box-sizing: border-box; border: 3px solid var(--line); border-radius: 16px; padding: 14px; background: var(--white); transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+.pick-card:hover .card { transform: translateY(-2px); }
+.pick-card input:checked + .card { border-color: var(--lvl, var(--ink)); background: var(--lvl-soft, #f3eefb); }
+.pick-card .tick { position: absolute; top: 10px; right: 12px; width: 24px; height: 24px; border-radius: 7px; border: 2.5px solid var(--line); background: var(--white); display: grid; place-items: center; font: 800 0.9rem var(--font-body); color: transparent; }
+.pick-card input:checked ~ .tick { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.card-name { font: 800 1.4rem/1.05 var(--font-display); color: var(--lvl-deep, var(--ink)); }
+.card-meta { font-size: 0.9rem; color: var(--ink-soft); }
+.card-sample { margin-top: 6px; font: 800 1.15rem/1.2 var(--font-display); color: var(--lvl-deep, var(--ink)); }
+.row-fields { display: grid; grid-template-columns: repeat(var(--fc, 2), minmax(0, 1fr)); gap: 22px; }
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg span { display: inline-block; min-width: 3.2rem; text-align: center; padding: 9px 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--white); font: 800 1rem var(--font-body); }
+.seg input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.teams-grid { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 10px; margin-top: 4px; }
+.team-input { display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 12px; padding: 4px 4px 4px 10px; background: var(--white); min-width: 0; }
+.team-input i { width: 14px; height: 14px; border-radius: 50%; background: var(--tc); flex: none; }
+.team-input input { border: 0; background: transparent; font: 700 1rem var(--font-body); color: var(--ink); padding: 8px 4px; width: 100%; min-width: 0; }
+.team-input input:focus { outline: none; }
+.team-input:focus-within { border-color: var(--ink); }
+.note { color: var(--ink-soft); margin: 0; }
+.start-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+.keys-help { color: var(--ink-soft); font-size: 0.9rem; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.keys-help b { color: var(--ink); }
+
+/* ---------- play ---------- */
+.play { display: grid; gap: 14px; }
+.play-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+.progress { display: grid; gap: 6px; }
+.count { font: 800 1.35rem/1 var(--font-display); }
+.count small { font-size: 0.95rem; color: var(--ink-soft); font-weight: 700; }
+.dots { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.dots li { width: 12px; height: 12px; border-radius: 50%; background: var(--white); border: 2px solid var(--line); box-sizing: border-box; }
+.dots li.done { background: var(--tc); border-color: var(--tc); }
+.dots li.now { border-color: var(--tc); border-width: 3px; transform: scale(1.25); }
+.stamp { justify-self: center; rotate: -3deg; border: 3px dashed var(--tc); border-radius: 14px; padding: 6px 16px; color: var(--tc); background: var(--paper); text-align: center; font: 800 1rem/1.1 var(--font-display); text-transform: uppercase; letter-spacing: 0.08em; }
+.stamp b { display: block; font-size: 1.7rem; letter-spacing: 0.02em; }
+.head-right { justify-self: end; display: flex; align-items: center; gap: 14px; }
+.meter { display: grid; justify-items: end; gap: 2px; }
+.meter small { font: 800 0.72rem var(--font-body); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+.stars { display: flex; gap: 2px; }
+.stars svg { width: 34px; height: 34px; }
+.stars .on { fill: var(--star); stroke: #c98a00; }
+.stars .off { fill: var(--star-off); stroke: #d5c6a8; }
+.stars.drop svg.off { animation: drop 0.4s ease-out; }
+.timer { position: relative; width: 84px; height: 84px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); }
+.timer svg { width: 100%; height: 100%; rotate: -90deg; }
+.timer .track { fill: var(--paper); stroke: var(--line); stroke-width: 10; }
+.timer .ring { fill: none; stroke: var(--tc); stroke-width: 10; stroke-linecap: round; transition: stroke-dashoffset 0.15s linear, stroke 0.3s; }
+.timer .num { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font: 800 1.7rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.timer .num small { display: block; font: 800 0.55rem var(--font-body); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); margin-top: 2px; }
+.timer.low .ring { stroke: var(--bad); }
+.timer.low .num { color: var(--bad-deep); }
+.timer.up { animation: shake 0.5s 2; }
+.timer.paused .ring { stroke: var(--miss); }
+.stage { position: relative; width: min(100%, 1060px); margin-inline: auto; min-height: clamp(240px, 42vh, 460px); box-sizing: border-box; border-radius: 22px; background: var(--white); box-shadow: 0 3px 0 var(--paper-edge), 0 16px 34px var(--shade); border: 6px solid var(--white); outline: 3px solid var(--lvl); display: grid; place-items: center; padding: clamp(16px, 3vw, 36px); container-type: inline-size; }
+.stage.buzz { animation: shake 0.4s; }
+.statusrow { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 14px; min-height: 44px; text-align: center; }
+.say { margin: 0; font: 800 1.3rem/1.2 var(--font-display); color: var(--ink); text-wrap: balance; }
+.clue { border: 2px dashed var(--line); border-radius: 14px; padding: 6px 14px; background: rgba(255, 255, 255, 0.5); color: var(--miss); font: 700 1.05rem/1.3 var(--font-body); }
+.clue.on { border-style: solid; border-color: var(--lvl); background: var(--paper); color: var(--ink); animation: pop 0.35s ease-out; }
+.nope { margin: 0; font: 800 1.2rem var(--font-display); color: #fff; background: var(--bad); border-radius: 999px; padding: 4px 18px; animation: shake 0.4s; }
+.tries { font-weight: 800; color: var(--ink-soft); }
+.answer { display: grid; justify-items: center; gap: 6px; text-align: center; animation: pop 0.45s ease-out; }
+.answer .line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 6px 16px; }
+.answer h2 { margin: 0; font: 800 clamp(1.8rem, 4.5vw, 3rem)/1.05 var(--font-display); color: var(--lvl-deep); }
+.answer .won { font: 800 1.3rem var(--font-display); color: var(--tc); }
+.answer .won.none { color: var(--ink-soft); }
+.answer .ask-right { font: 800 1.3rem var(--font-display); color: var(--ink-soft); }
+.answer .fact { margin: 0; max-width: 70ch; font-weight: 700; background: var(--lvl-soft); border-radius: 12px; padding: 6px 14px; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.scores { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.score { display: flex; align-items: center; gap: 10px; background: var(--paper); border-radius: 999px; padding: 6px 8px 6px 16px; border: 2px solid var(--line); font-weight: 800; }
+.score i { width: 12px; height: 12px; border-radius: 50%; background: var(--tc); }
+.score b { min-width: 2.2rem; text-align: center; background: var(--tc); color: var(--white); border-radius: 999px; padding: 2px 10px; font: 800 1.15rem/1.4 var(--font-display); font-variant-numeric: tabular-nums; }
+.score.bump { animation: pop 0.5s ease-out; }
+.score.turn { border-color: var(--tc); box-shadow: 0 0 0 2px var(--tc); }
+
+/* ---------- end ---------- */
+.end { display: grid; gap: 22px; }
+.end-head { text-align: center; }
+.end-head .eyebrow { font: 800 0.85rem var(--font-body); text-transform: uppercase; letter-spacing: 0.14em; color: var(--ink-soft); margin: 0; }
+.end-head h1 { margin: 4px 0 6px; font: 800 clamp(2.4rem, 7vw, 4.4rem)/1 var(--font-display); text-wrap: balance; }
+.end-head p { margin: 0; color: var(--ink-soft); font-size: 1.1rem; }
+.podium { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.podium li { display: grid; justify-items: center; gap: 2px; min-width: 150px; background: var(--paper); border-radius: 18px; padding: 14px 20px; border-top: 8px solid var(--tc); box-shadow: 0 10px 24px var(--shade); }
+.podium .place { font: 800 0.75rem var(--font-body); text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-soft); }
+.podium .nm { font: 800 1.3rem var(--font-display); }
+.podium .pts { font: 800 2.4rem/1 var(--font-display); color: var(--tc); font-variant-numeric: tabular-nums; }
+.podium li.first { transform: translateY(-6px); }
+.found-box { background: var(--paper); border-radius: 22px; padding: 20px; box-shadow: 0 2px 0 var(--line), 0 14px 30px var(--shade); display: grid; gap: 14px; }
+.found-box h2 { margin: 0; font: 800 1.3rem var(--font-display); }
+.found-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+.fcard { background: var(--white); border: 3px solid var(--lvl); border-radius: 16px; padding: 10px; display: grid; justify-items: center; align-content: start; gap: 2px; text-align: center; }
+.fcard .e { font-size: 2.2rem; line-height: 1.15; }
+.fcard b { font: 800 1.1rem/1.15 var(--font-display); color: var(--lvl-deep); }
+.fcard small { font-size: 0.8rem; color: var(--ink-soft); font-weight: 700; }
+.fcard span { font-size: 0.8rem; font-weight: 800; color: var(--tc); }
+.fcard .stars svg { width: 20px; height: 20px; }
+.end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 20; width: 100%; height: 100%; }
+
+[data-lv="0"] { --lvl: var(--l0); --lvl-deep: var(--l0-deep); --lvl-soft: var(--l0-soft); }
+[data-lv="1"] { --lvl: var(--l1); --lvl-deep: var(--l1-deep); --lvl-soft: var(--l1-soft); }
+[data-lv="2"] { --lvl: var(--l2); --lvl-deep: var(--l2-deep); --lvl-soft: var(--l2-soft); }
+[data-lv="mixed"] { --lvl: var(--lm); --lvl-deep: var(--lm-deep); --lvl-soft: var(--lm-soft); }
+[data-team="0"] { --tc: var(--team-1); } [data-team="1"] { --tc: var(--team-2); } [data-team="2"] { --tc: var(--team-3); }
+[data-team="3"] { --tc: var(--team-4); } [data-team="4"] { --tc: var(--team-5); } [data-team="5"] { --tc: var(--team-6); }
+[data-team="-1"] { --tc: var(--miss); }
+@keyframes pop { 0% { scale: 0.92; } 60% { scale: 1.06; } 100% { scale: 1; } }
+@keyframes shake { 0%, 100% { translate: 0; } 25% { translate: -8px; } 75% { translate: 8px; } }
+@keyframes drop { 0% { scale: 1.4; } 100% { scale: 1; } }
+
+/* ---------- this game ---------- */
+.tf { display: grid; justify-items: center; gap: 2.4cqi; text-align: center; }
+.tf-emo { font-size: clamp(4rem, 12cqi, 8rem); line-height: 1; }
+.tf-text { margin: 0; font: 800 clamp(1.8rem, 5.2cqi, 3.4rem)/1.15 var(--font-display); max-width: 22ch; text-wrap: balance; }
+.tf-verdict { font: 800 clamp(1.6rem, 4.5cqi, 2.8rem)/1 var(--font-display); padding: 0.3em 0.9em; border-radius: 999px; color: #fff; animation: pop 0.45s ease-out; }
+.tf-verdict.t { background: var(--good); }
+.tf-verdict.f { background: var(--bad); }
+
+@media (max-width: 960px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teams-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .row-fields { grid-template-columns: 1fr; }
+  .school-logo { height: 40px; margin-left: 0; }
+  .play-head { grid-template-columns: 1fr auto; }
+  .play-head .stamp { grid-column: 1 / -1; grid-row: 2; }
+  .stars svg { width: 26px; height: 26px; }
+  .timer { width: 70px; height: 70px; }
+  .timer .num { font-size: 1.4rem; }
+  .panel { padding: 16px; }
+  .btn { padding: 12px 16px; font-size: 1.05rem; }
+  .btn kbd { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3a17 17 0 0 0 0 34z" fill="#2e9e57"></path><path d="M20 3a17 17 0 0 1 0 34z" fill="#cc2d66"></path><path d="M8 20l4 4 6-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path d="M24 15l8 10M32 15l-8 10" stroke="#fff" stroke-width="3" stroke-linecap="round"></path></svg> True or False</div>
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" type="button" aria-pressed="true"></button>
+      <button class="icon-btn" id="fsBtn" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg>
+        Full screen
+      </button>
+      <button class="icon-btn danger" id="endBtn" type="button" hidden>End game</button>
+      <img class="school-logo" alt="The 10X School: Empowering Minds, Transforming Futures" width="319" height="52" src="data:image/png;base64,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">
+    </div>
+  </header>
+  <main id="screen"></main>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+{
+/* ================= shared helpers ================= */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+};
+/* least-recently-used first, so items don't repeat until the whole list has been used */
+function takeFresh(key, list, idOf) {
+  const used = store.get(key, []).filter((w) => typeof w === "string");
+  const seen = new Set(used), byId = new Map(list.map((x) => [idOf(x), x]));
+  const fresh = list.filter((x) => !seen.has(idOf(x)));
+  const pick = fresh.length ? pickOne(fresh) : byId.get(used.find((w) => byId.has(w))) || pickOne(list);
+  const id = idOf(pick);
+  store.set(key, used.filter((w) => w !== id).concat(id));
+  return pick;
+}
+const STAR = '<svg viewBox="0 0 24 24" class="CLS" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17l-5.7 3.1 1.2-6.4L2.8 9.3l6.4-.8z"></path></svg>';
+const starsHTML = (n, max = 3) => Array.from({ length: max }, (_, i) => STAR.replace("CLS", i < n ? "on" : "off")).join("");
+const btn = (act, label, key, cls = "", dis = false, val = "") => `<button class="btn ${cls}" type="button" data-act="${act}"${val !== "" ? ` data-val="${val}"` : ""} ${dis ? "disabled" : ""}>${label}${key ? ` <kbd>${key}</kbd>` : ""}</button>`;
+
+let actx = null;
+function tone(freq, dur = 0.15, type = "sine", vol = 0.14, when = 0) {
+  if (S.muted) return;
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.05);
+  } catch (e) {}
+}
+const sfx = {
+  pop: () => { tone(620, 0.08, "sine", 0.16); tone(940, 0.1, "sine", 0.12, 0.05); },
+  tick: () => tone(1046, 0.07, "square", 0.05),
+  key: () => tone(880, 0.05, "triangle", 0.06),
+  hint: () => { tone(660, 0.12, "triangle", 0.1); tone(880, 0.16, "triangle", 0.1, 0.1); },
+  win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.25, "triangle", 0.12, i * 0.09)),
+  buzz: () => { tone(196, 0.45, "sawtooth", 0.08); tone(147, 0.45, "sawtooth", 0.06, 0.05); },
+  show: () => [440, 523, 659].forEach((f, i) => tone(f, 0.2, "triangle", 0.08, i * 0.1)),
+  fanfare: () => [523, 659, 784, 659, 784, 1047].forEach((f, i) => tone(f, i === 5 ? 0.6 : 0.18, "square", 0.06, i * 0.15)),
+};
+function say(text) {
+  if (S.muted) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 0.88; u.pitch = 1.08; speechSynthesis.speak(u); } catch (e) {}
+}
+
+/* ================= this game ================= */
+/* statements: picture | statement | T or F | fun fact shown with the answer */
+const TF_DATA = [`
+🐧|Penguins can fly.|F|Penguins can't fly, but they are super swimmers.
+🐄|Cows give us milk.|T|Cow's milk is also used to make cheese, butter and yoghurt.
+🌞|The Sun comes out at night.|F|We see the Sun in the day. At night we see the Moon and the stars.
+🕷️|A spider has eight legs.|T|Insects have six legs, but spiders have eight.
+🐟|Fish live in water.|T|Fish breathe underwater using gills.
+🍌|Ripe bananas are blue.|F|Ripe bananas are yellow.
+🐶|A baby dog is called a puppy.|T|And a baby cat is called a kitten.
+🧊|Ice is hot.|F|Ice is frozen water, so it is very cold.
+🌈|A rainbow has seven colours.|T|Red, orange, yellow, green, blue, indigo and violet.
+🐘|Elephants are tiny animals.|F|Elephants are the biggest animals that live on land.
+🦒|Giraffes have very long necks.|T|A giraffe's neck alone is taller than most grown-ups.
+🐝|Bees make honey.|T|Bees make honey from the nectar of flowers.
+🐍|Snakes have legs.|F|Snakes have no legs. They slither along on their bellies.
+🍎|Apples grow on trees.|T|There are thousands of different kinds of apple.
+✋|We have ten fingers.|T|Five on each hand, counting the thumbs.
+🐸|Frogs can jump.|T|Some frogs can jump more than 20 times their own body length.
+🌙|The Moon is made of cheese.|F|The Moon is made of rock and dust.
+🐔|Hens lay eggs.|T|A hen can lay about one egg a day.
+🦁|Lions live in the sea.|F|Lions live on land, mostly on grassy plains in Africa.
+🐢|Turtles are very fast runners.|F|Turtles and tortoises walk slowly, but sea turtles are good swimmers.
+🥕|Carrots grow under the ground.|T|The orange part we eat is the root of the plant.
+🦋|A caterpillar turns into a butterfly.|T|It builds a case called a chrysalis and changes inside it.
+👀|We hear with our eyes.|F|We hear with our ears and see with our eyes.
+🐱|Cats say woof.|F|Cats say meow. Dogs say woof.
+🔺|A triangle has three sides.|T|Tri means three, like in tricycle.
+🐻|Some bears sleep through the winter.|T|This long winter sleep is called hibernation.
+🍓|Strawberries have their seeds on the outside.|T|A strawberry has about 200 tiny seeds on its skin.
+🚲|A bicycle has three wheels.|F|A bicycle has two wheels. A tricycle has three.
+🐋|A whale is a fish.|F|A whale is a mammal. It breathes air, just like us.
+📅|There are seven days in a week.|T|Monday, Tuesday, Wednesday, Thursday, Friday, Saturday and Sunday.
+🦉|Owls are awake at night.|T|Most owls sleep in the day and hunt at night.
+🍦|Ice cream melts in the sun.|T|Heat turns the frozen ice cream back into a liquid.
+🐑|Sheep give us wool.|T|Wool is used to make warm jumpers, socks and blankets.
+🌳|Trees grow from seeds.|T|A giant oak tree grows from a tiny acorn.
+🐠|Fish have fur.|F|Fish have scales, not fur.
+`, `
+🌍|The Earth goes around the Sun.|T|It takes one whole year to go all the way around.
+🦈|Sharks are mammals.|F|Sharks are fish. Whales and dolphins are the mammals of the sea.
+🦴|Grown-ups have more bones than babies.|F|Babies have about 300 bones. Some join together, so grown-ups have 206.
+🐙|An octopus has three hearts.|T|Two hearts pump blood to the gills and one pumps it around the body.
+🏔️|Mount Everest is the tallest mountain on Earth.|T|Its top is about 8,849 metres above sea level.
+💧|Water boils at 100 °C at sea level.|T|On a high mountain, water boils at a lower temperature.
+🦇|Bats are blind.|F|Bats can see, and many also use echoes to find their way in the dark.
+🐪|Camels store water in their humps.|F|The humps store fat, which camels can use for energy.
+🌕|The Moon makes its own light.|F|The Moon shines because it reflects light from the Sun.
+🪐|Saturn is the only planet with rings.|F|Jupiter, Uranus and Neptune have rings too, but they are much fainter.
+🐜|Ants can carry many times their own weight.|T|Some ants can lift objects 10 to 50 times heavier than themselves.
+🧲|Magnets pick up wood.|F|Magnets attract iron and some other metals, but not wood.
+🌵|A cactus stores water in its stem.|T|That's how it survives for months in the dry desert.
+🐦|All birds can fly.|F|Penguins, ostriches and kiwis are birds that can't fly.
+🍅|A tomato is a fruit.|T|It grows from a flower and holds seeds, so scientists call it a fruit.
+⚡|Lightning is hotter than the surface of the Sun.|T|A lightning bolt can reach about 30,000 °C, about five times hotter.
+🌊|The Pacific is the biggest ocean.|T|It is bigger than all the land on Earth put together.
+🐌|Snails have teeth.|T|A snail has thousands of tiny teeth on its tongue.
+🦵|The thigh bone is the longest bone in your body.|T|It is called the femur.
+🌡️|Water freezes at 10 °C.|F|Water freezes at 0 °C.
+🐼|Pandas eat mostly bamboo.|T|A panda can spend 12 hours a day eating bamboo.
+🧠|Your brain is in your chest.|F|Your brain is in your head, safe inside your skull.
+🦖|People and dinosaurs lived at the same time.|F|Dinosaurs died out about 66 million years before the first people.
+🌿|Plants make their own food using sunlight.|T|This is called photosynthesis.
+🐬|Dolphins breathe air.|T|They breathe through a blowhole on top of their head.
+🔊|Sound travels faster than light.|F|Light is much faster. That's why you see lightning before you hear thunder.
+🗺️|There are seven continents.|T|Africa, Antarctica, Asia, Australia, Europe, North America and South America.
+🐧|Wild penguins live at the North Pole.|F|Wild penguins live in the southern half of the world, many around Antarctica.
+🍯|Honey can last for thousands of years.|T|Honey found in ancient Egyptian tombs could still be eaten.
+🐘|Elephants can jump.|F|Elephants are too heavy to jump, but they can walk fast.
+💎|Diamonds are made of carbon.|T|The same element as the graphite in your pencil.
+🦋|Butterflies taste with their feet.|T|They stand on a leaf to find out if it is good to lay eggs on.
+🌞|The Sun is a star.|T|It is the closest star to Earth.
+🐊|Crocodiles can't stick out their tongues.|T|A crocodile's tongue is held in place by a skin at the bottom of its mouth.
+🧭|A compass needle points north.|T|The Earth acts like a giant magnet that pulls the needle.
+`, `
+🧪|Water is made of hydrogen and oxygen.|T|Each water molecule, H₂O, has two hydrogen atoms and one oxygen atom.
+🔥|Venus is the hottest planet in our Solar System.|T|Its thick clouds trap heat, so it is even hotter than Mercury, at about 465 °C.
+🧱|You can easily see the Great Wall of China from the Moon.|F|It is far too narrow to see from the Moon with your eyes.
+🧬|DNA is shaped like a double helix.|T|It looks like a twisted ladder.
+0️⃣|Zero is an even number.|T|It can be divided by 2 with nothing left over.
+🦑|Squid have the biggest eyes in the animal kingdom.|T|A giant squid's eye can be as big as a dinner plate.
+🌋|Mount Everest is a volcano.|F|It was pushed up by two plates of the Earth's crust crashing together.
+🐙|Octopuses have blue blood.|T|Their blood carries oxygen using copper instead of iron.
+🌙|The Moon is slowly moving away from the Earth.|T|It drifts about 3.8 cm further away every year.
+📐|The angles in a triangle add up to 180°.|T|This is true for every flat triangle, whatever its shape.
+⬛|A square is a kind of rectangle.|T|It has four right angles, just like every rectangle.
+❤️|Your heart is on the far left side of your chest.|F|It sits near the middle of your chest, tilted slightly to the left.
+🥶|Absolute zero is about −273 °C.|T|It is the coldest temperature possible: −273.15 °C.
+⚡|Lightning never strikes the same place twice.|F|Tall buildings can be struck many times a year.
+🪙|Gold sticks to a magnet.|F|Gold is not magnetic.
+☀️|Light from the Sun takes about 8 minutes to reach the Earth.|T|The Sun is about 150 million kilometres away.
+🔢|A prime number has exactly two factors.|T|1 and itself, so 1 is not a prime number.
+🌍|More than half of the Earth's surface is covered by water.|T|About 71% of it.
+🦈|Sharks have bones.|F|A shark's skeleton is made of cartilage, the same bendy stuff as your ears.
+🌳|Trees get most of their mass from the soil.|F|Most of a tree's mass comes from carbon dioxide in the air.
+✈️|The Wright brothers made the first powered aeroplane flight in 1903.|T|The first flight lasted just 12 seconds.
+🦘|Australia is both a country and a continent.|T|It is the smallest continent.
+💧|Pure water conducts electricity very well.|F|Pure water is a poor conductor. Dissolved salts and minerals make it conduct.
+🪐|Jupiter is the largest planet in our Solar System.|T|More than 1,300 Earths could fit inside it.
+🧠|We only use 10% of our brains.|F|That's a myth. Brain scans show we use all of it.
+🐘|An elephant's pregnancy lasts almost two years.|T|About 22 months, the longest of any land animal.
+🔭|Pluto is officially a planet.|F|Since 2006 it has been called a dwarf planet.
+🌎|The Equator passes through Brazil.|T|It also passes through Ecuador, Kenya and Indonesia.
+➗|Any number divided by zero equals zero.|F|Dividing by zero has no answer in maths. It is "undefined".
+🚀|Sound can travel through space.|F|Sound needs air or another material to travel through, and space is almost empty.
+💎|Diamond is the hardest natural material.|T|Only a diamond can scratch another diamond.
+🐢|Some tortoises live for more than 150 years.|T|A giant tortoise called Jonathan was born in about 1832.
+☁️|Clouds are made of water vapour gas.|F|Clouds are tiny drops of liquid water or ice crystals.
+🐝|Honeybees die after they sting a person.|T|Their barbed sting gets stuck in our skin.
+🧊|Ice is lighter than the same amount of liquid water.|T|That's why ice cubes float.
+`].map((block, lv) => block.trim().split("\n").map((line) => { const [emo, text, ans, fact] = line.split("|"); return { emo, text, ans: ans === "T", fact, lv }; }));
+
+const GAME = {
+  id: "tf", title: "True or False", noun: "statement", Noun: "Statement",
+  hero: `<div class="hero-art" aria-hidden="true"><span style="rotate:-5deg">🐧</span><span style="rotate:4deg;color:#2e9e57">👍</span><span style="rotate:-3deg;color:#cc2d66">👎</span><span style="rotate:5deg">🌈</span></div>
+    <h1>True or false?</h1><p>The game reads out a statement. The team shows thumbs up for true or thumbs down for false, and you click what they showed. Every answer comes with a fun fact.</p>`,
+  levels: [
+    { label: "Ages 5–7", meta: `${TF_DATA[0].length} statements · 1 star each`, sample: "🐄 Cows give us milk." },
+    { label: "Ages 8–10", meta: `${TF_DATA[1].length} statements · 2 stars each`, sample: "🐪 Camels store water in their humps." },
+    { label: "Ages 11–13", meta: `${TF_DATA[2].length} statements · 3 stars each`, sample: "🧱 You can see the Great Wall from the Moon." },
+  ],
+  mixedSample: "👍 👎",
+  keysHelp: `<span><b>T</b> they said true</span><span><b>F</b> they said false</span><span><b>R</b> read it again</span><span><b>A</b> show answer</span><span><b>Enter</b> next</span>`,
+  make(lv) { const s = takeFresh("tf-used-" + lv, TF_DATA[lv], (x) => x.text); return { ...s }; },
+  stampLabel: (q) => ["Ages 5–7", "Ages 8–10", "Ages 11–13"][q.lv],
+  potential: (q) => q.lv + 1,
+  onLoad: (q) => setTimeout(() => say(q.text), 300),
+  stage(q, c) {
+    const done = c.phase === "reveal";
+    return `<div class="tf"><span class="tf-emo" aria-hidden="true">${q.emo}</span><p class="tf-text">${esc(q.text)}</p>
+      ${done ? `<div class="tf-verdict ${q.ans ? "t" : "f"}">${q.ans ? "👍 TRUE" : "👎 FALSE"}</div>` : ""}</div>`;
+  },
+  prompt: (q, c, w) => `${w}: true or false? Show 👍 or 👎!`,
+  controls: () => `${btn("read", "🔊 Read again", "R")}${btn("pick", "👍 They said TRUE", "T", "go", false, "t")}${btn("pick", "👎 They said FALSE", "F", "no", false, "f")}${btn("show", "Show answer", "A")}`,
+  act(name, val, q, c) {
+    if (name === "read") say(q.text);
+    if (name === "pick") { c.picked = val === "t"; finish(c.picked === q.ans ? GAME.potential(q) : 0); }
+  },
+  key(k, q, c) {
+    if (k === "t" || k === "f") { act("pick", k); return true; }
+    if (k === "r") { say(q.text); return true; }
+    return false;
+  },
+  answerHTML: (q) => (q.ans ? "It's TRUE!" : "It's FALSE!"),
+  factHTML: (q, c) => `${c.picked === null ? "" : c.picked === q.ans ? "✓ Right answer! " : `They said ${c.picked ? "true" : "false"}. `}${esc(q.fact)}`,
+  speakAnswer: (q) => (q.ans ? "True! " : "False! ") + q.fact,
+  endCard: (q) => ({ emo: q.emo, title: q.ans ? "True" : "False", sub: esc(q.text) }),
+};
+
+
+/* ================= shared engine ================= */
+const DEFAULT_NAMES = ["Lions", "Pandas", "Eagles", "Dolphins", "Tigers", "Owls"];
+const K = GAME.id;
+let S = {
+  screen: "setup",
+  settings: Object.assign({ level: "mixed", types: GAME.types ? GAME.types.map((t) => t.id) : [], turns: 2, pics: 10, teamCount: 2, timer: GAME.timerOptions ? GAME.timerOptions.def : 0, names: DEFAULT_NAMES.slice() }, store.get(K + "-settings", {})),
+  teams: [], queue: [], idx: 0, history: [], cur: null,
+  muted: store.get(K + "-muted", false),
+};
+if (GAME.types) { S.settings.types = (S.settings.types || []).filter((t) => GAME.types.some((x) => x.id === t)); if (!S.settings.types.length) S.settings.types = GAME.types.map((t) => t.id); }
+const oneTeam = () => S.teams.length === 1;
+const teamOf = (i) => i % S.teams.length;
+const who = () => (oneTeam() ? "Everyone" : S.teams[teamOf(S.idx)].name);
+/* every team takes the round types in turn, and each round mixes them across the teams */
+function planTypes(total, tc, list) {
+  const types = shuffle(list.slice()), k = types.length, order = shuffle([...Array(tc).keys()]), off = Math.floor(Math.random() * k);
+  return Array.from({ length: total }, (_, i) => types[(order[i % tc] + Math.floor(i / tc) + off) % k]);
+}
+function buildQueue() {
+  const st = S.settings, tc = st.teamCount, total = tc === 1 ? st.pics : tc * st.turns;
+  const plan = GAME.types ? planTypes(total, tc, st.types) : [];
+  if (GAME.reset) GAME.reset();
+  return Array.from({ length: total }, (_, i) => {
+    const lv = st.level === "mixed" ? Math.min(2, Math.floor(i / Math.max(2, tc))) : +st.level;
+    return Object.assign(GAME.make(lv, plan[i], i), { lv, type: plan[i] });
+  });
+}
+function startGame() {
+  const st = S.settings;
+  store.set(K + "-settings", st);
+  S.teams = st.teamCount === 1 ? [{ name: "Whole class", score: 0 }]
+    : Array.from({ length: st.teamCount }, (_, i) => ({ name: (st.names[i] || "").trim() || DEFAULT_NAMES[i], score: 0 }));
+  S.queue = buildQueue(); S.idx = 0; S.history = []; S.screen = "play";
+  loadTurn();
+}
+function loadTurn() {
+  S.cur = { phase: "play", tries: 0, wrong: [], hint: false, flash: false, stars: 0, locked: 0, input: "", picked: null, timeLeft: S.settings.timer, timeUp: false, paused: false };
+  render();
+  if (GAME.onLoad) GAME.onLoad(S.queue[S.idx], S.cur);
+  startTimer();
+}
+const potential = () => GAME.potential(S.queue[S.idx], S.cur);
+
+/* timer (only for games that use one) */
+let timerId = null, lastBeep = null;
+function startTimer() {
+  clearInterval(timerId); lastBeep = null;
+  if (!GAME.timerOptions || !S.settings.timer) return;
+  let last = performance.now();
+  timerId = setInterval(() => {
+    const now = performance.now(), dt = (now - last) / 1000; last = now;
+    const c = S.cur;
+    if (S.screen !== "play" || !c || c.phase !== "play" || c.paused || c.timeUp) return;
+    const before = potential();
+    c.timeLeft = Math.max(0, c.timeLeft - dt);
+    const sec = Math.ceil(c.timeLeft);
+    if (sec <= 5 && sec > 0 && sec !== lastBeep) { lastBeep = sec; sfx.tick(); }
+    if (c.timeLeft <= 0) { c.timeUp = true; sfx.buzz(); renderPhase(); }
+    if (potential() !== before) renderMeter(true);
+    updateTimer();
+  }, 100);
+}
+function updateTimer() {
+  const t = $("#timer"); if (!t || !S.cur) return;
+  const c = S.cur, total = S.settings.timer, C = 2 * Math.PI * 44, done = c.phase !== "play";
+  t.querySelector(".ring").style.strokeDashoffset = String(C * (1 - (done ? 1 : c.timeLeft / total)));
+  t.querySelector(".n").textContent = done ? "✓" : Math.ceil(c.timeLeft);
+  t.querySelector("small").textContent = done ? "done" : c.paused ? "paused" : c.timeUp ? "time's up" : "seconds";
+  t.classList.toggle("low", !done && c.timeLeft <= 5);
+  t.classList.toggle("up", c.timeUp && !done);
+  t.classList.toggle("paused", c.paused && !done);
+}
+function togglePause() { const c = S.cur; if (!c || c.phase !== "play" || c.timeUp || !S.settings.timer) return; c.paused = !c.paused; updateTimer(); }
+
+/* actions */
+function finish(stars) {
+  const c = S.cur; if (!c || c.phase === "reveal") return;
+  const q = S.queue[S.idx], t = teamOf(S.idx), fromCheck = c.phase === "check";
+  c.phase = "reveal"; c.stars = stars;
+  if (stars) { S.teams[t].score += stars; const chip = document.querySelector(`.score[data-team="${t}"]`); if (chip) { chip.querySelector("b").textContent = S.teams[t].score; chip.classList.remove("bump"); void chip.offsetWidth; chip.classList.add("bump"); } sfx.win(); }
+  else sfx.show();
+  S.history.push({ q, team: t, stars });
+  if (!fromCheck && GAME.speakAnswer) setTimeout(() => say(GAME.speakAnswer(q)), 450);
+  renderStage(); renderMeter(); renderPhase(); updateTimer();
+  setTimeout(() => { const b = document.querySelector('[data-act="next"]'); if (b) b.focus({ preventScroll: true }); }, 50);
+}
+let flashTimer = null;
+function wrongTry() {
+  const c = S.cur; if (!c || c.phase !== "play") return;
+  c.tries++; c.flash = true; sfx.buzz();
+  const st = $("#stage"); if (st) { st.classList.remove("buzz"); void st.offsetWidth; st.classList.add("buzz"); }
+  if (GAME.maxTries && c.tries >= GAME.maxTries) { setTimeout(() => finish(0), 700); }
+  renderStage(); renderMeter(true); renderPhase();
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => { if (S.cur === c && c.phase === "play") { c.flash = false; renderPhase(); } }, 1600);
+}
+function check() {
+  const c = S.cur; if (!c || c.phase !== "play" || !GAME.canCheck || !GAME.canCheck(S.queue[S.idx])) return;
+  c.phase = "check"; c.locked = potential(); sfx.show();
+  if (GAME.speakAnswer) setTimeout(() => say(GAME.speakAnswer(S.queue[S.idx])), 400);
+  renderStage(); renderMeter(); renderPhase(); updateTimer();
+}
+function showHint() { const c = S.cur; if (!c || c.phase !== "play" || c.hint || !GAME.hasHint || !GAME.hasHint(S.queue[S.idx])) return; c.hint = true; sfx.hint(); renderStage(); renderMeter(true); renderPhase(); }
+function next() { const c = S.cur; if (!c || c.phase !== "reveal") return; S.idx++; if (S.idx >= S.queue.length) endGame(); else loadTurn(); }
+function endGame() { clearInterval(timerId); S.screen = "end"; S.cur = null; render(); if (S.history.length) { sfx.fanfare(); confetti(); } }
+function act(name, val) {
+  const c = S.cur; if (!c) return;
+  if (name === "next") return next();
+  if (name === "yes") return finish(c.locked);
+  if (name === "no") return finish(0);
+  if (c.phase !== "play") return;
+  if (name === "got") return finish(potential());
+  if (name === "wrong") return wrongTry();
+  if (name === "check") return check();
+  if (name === "show") return finish(0);
+  if (name === "hint") return showHint();
+  if (GAME.act) GAME.act(name, val, S.queue[S.idx], c);
+}
+/* game code calls this after a child's answer has been checked */
+function judged(correct) { if (correct) finish(potential()); else wrongTry(); }
+
+/* rendering */
+const screen = $("#screen");
+function render() {
+  $("#endBtn").hidden = S.screen !== "play";
+  resetEndBtn();
+  if (S.screen === "setup") renderSetup(); else if (S.screen === "play") renderPlay(); else renderEnd();
+  renderSound();
+}
+const seg = (name, opts, val) => `<div class="seg">${opts.map(([v, l]) =>
+  `<label><input type="radio" name="${name}" id="${name}-${v}" value="${v}" ${String(val) === String(v) ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>`;
+
+function renderSetup() {
+  const st = S.settings;
+  const lvCard = (id, name, meta, sample) => `<label class="pick-card" data-lv="${id}">
+    <input type="radio" name="level" id="level-${id}" value="${id}" ${String(st.level) === String(id) ? "checked" : ""}>
+    <span class="card"><span class="card-name">${name}</span><span class="card-meta">${meta}</span>${sample ? `<span class="card-sample" aria-hidden="true">${sample}</span>` : ""}</span></label>`;
+  const typeCards = GAME.types ? `<fieldset class="field"><legend>Rounds to play (pick one or both)</legend><div class="cards two">
+    ${GAME.types.map((t) => `<label class="pick-card"><input type="checkbox" name="types" id="type-${t.id}" value="${t.id}" ${st.types.includes(t.id) ? "checked" : ""}>
+      <span class="card"><span class="card-name">${t.label}</span><span class="card-meta">${t.meta}</span><span class="card-sample" aria-hidden="true">${t.sample}</span></span><span class="tick" aria-hidden="true">✓</span></label>`).join("")}
+  </div></fieldset>` : "";
+  const timerField = GAME.timerOptions ? `<fieldset class="field"><legend>Time per question</legend>${seg("timer", GAME.timerOptions.list, st.timer)}</fieldset>` : "";
+  screen.innerHTML = `
+  <section class="setup">
+    <div class="hero">${GAME.hero}</div>
+    <form class="panel" id="setupForm" autocomplete="off">
+      <fieldset class="field"><legend>Who is playing?</legend><div class="cards">
+        ${GAME.levels.map((l, i) => lvCard(i, l.label, l.meta, l.sample)).join("")}
+        ${lvCard("mixed", "All ages", "Starts easy and gets harder each round", GAME.mixedSample || "")}
+      </div></fieldset>
+      ${typeCards}
+      <div class="row-fields" style="--fc:${GAME.timerOptions ? 3 : 2}">
+        <fieldset class="field"><legend>Teams</legend>${seg("teamCount", [[1, "Whole class"], [2, "2"], [3, "3"], [4, "4"], [5, "5"], [6, "6"]], st.teamCount)}</fieldset>
+        <fieldset class="field"><legend id="turnsLegend"></legend><div id="turnsBox"></div></fieldset>
+        ${timerField}
+      </div>
+      <div id="teamNames"></div>
+      <div class="start-row">
+        <div class="keys-help">${GAME.keysHelp}</div>
+        <button class="btn primary big" type="submit" id="startBtn">Let's play →</button>
+      </div>
+    </form>
+  </section>`;
+  const renderTeams = () => {
+    const one = st.teamCount === 1;
+    $("#turnsLegend").textContent = one ? `How many ${GAME.noun}s` : "Turns for each team";
+    $("#turnsBox").innerHTML = one ? seg("pics", [[5, "5"], [10, "10"], [15, "15"], [20, "20"]], st.pics) : seg("turns", [[1, "1"], [2, "2"], [3, "3"], [4, "4"]], st.turns);
+    const box = $("#teamNames");
+    if (one) { box.innerHTML = `<p class="note">The whole class plays together and collects stars.</p>`; return; }
+    box.innerHTML = `<div class="teams-grid" style="--cols:${st.teamCount === 2 || st.teamCount === 4 ? 2 : 3}">${Array.from({ length: st.teamCount }, (_, i) => `
+      <label class="team-input" data-team="${i}"><i></i><input type="text" id="team-${i}" maxlength="18" value="${esc(st.names[i] || DEFAULT_NAMES[i])}" aria-label="Team ${i + 1} name"></label>`).join("")}</div>
+      <p class="note" style="margin-top:10px">Teams take turns, and only that team answers.</p>`;
+    box.querySelectorAll("input").forEach((inp, i) => inp.addEventListener("input", () => { st.names[i] = inp.value; store.set(K + "-settings", st); }));
+  };
+  renderTeams();
+  const form = $("#setupForm");
+  form.addEventListener("change", (e) => {
+    const t = e.target;
+    if (t.name === "types") {
+      const sel = [...form.querySelectorAll('input[name="types"]:checked')].map((x) => x.value);
+      if (!sel.length) { t.checked = true; return; }
+      st.types = sel;
+    }
+    if (t.name === "level") st.level = t.value === "mixed" ? "mixed" : +t.value;
+    if (t.name === "turns") st.turns = +t.value;
+    if (t.name === "pics") st.pics = +t.value;
+    if (t.name === "timer") st.timer = +t.value;
+    if (t.name === "teamCount") { st.teamCount = +t.value; renderTeams(); }
+    store.set(K + "-settings", st);
+  });
+  form.addEventListener("submit", (e) => { e.preventDefault(); sfx.pop(); startGame(); });
+}
+
+function renderPlay() {
+  const q = S.queue[S.idx], t = teamOf(S.idx), C = 2 * Math.PI * 44;
+  const dots = S.queue.map((_, i) => `<li data-team="${teamOf(i)}" class="${i < S.idx ? "done" : i === S.idx ? "now" : ""}"></li>`).join("");
+  screen.innerHTML = `
+  <section class="play" data-lv="${q.lv}" data-team="${t}">
+    <div class="play-head">
+      <div class="progress"><span class="count">${GAME.Noun} ${S.idx + 1} <small>of ${S.queue.length}</small></span><ol class="dots" aria-hidden="true">${dots}</ol></div>
+      <div class="stamp">${oneTeam() ? "<b>Everyone</b>" : `<b>${esc(S.teams[t].name)}</b>`}${esc(GAME.stampLabel(q))}</div>
+      <div class="head-right"><div class="meter" id="meter"></div>
+        ${GAME.timerOptions && S.settings.timer ? `<button class="timer" id="timer" type="button" aria-label="Timer. Click to pause."><svg viewBox="0 0 104 104" aria-hidden="true"><circle class="track" cx="52" cy="52" r="44"></circle><circle class="ring" cx="52" cy="52" r="44" stroke-dasharray="${C}" stroke-dashoffset="0"></circle></svg><span class="num"><span class="n"></span><small></small></span></button>` : ""}</div>
+    </div>
+    <div class="stage ${GAME.stageClass ? GAME.stageClass(q) : ""}" id="stage" aria-live="polite"></div>
+    <div id="status"></div>
+    <div id="actions"></div>
+    <div class="scores">${S.teams.map((tm, i) => `<div class="score ${i === t && !oneTeam() ? "turn" : ""}" data-team="${i}"><i></i>${esc(tm.name)}<b>${tm.score}</b></div>`).join("")}</div>
+  </section>`;
+  const tm = $("#timer"); if (tm) tm.addEventListener("click", (e) => { togglePause(); if (e.detail) tm.blur(); });
+  $("#stage").addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b) { act(b.dataset.act, b.dataset.val); if (e.detail) b.blur(); } });
+  $("#actions").addEventListener("click", (e) => { const b = e.target.closest("[data-act]"); if (b) { act(b.dataset.act, b.dataset.val); if (e.detail) b.blur(); } });
+  renderStage(); renderMeter(); renderPhase(); updateTimer();
+}
+function renderStage() { const st = $("#stage"); if (st) st.innerHTML = GAME.stage(S.queue[S.idx], S.cur); }
+function renderMeter(animate) {
+  const c = S.cur, m = $("#meter"); if (!m) return;
+  m.innerHTML = c.phase === "play" ? `<small>Answer now for</small><div class="stars ${animate ? "drop" : ""}">${starsHTML(potential())}</div>`
+    : c.phase === "check" ? `<small>If they were right</small><div class="stars">${starsHTML(c.locked)}</div>`
+    : `<small>Stars won</small><div class="stars">${starsHTML(c.stars)}</div>`;
+}
+function renderPhase() {
+  const c = S.cur, q = S.queue[S.idx], t = teamOf(S.idx), w = who();
+  const status = $("#status"), actions = $("#actions");
+  if (c.phase === "check") {
+    status.innerHTML = `<div class="answer"><div class="line"><h2>${GAME.answerHTML(q)}</h2><span class="ask-right">Was their answer right?</span></div></div>`;
+    actions.innerHTML = `<div class="controls">${btn("yes", `✓ Yes, they got it (+${c.locked} ★)`, "Y", "go")}${btn("no", "✗ No, not this time", "N", "no")}</div>`;
+  } else if (c.phase === "reveal") {
+    const fact = GAME.factHTML ? GAME.factHTML(q, c) : "";
+    status.innerHTML = `<div class="answer"><div class="line"><h2>${GAME.answerHTML(q)}</h2>
+      <span class="won ${c.stars ? "" : "none"}" data-team="${t}">${c.stars ? `+${c.stars} star${c.stars > 1 ? "s" : ""} for ${esc(w === "Everyone" ? "the class" : w)}!` : "Good try! No stars this time."}</span></div>${fact ? `<p class="fact">${fact}</p>` : ""}</div>`;
+    actions.innerHTML = `<div class="controls">${btn("next", `${S.idx + 1 >= S.queue.length ? "See the results" : `Next ${GAME.noun}`} →`, "Enter", "primary")}</div>`;
+  } else {
+    status.innerHTML = `<div class="statusrow"><p class="say">${GAME.prompt(q, c, esc(w))}</p>${GAME.clueHTML ? GAME.clueHTML(q, c) : ""}
+      ${c.flash ? `<p class="nope">✗ Not quite! Try again</p>` : c.tries ? `<span class="tries">Wrong tries: ${c.tries}</span>` : ""}
+      ${c.timeUp ? `<span class="tries">Time's up! You can still answer for 1 star.</span>` : ""}</div>`;
+    actions.innerHTML = `<div class="controls">${GAME.controls(q, c)}</div>`;
+  }
+}
+
+function renderEnd() {
+  const h = S.history, one = oneTeam();
+  const ranked = S.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
+  const right = h.filter((x) => x.stars > 0).length, total = h.reduce((a, x) => a + x.stars, 0);
+  let title, sub;
+  if (!h.length) { title = "Game ended"; sub = `No ${GAME.noun}s were played this time.`; }
+  else if (one) { title = right === h.length ? "Perfect!" : "Well done, class!"; sub = `You got ${right} of ${h.length} right and won ${total} star${total === 1 ? "" : "s"}.`; }
+  else {
+    const top = ranked[0].score, winners = ranked.filter((t) => t.score === top);
+    title = top === 0 ? "Great try, everyone!" : winners.length > 1 ? "It's a tie!" : `${esc(winners[0].name)} win!`;
+    sub = `${h.length} ${GAME.noun}${h.length === 1 ? "" : "s"} · ${right} right`;
+  }
+  const places = ["1st", "2nd", "3rd", "4th", "5th", "6th"];
+  screen.innerHTML = `
+  <section class="end">
+    <div class="end-head"><p class="eyebrow">${esc(GAME.title)} results</p><h1>${title}</h1><p>${sub}</p></div>
+    ${one ? "" : `<ol class="podium">${ranked.map((t, r) => `<li data-team="${t.i}" class="${r === 0 && t.score > 0 ? "first" : ""}">
+      <span class="place">${places[ranked.findIndex((x) => x.score === t.score)]}</span><span class="nm">${esc(t.name)}</span><span class="pts">${t.score} ★</span></li>`).join("")}</ol>`}
+    ${h.length ? `<div class="found-box"><h2>What we played</h2><div class="found-grid">${h.map((x) => { const card = GAME.endCard(x.q); return `<div class="fcard" data-lv="${x.q.lv}">
+      <span class="e">${card.emo}</span><b>${card.title}</b>${card.sub ? `<small>${card.sub}</small>` : ""}<div class="stars">${starsHTML(x.stars)}</div>
+      ${one ? "" : `<span data-team="${x.team}">${esc(S.teams[x.team].name)}</span>`}</div>`; }).join("")}</div></div>` : ""}
+    <div class="end-actions">
+      <button class="btn primary big" id="againBtn" type="button">Play again</button>
+      <button class="btn big" id="settingsBtn" type="button">Change settings</button>
+    </div>
+  </section>`;
+  $("#againBtn").addEventListener("click", startGame);
+  $("#settingsBtn").addEventListener("click", () => { S.screen = "setup"; render(); });
+}
+
+/* top bar */
+function renderSound() {
+  const b = $("#soundBtn");
+  b.setAttribute("aria-pressed", String(!S.muted));
+  b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 9h4l5-4v14l-5-4H4z"></path>${S.muted ? '<path d="M17 9l5 6M22 9l-5 6"></path>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"></path>'}</svg>${S.muted ? "Sound off" : "Sound on"}`;
+}
+$("#soundBtn").addEventListener("click", (e) => { S.muted = !S.muted; store.set(K + "-muted", S.muted); renderSound(); if (S.muted) { try { speechSynthesis.cancel(); } catch (err) {} } else sfx.hint(); if (e.detail) e.currentTarget.blur(); });
+$("#fsBtn").addEventListener("click", (e) => {
+  try { if (document.fullscreenElement) document.exitFullscreen(); else { const p = document.documentElement.requestFullscreen?.(); if (p && p.catch) p.catch(() => {}); } } catch (err) {}
+  if (e.detail) e.currentTarget.blur();
+});
+let endArmed = null;
+function resetEndBtn() { clearTimeout(endArmed); endArmed = null; const b = $("#endBtn"); b.textContent = "End game"; b.classList.remove("confirm"); }
+$("#endBtn").addEventListener("click", (e) => {
+  if (endArmed) { resetEndBtn(); endGame(); return; }
+  e.currentTarget.textContent = "Click again to end"; e.currentTarget.classList.add("confirm");
+  endArmed = setTimeout(resetEndBtn, 3000);
+});
+
+/* keyboard */
+document.addEventListener("keydown", (e) => {
+  if (S.screen !== "play" || !S.cur || e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea") return;
+  const k = e.key.toLowerCase(), c = S.cur, q = S.queue[S.idx], onBtn = tag === "button";
+  if (c.phase === "reveal") { if ((k === "enter" || k === " ") && !onBtn) { e.preventDefault(); next(); } return; }
+  if (c.phase === "check") { if (k === "y" || k === "g") finish(c.locked); else if (k === "n") finish(0); return; }
+  if (GAME.key && GAME.key(k, q, c, e)) return;
+  if (k === "x" && GAME.allowWrong && GAME.allowWrong(q)) wrongTry();
+  else if (k === "g" && GAME.allowGot && GAME.allowGot(q)) finish(potential());
+  else if (k === "c" && GAME.canCheck && GAME.canCheck(q)) check();
+  else if (k === "a") finish(0);
+  else if (k === "h") showHint();
+  else if (k === "p") togglePause();
+});
+
+/* confetti */
+function confetti() {
+  if (reduced) return;
+  const cvs = $("#confetti"), g = cvs.getContext("2d");
+  cvs.hidden = false;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cvs.width = innerWidth * dpr; cvs.height = innerHeight * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cols = ["#e53935", "#fb8c00", "#f9a825", "#43a047", "#1e88e5", "#8e24aa", "#ec5fa0", "#00897b"];
+  const bits = Array.from({ length: 160 }, () => ({ x: Math.random() * innerWidth, y: -20 - Math.random() * innerHeight * 0.5, vx: Math.random() * 2 - 1, vy: 2 + Math.random() * 3, r: Math.random() * Math.PI, vr: Math.random() * 0.2 - 0.1, w: 8 + Math.random() * 6, h: 10 + Math.random() * 8, c: cols[Math.floor(Math.random() * cols.length)] }));
+  const t0 = performance.now();
+  (function frame(now) {
+    g.clearRect(0, 0, innerWidth, innerHeight);
+    bits.forEach((b) => { b.x += b.vx; b.y += b.vy; b.r += b.vr; b.vy += 0.03; g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.fillStyle = b.c; g.fillRect(-b.w / 2, -b.h / 2, b.w, b.h * Math.cos(now / 200 + b.x)); g.restore(); });
+    if (now - t0 < 4200) requestAnimationFrame(frame); else { g.clearRect(0, 0, innerWidth, innerHeight); cvs.hidden = true; }
+  })(t0);
+}
+
+/* boot (keeps a running game across page updates) */
+function start(data) {
+  if (data && data.S && data.S.screen) S = Object.assign(S, data.S);
+  render();
+  if (S.screen === "play" && S.cur) startTimer();
+}
+window.claude?.hot?.snapshot?.(() => ({ S: JSON.parse(JSON.stringify(S)) }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
