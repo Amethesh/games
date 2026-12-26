@@ -428,11 +428,11 @@ const DEFAULT_NAMES = ["Lions", "Pandas", "Eagles", "Dolphins", "Tigers", "Owls"
 const K = GAME.id;
 let S = {
   screen: "setup",
-  settings: Object.assign({ level: "mixed", types: GAME.types ? GAME.types.map((t) => t.id) : [], turns: 2, pics: 10, teamCount: 2, timer: GAME.timerOptions ? GAME.timerOptions.def : 0, names: DEFAULT_NAMES.slice() }, store.get(K + "-settings", {})),
+  settings: Object.assign({ level: "mixed", types: GAME.types ? (GAME.defaultTypes || GAME.types.map((t) => t.id)) : [], turns: 2, pics: 10, teamCount: 2, timer: GAME.timerOptions ? GAME.timerOptions.def : 0, names: DEFAULT_NAMES.slice() }, store.get(K + "-settings", {})),
   teams: [], queue: [], idx: 0, history: [], cur: null,
   muted: store.get(K + "-muted", false),
 };
-if (GAME.types) { S.settings.types = (S.settings.types || []).filter((t) => GAME.types.some((x) => x.id === t)); if (!S.settings.types.length) S.settings.types = GAME.types.map((t) => t.id); }
+if (GAME.types) { S.settings.types = (S.settings.types || []).filter((t) => GAME.types.some((x) => x.id === t)); if (!S.settings.types.length) S.settings.types = GAME.defaultTypes || GAME.types.map((t) => t.id); }
 const oneTeam = () => S.teams.length === 1;
 const teamOf = (i) => i % S.teams.length;
 const who = () => (oneTeam() ? "Everyone" : S.teams[teamOf(S.idx)].name);

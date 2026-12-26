@@ -185,6 +185,14 @@ kbd { font: 800 0.72rem var(--font-body); color: inherit; opacity: 0.7; border: 
 .pics { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 1.4cqi; margin-top: 3cqi; font-size: clamp(1.4rem, 4cqi, 2.4rem); letter-spacing: 0.08em; }
 .pics s { opacity: 0.35; }
 .pics b { font: 800 1.2em var(--font-display); color: var(--ink-soft); }
+.qe { font-size: 0.8em; }
+.pics.share { flex-direction: column; gap: 1.6cqi; }
+.pile { max-width: 30ch; text-align: center; }
+.kids { font-size: 1.25em; letter-spacing: 0.3em; }
+.groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.6cqi; margin-top: 3cqi; }
+.grp { display: grid; justify-items: center; gap: 4px; border: 3px dashed var(--lvl); background: var(--lvl-soft); border-radius: 16px; padding: 8px 12px; font-size: clamp(1.2rem, 3.4cqi, 2rem); animation: pop 0.45s ease-out; }
+.grp .who { font-size: 1.3em; }
+.grp .got { max-width: 7em; text-align: center; letter-spacing: 0.06em; }
 .answer h2 u { text-decoration: none; color: var(--good-deep); }
 .pad { display: grid; grid-template-columns: repeat(11, 54px); gap: 8px; justify-content: center; width: 100%; }
 .key { height: 54px; border: 0; border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--paper-edge); font: 800 1.5rem var(--font-display); cursor: pointer; }
@@ -310,6 +318,24 @@ const MATHS = {
     () => { const a = rint(2, 9), b = rint(2, 9), c = rint(2, 20); return { parts: [a, "×", b, "+", c, "=", "?"], answer: a * b + c, kind: "Two steps" }; },
   ],
 };
+/* Division round: sharing into equal groups first, then ÷ facts and missing numbers */
+const FRIEND = ["🧒", "👧", "👦"];
+const share = (n, d, o) => ({ parts: [n, o, "shared by", d, "friends", "=", "?", "each"], answer: n / d, share: { n, d, o }, kind: "Sharing" });
+const DIV = {
+  0: [ // ages 5–6: share up to 10 things between 2 or 3 friends, with pictures
+    () => { const d = Math.random() < 0.7 ? 2 : 3, a = d === 2 ? rint(2, 5) : rint(2, 3); return share(d * a, d, pickOne(OBJ)); },
+  ],
+  1: [ // ages 7–8: bigger sharing with pictures, then ÷2, ÷5, ÷10, ÷3, ÷4 facts
+    () => { const d = rint(2, 5), a = rint(2, 6); return share(d * a, d, pickOne(OBJ)); },
+    () => { const d = pickOne([2, 5, 10, 3, 4]), a = rint(1, 10); return { parts: [d * a, "÷", d, "=", "?"], answer: a, kind: "Dividing" }; },
+  ],
+  2: [ // ages 9–10: facts to 12 × 12, missing numbers, sharing word problems
+    () => { const d = rint(3, 12), a = rint(3, 12); return { parts: [d * a, "÷", d, "=", "?"], answer: a, kind: "Dividing" }; },
+    () => { const d = rint(3, 12), a = rint(3, 12); return { parts: ["?", "÷", d, "=", a], answer: d * a, kind: "Missing number" }; },
+    () => { const d = rint(3, 12), a = rint(3, 12); return { parts: [d * a, "÷", "?", "=", a], answer: d, kind: "Missing number" }; },
+    () => { const d = rint(3, 9), a = rint(4, 12), what = pickOne(["stickers", "sweets", "pencils", "marbles", "cards"]); return { parts: [d * a, what, "shared by", d, "children", "=", "?", "each"], answer: a, kind: "Sharing" }; },
+  ],
+};
 let seenQ = new Set();
 
 const GAME = {
@@ -324,12 +350,19 @@ const GAME = {
   mixedSample: "+ − × ÷",
   timerOptions: { list: [[20, "20s"], [30, "30s"], [45, "45s"], [0, "No timer"]], def: 30 },
   keysHelp: `<span><b>0–9</b> type their answer</span><span><b>Enter</b> check</span><span><b>Backspace</b> delete</span><span><b>P</b> pause</span><span><b>A</b> show answer</span>`,
+  types: [
+    { id: "mix", label: "Mixed sums", meta: "Adding, taking away, doubles, times tables and more", sample: "7 + 5 · Double 8 · 6 × 4" },
+    { id: "div", label: "Division", meta: "Sharing into equal groups, then ÷ facts and missing numbers", sample: "12 🍪 shared by 3 friends" },
+  ],
+  defaultTypes: ["mix"],
   maxTries: 2,
   reset() { seenQ = new Set(); },
-  make(lv) {
+  make(lv, type) {
+    const pool = type === "div" ? DIV[lv] : MATHS[lv];
     let q, guard = 0;
-    do { q = pickOne(MATHS[lv])(); guard++; } while (seenQ.has(q.parts.join(" ")) && guard < 30);
-    seenQ.add(q.parts.join(" "));
+    const id = (x) => (x.share ? `share ${x.share.n}/${x.share.d}` : x.parts.join(" ")); /* the same sharing sum with a different picture counts as a repeat */
+    do { q = pickOne(pool)(); guard++; } while (seenQ.has(id(q)) && guard < 30);
+    seenQ.add(id(q));
     return q;
   },
   stampLabel: (q) => q.kind,
@@ -342,7 +375,15 @@ const GAME = {
   stage(q, c) {
     const done = c.phase === "reveal";
     const box = `<span class="qbox ${done ? "done" : c.input ? "typed" : ""}">${done ? q.answer : c.input || "?"}</span>`;
-    const parts = q.parts.map((p) => (p === "?" ? box : typeof p === "number" ? `<span class="qn">${p}</span>` : /^[+−×÷=]$/.test(p) ? `<span class="qo">${p}</span>` : `<span class="qw">${p}</span>`)).join("");
+    const parts = q.parts.map((p) => (p === "?" ? box : typeof p === "number" ? `<span class="qn">${p}</span>` : /^[+−×÷=]$/.test(p) ? `<span class="qo">${p}</span>` : /\p{Extended_Pictographic}/u.test(p) ? `<span class="qe">${p}</span>` : `<span class="qw">${p}</span>`)).join("");
+    if (q.share) {
+      const { n, d, o } = q.share, a = n / d;
+      /* before the answer: all the things in a row and the friends waiting; after: one plate per friend */
+      const pics = done
+        ? `<div class="groups">${Array.from({ length: d }, (_, i) => `<div class="grp"><span class="who">${FRIEND[i % 3]}</span><span class="got">${o.repeat(a)}</span></div>`).join("")}</div>`
+        : `<div class="pics share"><span class="pile">${o.repeat(n)}</span><span class="kids">${Array.from({ length: d }, (_, i) => FRIEND[i % 3]).join("")}</span></div>`;
+      return `<div class="sum">${parts}</div>${pics}`;
+    }
     return `<div class="sum">${parts}</div>${q.pics ? `<div class="pics" aria-hidden="true">${q.pics.map((p) => (p === "+" ? `<b>+</b>` : `<span>${p}</span>`)).join("")}</div>` : ""}`;
   },
   prompt: (q, c, w) => `${w}, what's the answer?`,
@@ -373,11 +414,11 @@ const DEFAULT_NAMES = ["Lions", "Pandas", "Eagles", "Dolphins", "Tigers", "Owls"
 const K = GAME.id;
 let S = {
   screen: "setup",
-  settings: Object.assign({ level: "mixed", types: GAME.types ? GAME.types.map((t) => t.id) : [], turns: 2, pics: 10, teamCount: 2, timer: GAME.timerOptions ? GAME.timerOptions.def : 0, names: DEFAULT_NAMES.slice() }, store.get(K + "-settings", {})),
+  settings: Object.assign({ level: "mixed", types: GAME.types ? (GAME.defaultTypes || GAME.types.map((t) => t.id)) : [], turns: 2, pics: 10, teamCount: 2, timer: GAME.timerOptions ? GAME.timerOptions.def : 0, names: DEFAULT_NAMES.slice() }, store.get(K + "-settings", {})),
   teams: [], queue: [], idx: 0, history: [], cur: null,
   muted: store.get(K + "-muted", false),
 };
-if (GAME.types) { S.settings.types = (S.settings.types || []).filter((t) => GAME.types.some((x) => x.id === t)); if (!S.settings.types.length) S.settings.types = GAME.types.map((t) => t.id); }
+if (GAME.types) { S.settings.types = (S.settings.types || []).filter((t) => GAME.types.some((x) => x.id === t)); if (!S.settings.types.length) S.settings.types = GAME.defaultTypes || GAME.types.map((t) => t.id); }
 const oneTeam = () => S.teams.length === 1;
 const teamOf = (i) => i % S.teams.length;
 const who = () => (oneTeam() ? "Everyone" : S.teams[teamOf(S.idx)].name);
