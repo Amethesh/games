@@ -336,7 +336,7 @@ def digit_slide(dd, title, head, rules, story=None):
 
 
 # ---------------------------------------------------------------- check
-def check_slide(title, pill_left, pill_right, rows):
+def check_slide(title, pill_left, pill_right, rows, head="CHECK: MULTIPLY BACK"):
     """rows: [(event, label, text, colour)]; the last row gets the tick at event 'ok'."""
     def draw(img, d, t, ev):
         S.header(img, d, title)
@@ -345,7 +345,7 @@ def check_slide(title, pill_left, pill_right, rows):
         if a <= 0:
             return
         S.rrect(d, (62, 250, 1858, 885), 30, fill=faded(S.PANEL_FILL, a), outline=faded(S.PANEL_LINE, a), width=3)
-        S.panel_heading(d, (100, 300), "CHECK: MULTIPLY BACK", col=faded(BLUE, a, S.PANEL_FILL))
+        S.panel_heading(d, (100, 300), head, col=faded(BLUE, a, S.PANEL_FILL))
         bg = S.PANEL_FILL
         fl, fo = baloo(44, 800), baloo(60, 800)
         n = len(rows)
