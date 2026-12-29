@@ -239,3 +239,7 @@ in headless Chrome (wait for `body[data-ready="1"]`), print it to PDF (A4 landsc
 ```
 python3 tools/build_standalone.py
 ```
+
+## On the website (students only)
+
+`python3 tools/export_to_website.py /path/to/10xschool` copies the hub, the games and the progress dashboard into the website's `public/games/`. Exams, answer keys, certificates, workbooks and tools stay out. The website's login check keeps the pages for logged-in students; they open at `/games`. Run it again after changing a game, then commit the website.
