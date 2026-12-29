@@ -68,7 +68,10 @@ def prepare_clip(scene, workdir, raw_video, rnn_model):
 def assemble(scenes, end, faces, workdir, out_mp4):
     os.makedirs(os.path.join(workdir, "out"), exist_ok=True)
     vid = os.path.join(workdir, "out", "_video.mp4")
-    tl, total = T.render(scenes, faces, vid, end=end)
+    if os.environ.get("REUSE_VIDEO") and os.path.exists(vid):   # re-mix only, after a failed mix
+        tl, total = T.layout(scenes, end=end)
+    else:
+        tl, total = T.render(scenes, faces, vid, end=end)
     voice = np.zeros(int((total + 1) * A.SR), np.float32)
     spans, swishes = [], []
     for st, sc in tl:

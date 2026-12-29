@@ -156,6 +156,7 @@ def mixdown(voice, speech_spans, swish_times, out_path, sr=SR, bed_rel_db=-11.5,
     L = lufs(vtmp)
     ref = 10 ** ((L + 0.7) / 20)   # approx RMS of speech at that loudness
     m = bed(dur, sr) * ref * 10 ** (bed_rel_db / 20)
+    m = np.pad(m, (0, max(0, len(voice) - len(m))))[:len(voice)]   # bed length can round one sample short
     duck = np.ones(len(voice), np.float32)
     ramp = int(0.25 * sr)
     for a, b in speech_spans:

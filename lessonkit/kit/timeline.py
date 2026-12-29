@@ -181,13 +181,19 @@ def timeline(scenes):
     return out, t
 
 
-def render(scenes, faces, out_mp4, end=None, only=None, crf=18, preset="medium", progress=True):
-    """Render video only (no audio). only=(t0,t1) renders a time window."""
+def layout(scenes, end=None):
+    """The timeline [(start, scene)] and total length, end card included, without rendering."""
     tl, total = timeline(scenes)
     if end is not None:
         tl.append((total, end))
         end.layout()
         total += end.dur
+    return tl, total
+
+
+def render(scenes, faces, out_mp4, end=None, only=None, crf=18, preset="medium", progress=True):
+    """Render video only (no audio). only=(t0,t1) renders a time window."""
+    tl, total = layout(scenes, end)
     nfr = int(round(total * S.FPS))
     f0, f1 = 0, nfr
     if only:
