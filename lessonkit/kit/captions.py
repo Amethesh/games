@@ -149,6 +149,22 @@ def convert(text):
             last = toks[j - 1]
             nxt = toks[j] if j < len(toks) else ""
             ncw = _clean(nxt)
+            # decimals: "eleven point five three" -> 11.53; a following "percent" -> %
+            if ncw == "point" and not _trail(last) and j + 1 < len(toks) and _clean(toks[j + 1]) in DIGIT:
+                ds, k = [], j + 1
+                while k < len(toks) and _clean(toks[k]) in DIGIT:
+                    ds.append(str(DIGIT[_clean(toks[k])])); k += 1
+                    if _trail(toks[k - 1]): break
+                txt, tr = "%d.%s" % (v, "".join(ds)), _trail(toks[k - 1])
+                if not tr and k < len(toks) and _clean(toks[k]) == "percent":
+                    txt, tr, k = txt + "%", _trail(toks[k]), k + 1
+                out.append(txt + tr)
+                i = k
+                continue
+            if ncw == "percent" and not _trail(last):
+                out.append(fmt(v) + "%" + _trail(nxt))
+                i = j + 1
+                continue
             # mixed number: "one whole one over two"
             if ncw == "whole" and not _trail(last):
                 v2, k = parse_number(toks, j + 1)
