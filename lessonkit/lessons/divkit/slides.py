@@ -84,9 +84,10 @@ def side_panel(d, t, ev, head, rules, steps, keep=6):
 
 
 # ---------------------------------------------------------------- groups
-def gpad(v, i, k):
-    """A value in group column i > 0 keeps the group's width: 18 -> 018 (negatives and carries stay as they are)."""
-    return "%0*d" % (k, v) if i > 0 and 0 <= v < 10 ** k else signed(v)
+def gpad(v, i, k, n):
+    """A value in a quotient group after the first keeps the group's width: 18 -> 018.
+    The remainder group (the last of n), negatives and carries stay as they are."""
+    return "%0*d" % (k, v) if 0 < i < n - 1 and 0 <= v < 10 ** k else signed(v)
 
 
 class GroupLayout:
@@ -100,11 +101,11 @@ class GroupLayout:
         self.prod = {}
         for st in gd.steps:
             i = st["i"]
-            self.prod[i] = ("p%d" % i, ("+" + gpad(st["prod"], i, k)) if st["prod"] >= 0 else MINUS + str(-st["prod"]))
-            chains[i].append(("v%d" % i, gpad(st["raw"], i, k)))
+            self.prod[i] = ("p%d" % i, ("+" + gpad(st["prod"], i, k, len(g))) if st["prod"] >= 0 else MINUS + str(-st["prod"]))
+            chains[i].append(("v%d" % i, gpad(st["raw"], i, k, len(g))))
             if st["kind"]:
-                chains[i - 1].append(("b%d" % i, gpad(st["prev_new"], i - 1, k)))
-                chains[i].append(("n%d" % i, gpad(st["val"], i, k)))
+                chains[i - 1].append(("b%d" % i, gpad(st["prev_new"], i - 1, k, len(g))))
+                chains[i].append(("n%d" % i, gpad(st["val"], i, k, len(g))))
         self.chains = chains
 
 
@@ -186,23 +187,23 @@ def group_steps(gd):
     for st in gd.steps:
         i, gi = st["i"], "%0*d" % (gd.k, gd.g[st["i"]])
         if c == 1:
-            out.append(("v%d" % i, "%s + %s = %s" % (gi, gpad(st["prev"], i, gd.k), gpad(st["raw"], i, gd.k)), BLUE))
+            out.append(("v%d" % i, "%s + %s = %s" % (gi, gpad(st["prev"], i, gd.k, len(gd.g)), gpad(st["raw"], i, gd.k, len(gd.g))), BLUE))
         else:
             out.append(("p%d" % i, "%d × %s = %s" % (st["prev"], signed(c), signed(st["prod"])), PURPLE))
             if st["prod"] >= 0:
-                out.append(("v%d" % i, "%s + %s = %s" % (gi, gpad(st["prod"], i, gd.k), gpad(st["raw"], i, gd.k)), BLUE))
+                out.append(("v%d" % i, "%s + %s = %s" % (gi, gpad(st["prod"], i, gd.k, len(gd.g)), gpad(st["raw"], i, gd.k, len(gd.g))), BLUE))
             else:
-                out.append(("v%d" % i, "%s − %d = %s" % (gi, -st["prod"], gpad(st["raw"], i, gd.k)), BLUE))
+                out.append(("v%d" % i, "%s − %d = %s" % (gi, -st["prod"], gpad(st["raw"], i, gd.k, len(gd.g))), BLUE))
         if st["kind"] == "big":
-            out.append(("n%d" % i, "%d − %d = %s, so %s → %s" % (st["raw"], gd.D, gpad(st["val"], i, gd.k),
-                                                                gpad(st["prev"], i - 1, gd.k), gpad(st["prev_new"], i - 1, gd.k)),
+            out.append(("n%d" % i, "%d − %d = %s, so %s → %s" % (st["raw"], gd.D, gpad(st["val"], i, gd.k, len(gd.g)),
+                                                                gpad(st["prev"], i - 1, gd.k, len(gd.g)), gpad(st["prev_new"], i - 1, gd.k, len(gd.g))),
                         FIXC))
         elif st["kind"] == "small":
-            out.append(("b%d" % i, "borrow %d: %s → %s" % (st["cnt"], gpad(st["prev"], i - 1, gd.k), gpad(st["prev_new"], i - 1, gd.k)), FIXC))
+            out.append(("b%d" % i, "borrow %d: %s → %s" % (st["cnt"], gpad(st["prev"], i - 1, gd.k, len(gd.g)), gpad(st["prev_new"], i - 1, gd.k, len(gd.g))), FIXC))
             if st.get("plain"):
-                out.append(("n%d" % i, "%d + %s − %d = %s" % (gd.D, gi, -st["prod"], gpad(st["val"], i, gd.k)), FIXC))
+                out.append(("n%d" % i, "%d + %s − %d = %s" % (gd.D, gi, -st["prod"], gpad(st["val"], i, gd.k, len(gd.g))), FIXC))
             else:
-                out.append(("n%d" % i, "%s + %d = %s" % (signed(st["raw"]), st["cnt"] * gd.D, gpad(st["val"], i, gd.k)), FIXC))
+                out.append(("n%d" % i, "%s + %d = %s" % (signed(st["raw"]), st["cnt"] * gd.D, gpad(st["val"], i, gd.k, len(gd.g))), FIXC))
     out.append(("ans", "%s ÷ %s = %s" % (commas(gd.N), commas(gd.D), qtext(gd.Q, gd.R)), GREEN))
     return out
 

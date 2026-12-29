@@ -134,8 +134,8 @@ class GroupDiv(Worked):
         self.add("ans", f"{cap(indian(N))} divided by {indian(D)} is {indian(Q)}, remainder {indian(R)}!")
 
 
-def _gpad(v, i, k):
-    return "%0*d" % (k, v) if i > 0 and 0 <= v < 10 ** k else None
+def _gpad(v, i, k, n):
+    return "%0*d" % (k, v) if 0 < i < n - 1 and 0 <= v < 10 ** k else None
 
 
 def caption_subs(gd):
@@ -147,14 +147,14 @@ def caption_subs(gd):
         i, k = st["i"], gd.k
         want = {}
         for v, col in ((st["raw"], i), (st["prod"], i), (st.get("val", -1), i)):
-            if isinstance(v, int) and _gpad(v, col, k):
-                want[str(v)] = _gpad(v, col, k)
+            if isinstance(v, int) and _gpad(v, col, k, len(gd.g)):
+                want[str(v)] = _gpad(v, col, k, len(gd.g))
         if st["kind"]:
             for v in (st["prev"], st["prev_new"]):
-                if _gpad(v, i - 1, k):
-                    want[str(v)] = _gpad(v, i - 1, k)
-        if gd.c == 1 and _gpad(st["prev"], i, k):
-            want.setdefault(str(st["prev"]), _gpad(st["prev"], i, k))
+                if _gpad(v, i - 1, k, len(gd.g)):
+                    want[str(v)] = _gpad(v, i - 1, k, len(gd.g))
+        if gd.c == 1 and _gpad(st["prev"], i, k, len(gd.g)):
+            want.setdefault(str(st["prev"]), _gpad(st["prev"], i, k, len(gd.g)))
         for tag in ("v%d" % i, "n%d" % i, "b%d" % i):
             if tag not in pieces:
                 continue
