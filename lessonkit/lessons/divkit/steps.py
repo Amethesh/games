@@ -1,3 +1,4 @@
+import re
 """Worked steps for the division lessons, with the exact approved wording.
 
 Each worker returns the spoken text as tagged pieces, so a slide can show each step
@@ -131,6 +132,37 @@ class GroupDiv(Worked):
             self.add("read", f"Read the quotient: {', '.join([indian(q[0])] + [grp(x, k) for x in q[1:]])}. "
                              f"That's {indian(Q)}.")
         self.add("ans", f"{cap(indian(N))} divided by {indian(D)} is {indian(Q)}, remainder {indian(R)}!")
+
+
+def _gpad(v, i, k):
+    return "%0*d" % (k, v) if i > 0 and 0 <= v < 10 ** k else None
+
+
+def caption_subs(gd):
+    """Caption fixes for the group method: values in later groups keep the group's width (18 -> 018)."""
+    from kit.captions import convert
+    out = []
+    pieces = {t: x for t, x in gd.pieces if t}
+    for st in gd.steps:
+        i, k = st["i"], gd.k
+        want = {}
+        for v, col in ((st["raw"], i), (st["prod"], i), (st.get("val", -1), i)):
+            if isinstance(v, int) and _gpad(v, col, k):
+                want[str(v)] = _gpad(v, col, k)
+        if st["kind"]:
+            for v in (st["prev"], st["prev_new"]):
+                if _gpad(v, i - 1, k):
+                    want[str(v)] = _gpad(v, i - 1, k)
+        if gd.c == 1 and _gpad(st["prev"], i, k):
+            want.setdefault(str(st["prev"]), _gpad(st["prev"], i, k))
+        for tag in ("v%d" % i, "n%d" % i, "b%d" % i):
+            if tag not in pieces:
+                continue
+            orig = convert(pieces[tag])
+            new = re.sub(r"(?<![\d,.−-])\d+(?![\d,])", lambda m: want.get(m.group(0), m.group(0)), orig)
+            if new != orig:
+                out.append((orig, new))
+    return out
 
 
 class DigitDiv(Worked):

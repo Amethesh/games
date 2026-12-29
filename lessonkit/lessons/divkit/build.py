@@ -15,6 +15,9 @@ def place(line: Line, worked):
 
 def worked_cues(line, worked, q_phrase=None):
     marks = place(line, worked)
+    if hasattr(worked, "steps") and hasattr(worked, "g"):
+        from lessons.divkit.steps import caption_subs
+        line.cap_subs = getattr(line, "cap_subs", []) + caption_subs(worked)
     cues = [("q", line.key, q_phrase, "start")] if q_phrase is not None else [("q", line.key, None, "start")]
     for tag, (a, b) in marks.items():
         cues.append((tag, line.key, a, "start"))

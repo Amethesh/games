@@ -108,6 +108,8 @@ class Scene:
         caps = []
         for ln in self.lines:
             for i0, i1, disp in C.chunks(ln.tokens, lambda s: S.caption_fits(d, s)):
+                for x, y in getattr(ln, "cap_subs", []):
+                    disp = disp.replace(x, y)
                 t0 = self.offsets[ln.key] + ln.words[i0][0]
                 caps.append([t0, None, ln.speaker, disp, ln.key, i1])
         for k, c in enumerate(caps):

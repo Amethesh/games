@@ -186,7 +186,7 @@ def group_steps(gd):
     for st in gd.steps:
         i, gi = st["i"], "%0*d" % (gd.k, gd.g[st["i"]])
         if c == 1:
-            out.append(("v%d" % i, "%s + %d = %s" % (gi, st["prev"], gpad(st["raw"], i, gd.k)), BLUE))
+            out.append(("v%d" % i, "%s + %s = %s" % (gi, gpad(st["prev"], i, gd.k), gpad(st["raw"], i, gd.k)), BLUE))
         else:
             out.append(("p%d" % i, "%d × %s = %s" % (st["prev"], signed(c), signed(st["prod"])), PURPLE))
             if st["prod"] >= 0:

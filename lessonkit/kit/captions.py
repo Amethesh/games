@@ -198,6 +198,16 @@ def convert(text):
         out.append(w)
         i += 1
     s = " ".join(out)
+    # plurals of a number: "one hundred and elevens" -> 111s
+    def _pl(m):
+        w = m.group(2)
+        if is_num_word(w) and _number_words(w)[0] not in SCALES:
+            v, _ = parse_number([w], 0)
+            n = int(m.group(1).replace(",", ""))
+            if v is not None and v < 100 and n % 100 == 0:
+                return fmt(n + v) + "s"
+        return m.group(0)
+    s = re.sub(r"(\d[\d,]*) and ([a-z-]+?)s\b", _pl, s)
     s = re.sub(r"(?<![\w−])-(\d)", "−\\1", s)          # negative numbers get a real minus sign
     # "3 × 8 is 24" -> "3 × 8 = 24"
     s = re.sub(r"(\d[\d,/]*\s×\s[−-]?\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
