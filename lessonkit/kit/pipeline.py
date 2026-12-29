@@ -68,7 +68,9 @@ def prepare_clip(scene, workdir, raw_video, rnn_model):
 def assemble(scenes, end, faces, workdir, out_mp4):
     os.makedirs(os.path.join(workdir, "out"), exist_ok=True)
     vid = os.path.join(workdir, "out", "_video.mp4")
-    if os.environ.get("REUSE_VIDEO") and os.path.exists(vid):   # re-mix only, after a failed mix
+    if os.environ.get("REUSE_VIDEO") and not os.path.exists(vid) and os.path.exists(out_mp4):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out_mp4, "-an", "-c:v", "copy", vid], check=True)
+    if os.environ.get("REUSE_VIDEO") and os.path.exists(vid):   # re-mix only: keep the rendered picture
         tl, total = T.layout(scenes, end=end)
     else:
         tl, total = T.render(scenes, faces, vid, end=end)

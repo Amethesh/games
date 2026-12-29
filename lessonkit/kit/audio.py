@@ -145,7 +145,7 @@ def loudnorm(src, dst, target=-16.0, tp=-1.5, lra=11):
     run(["ffmpeg", "-v", "error", "-y", "-i", src, "-af", af + ",aresample=48000", "-ar", "48000", dst])
 
 
-def mixdown(voice, speech_spans, swish_times, out_path, sr=SR, bed_rel_db=-11.5, swish_rel_db=-22.0,
+def mixdown(voice, speech_spans, swish_times, out_path, sr=SR, bed_rel_db=-14.5, swish_rel_db=-24.0,
             target_lufs=-16.0, end_fade=1.0, tmpdir="/tmp"):
     """voice: full-length voice track (float). speech_spans: [(t0,t1)] where the music must be silent
     (clip speakers). The bed sits bed_rel_db under the voice loudness; the mix is then loudness-normalised."""
