@@ -252,7 +252,8 @@ def clip_overlay(img, tag, caption, speaker, cap_alpha=1.0):
 def end_card(img, d, tip1, tip2):
     big = asset("smartmaths_big.png")
     img.paste(big, (W // 2 - big.width // 2, 176), big)
-    d.text((W // 2, 370), "A Mental Maths & Number Fluency Program", font=nunito(57, 860), fill=(20, 24, 40), anchor="mm")
+    sub = asset("smartmaths_sub.png")      # from the brand lockup; sits left of centre, as in the lockup
+    img.paste(sub, (304, 340), sub)
     d.text((W // 2, 453), tip1, font=nunito(33, 800), fill=MUTED, anchor="mm")
     d.text((W // 2, 525), tip2, font=nunito(45, 800), fill=MUTED, anchor="mm")
     sch = asset("school_logo.png")
