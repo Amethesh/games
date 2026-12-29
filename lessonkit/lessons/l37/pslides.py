@@ -2,7 +2,7 @@
 from kit import style as S
 from kit.style import baloo, faded, NAVY, BLUE, GREEN, PURPLE, ORANGE, PINK, GREY
 from kit.captions import indian as commas
-from lessons.divkit.slides import side_panel, answer_box, X0, X1, LIGHT_YELLOW, LIGHT_PURPLE
+from lessons.divkit.slides import side_panel, answer_box, comp_chip, X0, X1, LIGHT_YELLOW, LIGHT_PURPLE
 
 CX = (X0 + X1) / 2
 
@@ -239,5 +239,14 @@ def pct_slide(p, title, head, rules, story=None):
             return
         S.question_pill(d, "%s%% of %s" % (p.p, p.a), p.ans if ev.on("ans", t) else None)
         side_panel(d, t, ev, head, rules, steps, keep=6)
+        tq = technique(p)
+        comp_chip(d, tq, ev.a("mul", t), x=1858 - d.textlength(tq, font=baloo(40, 800)) - 56, y=172)
         work(d, p, t, ev)
     return draw
+
+
+def technique(p):
+    """The technique's name for the chip: criss-cross, or the trick the numbers allow."""
+    if p.how == "criss":
+        return "Technique: criss-cross"
+    return "Technique: ending in 1 (× %s)" % commas(p.work.M)
