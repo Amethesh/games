@@ -245,7 +245,9 @@ class TitleCard:
         if self._bg is None:
             from PIL import ImageFilter
             self.clip.layout()
-            t = max(0.0, self.clip.dur - 0.08)
+            vd = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                       self.clip.video], capture_output=True, text=True, check=True).stdout.strip())
+            t = max(0.0, min(self.clip.dur, vd) - 0.08)     # a held last frame can outlast the video file
             b = subprocess.run(["ffmpeg", "-v", "error", "-ss", "%.3f" % t, "-i", self.clip.video, "-frames:v", "1",
                                 "-vf", "scale=%d:%d:flags=lanczos" % (S.W, S.H), "-f", "rawvideo", "-pix_fmt", "rgb24",
                                 "-"], capture_output=True, check=True).stdout
