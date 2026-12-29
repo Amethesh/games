@@ -1,0 +1,263 @@
+"""House style for 10X Smart Maths lesson videos (1920x1080).
+
+Every size, colour and font here was measured from an approved lesson video
+(Lesson 29, "Starting with repeated 1s"), so new lessons match it.
+"""
+import os
+from functools import lru_cache
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+
+W, H = 1920, 1080
+FPS = 24
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ASSETS = os.path.join(ROOT, "assets")
+
+# ---- colours -------------------------------------------------------------
+WHITE = (255, 255, 255)
+NAVY = (26, 32, 62)          # title pill, main digits, rules
+INK = (24, 31, 66)
+GREEN10X = (118, 208, 27)
+BLUE10X = (4, 70, 165)
+PINK = (212, 49, 107)        # "?" and highlights
+BLUE = (24, 99, 211)         # panel headings, step 1
+RED = (214, 50, 92)
+GREEN = (35, 139, 70)        # answers
+PURPLE = (124, 58, 237)
+ORANGE = (232, 114, 10)
+TEAL = (13, 128, 112)
+GREY = (160, 166, 190)       # dimmed digits
+MUTED = (77, 85, 117)        # end-card tip lines
+URL = (22, 99, 212)
+
+QPILL_FILL, QPILL_LINE = (252, 246, 212), (238, 204, 89)
+PANEL_FILL, PANEL_LINE = (236, 244, 253), (167, 198, 245)
+GREENBOX_FILL, GREENBOX_LINE = (234, 247, 235), (159, 213, 174)
+STORY_FILL, STORY_LINE = (252, 246, 212), (230, 204, 113)
+BAND_LINE = (237, 240, 247)
+RING_IDLE = (227, 230, 237)
+
+# speaker colours (caption text and face ring)
+SPEAKER = {
+    "Tenex": (47, 123, 63),
+    "Saira": (39, 108, 187),
+    "Teju": (192, 89, 0),
+}
+RECAP_STYLES = [  # (fill, border, circle/text)
+    ((235, 245, 253), (166, 199, 245), (20, 98, 214)),
+    ((254, 241, 229), (244, 200, 149), (232, 114, 10)),
+    ((233, 247, 235), (159, 213, 174), (35, 139, 70)),
+    ((245, 238, 253), (205, 186, 245), (124, 58, 237)),
+]
+
+# ---- fonts ---------------------------------------------------------------
+@lru_cache(maxsize=256)
+def font(size, weight=800, family="Baloo2"):
+    f = ImageFont.truetype(os.path.join(ASSETS, "fonts", family + ".ttf"), int(round(size)))
+    f.set_variation_by_axes([weight])
+    return f
+
+def baloo(size, weight=800):
+    return font(size, weight, "Baloo2")
+
+def nunito(size, weight=880):
+    return font(size, weight, "Nunito")
+
+CAPTION_FONT = (51, 880)       # Nunito
+CLIPCAP_FONT = (60, 880)       # Nunito, clip caption pill
+TITLE_FONT = (39, 700)         # Baloo, navy title pill
+QPILL_FONT = (60, 800)         # Baloo, question pill
+PANEL_HEAD_FONT = (26, 800)    # Baloo, small caps headings
+PANEL_ROW_FONT = (36, 700)     # Baloo, panel rows
+
+@lru_cache(maxsize=16)
+def asset(name):
+    return Image.open(os.path.join(ASSETS, "brand", name)).convert("RGBA")
+
+# ---- primitives ----------------------------------------------------------
+def text_w(d, s, f):
+    return d.textlength(s, font=f)
+
+def text_box(d, s, f):
+    return d.textbbox((0, 0), s, font=f)
+
+def draw_text(d, xy, s, f, fill, anchor="ls", alpha=1.0, img=None):
+    """Draw text; alpha<1 is drawn on a layer (needs img)."""
+    if alpha >= 0.999 or img is None:
+        d.text(xy, s, font=f, fill=fill, anchor=anchor)
+        return
+    if alpha <= 0.001:
+        return
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(lay).text(xy, s, font=f, fill=fill + (int(255 * alpha),), anchor=anchor)
+    img.alpha_composite(lay) if img.mode == "RGBA" else img.paste(lay, (0, 0), lay)
+
+def rrect(d, box, r, fill=None, outline=None, width=3):
+    d.rounded_rectangle(box, radius=r, fill=fill, outline=outline, width=width)
+
+def fade(a, b, t, dur=0.25):
+    """0..1 ramp starting at time a (seconds) over dur; 0 if t<a."""
+    if a is None or t < a:
+        return 0.0
+    return min(1.0, (t - a) / dur) if dur > 0 else 1.0
+
+def mix(c1, c2, k):
+    return tuple(int(round(c1[i] + (c2[i] - c1[i]) * k)) for i in range(3))
+
+def faded(col, alpha, bg=WHITE):
+    return mix(bg, col, alpha)
+
+# ---- header --------------------------------------------------------------
+def header(img, d, title):
+    logo = asset("header_logo.png")
+    img.paste(logo, (47, 41), logo)
+    f = baloo(*TITLE_FONT)
+    tw = text_w(d, title, f)
+    x0, y0, y1 = 510, 33, 99
+    rrect(d, (x0, y0, x0 + tw + 62, y1), 33, fill=NAVY, outline=None)
+    d.text((x0 + 31, 66), title, font=f, fill=WHITE, anchor="lm")
+
+def question_pill(d, left, right=None, right_col=None, alpha_right=1.0, img=None):
+    """'359 × 1117 = ?' pill. left: text before '=' ; right: '?' or answer."""
+    f = baloo(*QPILL_FONT)
+    s_left = left + "  =  "
+    right = "?" if right is None else right
+    if right_col is None:
+        right_col = PINK if right == "?" else GREEN
+    wl = text_w(d, s_left, f)
+    wr = text_w(d, right, f)
+    x0, y0, y1 = 62, 128, 224
+    rrect(d, (x0, y0, x0 + 36 + wl + wr + 46, y1), 48, fill=QPILL_FILL, outline=QPILL_LINE, width=3)
+    d.text((x0 + 36, 176), s_left, font=f, fill=NAVY, anchor="lm")
+    draw_text(d, (x0 + 36 + wl, 176), right, f, right_col, anchor="lm", alpha=alpha_right, img=img)
+
+def panel(d, box=(1157, 250, 1858, 885), fill=PANEL_FILL, line=PANEL_LINE, r=30):
+    rrect(d, box, r, fill=fill, outline=line, width=3)
+
+def panel_heading(d, xy, s, col=BLUE, size=None):
+    f = baloo(size or PANEL_HEAD_FONT[0], PANEL_HEAD_FONT[1])
+    d.text(xy, s, font=f, fill=col, anchor="ls")
+
+# ---- caption band --------------------------------------------------------
+FACE_R = 78                          # outer radius incl. ring
+FACE_POS = {"Tenex": (117, 990), "Teju": (1625, 990), "Saira": (1803, 990)}
+
+@lru_cache(maxsize=8)
+def _face_disc(path, r, idle):
+    im = Image.open(path).convert("RGB").resize((2 * r, 2 * r), Image.LANCZOS)
+    if idle:
+        im = Image.blend(im, Image.new("RGB", im.size, WHITE), 0.30)
+    m = Image.new("L", (8 * r, 8 * r), 0)
+    ImageDraw.Draw(m).ellipse((0, 0, 8 * r - 1, 8 * r - 1), fill=255)
+    return im, m.resize((2 * r, 2 * r), Image.LANCZOS)
+
+def face(img, d, who, faces, active):
+    cx, cy = FACE_POS[who]
+    ring = SPEAKER[who] if active else RING_IDLE
+    d.ellipse((cx - FACE_R, cy - FACE_R, cx + FACE_R, cy + FACE_R), fill=ring)
+    r = FACE_R - 6
+    if who in faces:
+        im, m = _face_disc(faces[who], r, not active)
+        img.paste(im, (cx - r, cy - r), m)
+
+def caption_band(img, d, faces, speaker=None, text=None, alpha=1.0):
+    d.line((0, 901, W, 901), fill=BAND_LINE, width=3)
+    for who in ("Tenex", "Teju", "Saira"):
+        face(img, d, who, faces, active=(who == speaker))
+    if text:
+        f = nunito(*CAPTION_FONT)
+        col = SPEAKER.get(speaker, SPEAKER["Tenex"])
+        if speaker in ("Saira", "Teju"):
+            draw_text(d, (1500, 990), text, f, col, anchor="rm", alpha=alpha, img=img)
+        else:
+            draw_text(d, (242, 990), text, f, col, anchor="lm", alpha=alpha, img=img)
+
+def caption_fits(d, text):
+    f = nunito(*CAPTION_FONT)
+    return text_w(d, text, f) <= 1250
+
+# ---- story card ----------------------------------------------------------
+def story_card(d, line1, line2, alpha=1.0, img=None):
+    rrect(d, (526 * 2 - 852, 280, 1719, 665), 40, fill=STORY_FILL, outline=STORY_LINE, width=4)
+    f1, f2 = baloo(43, 800), baloo(56, 800)
+    draw_text(d, (960, 420), line1, f1, NAVY, anchor="mm", alpha=alpha, img=img)
+    draw_text(d, (960, 530), line2, f2, PINK, anchor="mm", alpha=alpha, img=img)
+
+# ---- recap ---------------------------------------------------------------
+def recap(img, d, items, sums, shown, sums_alpha=1.0):
+    """items: list of strings (max 4); shown: how many items visible (float for fade)."""
+    f = baloo(60, 800)
+    fn = baloo(52, 800)
+    for i, s in enumerate(items):
+        a = max(0.0, min(1.0, shown - i))
+        if a <= 0:
+            continue
+        fill, line, col = RECAP_STYLES[i % len(RECAP_STYLES)]
+        y0 = 147 + i * 165
+        box = (92, y0, 1228, y0 + 139)
+        lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ld = ImageDraw.Draw(lay)
+        rrect(ld, box, 46, fill=fill, outline=line, width=4)
+        ld.ellipse((141, y0 + 22, 237, y0 + 118), fill=col)
+        ld.text((189, y0 + 69), str(i + 1), font=fn, fill=WHITE, anchor="mm")
+        ld.text((285, y0 + 69), s, font=f, fill=col, anchor="lm")
+        if a < 1:
+            lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
+        img.paste(lay, (0, 0), lay)
+    if sums:
+        h = 70 + 66 * len(sums)
+        box = (1270, 146, 1865, 146 + h)
+        lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+        ld = ImageDraw.Draw(lay)
+        rrect(ld, box, 30, fill=GREENBOX_FILL, outline=GREENBOX_LINE, width=3)
+        ld.text((1305, 190), "OUR SUMS", font=baloo(26, 800), fill=GREEN, anchor="ls")
+        fs = baloo(42, 800)
+        for j, s in enumerate(sums):
+            ld.text((1307, 234 + 66 * j), s, font=fs, fill=NAVY, anchor="lm")
+        if sums_alpha < 1:
+            lay.putalpha(lay.getchannel("A").point(lambda v: int(v * sums_alpha)))
+        img.paste(lay, (0, 0), lay)
+
+# ---- tick ----------------------------------------------------------------
+def tickmark(d, cx, cy, r=14, col=GREEN):
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=col)
+    w = max(3, int(r * 0.28))
+    d.line([(cx - r * 0.5, cy + r * 0.02), (cx - r * 0.12, cy + r * 0.42), (cx + r * 0.55, cy - r * 0.38)],
+           fill=WHITE, width=w, joint="curve")
+
+# ---- clip overlay --------------------------------------------------------
+def clip_overlay(img, tag, caption, speaker, cap_alpha=1.0):
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    big = asset("smartmaths_big.png")
+    logo = big.resize((int(big.width * 0.395), int(big.height * 0.395)), Image.LANCZOS)
+    pw = logo.width + 70
+    rrect(d, (-40, 36, pw, 119), 42, fill=(255, 255, 255, 222))
+    lay.paste(logo, (34, 78 - logo.height // 2), logo)
+    if tag:
+        f = baloo(*TITLE_FONT)
+        tw = d.textlength(tag, font=f)
+        x0 = pw + 12
+        rrect(d, (x0, 44, x0 + tw + 62, 112), 34, fill=NAVY + (255,))
+        d.text((x0 + 31, 78), tag, font=f, fill=WHITE, anchor="lm")
+    if caption:
+        f = nunito(*CLIPCAP_FONT)
+        tw = d.textlength(caption, font=f)
+        cx = W // 2
+        a = int(255 * cap_alpha)
+        rrect(d, (cx - tw / 2 - 52, 930, cx + tw / 2 + 52, 1035), 52, fill=(255, 255, 255, int(222 * cap_alpha)))
+        d.text((cx, 983), caption, font=f, fill=SPEAKER.get(speaker, NAVY) + (a,), anchor="mm")
+    img.paste(lay, (0, 0), lay)
+
+# ---- end card ------------------------------------------------------------
+def end_card(img, d, tip1, tip2):
+    big = asset("smartmaths_big.png")
+    img.paste(big, (W // 2 - big.width // 2, 176), big)
+    d.text((W // 2, 370), "A Mental Maths & Number Fluency Program", font=nunito(57, 860), fill=(20, 24, 40), anchor="mm")
+    d.text((W // 2, 453), tip1, font=nunito(33, 800), fill=MUTED, anchor="mm")
+    d.text((W // 2, 525), tip2, font=nunito(45, 800), fill=MUTED, anchor="mm")
+    sch = asset("school_logo.png")
+    img.paste(sch, (W // 2 - sch.width // 2, 652), sch)
+    d.text((W // 2, 840), "the10xschool.com", font=nunito(42, 800), fill=URL, anchor="mm")
+
+def new_frame():
+    return Image.new("RGB", (W, H), WHITE)
