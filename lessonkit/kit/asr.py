@@ -38,8 +38,13 @@ def _decode(rec, x, sr=16000):
     return s.result
 
 
-def zip_words(x, sr=16000, chunk=25.0):
-    """Recognise with zipformer in chunks; returns [(word, start, end)]."""
+def zip_words(x, sr=16000, chunk=25.0, pad=0.4):
+    """Recognise with zipformer in chunks; returns [(word, start, end)].
+    Short takes are padded with silence first (the recogniser misses words right at the start)."""
+    if pad:
+        p = np.zeros(int(pad * sr), np.float32)
+        return [(w, max(0.0, a - pad), max(0.0, b - pad)) for w, a, b in
+                zip_words(np.concatenate([p, x, p]), sr, chunk, pad=0)]
     out = []
     n = int(chunk * sr)
     i = 0
@@ -69,6 +74,25 @@ def zip_words(x, sr=16000, chunk=25.0):
             if w:
                 out.append((w.lower(), i / sr + a, i / sr + b + 0.08))
         i += cut
+    return snap_onsets(out, x, sr)
+
+
+def snap_onsets(words, x, sr=16000, rel_db=-30.0):
+    """The recogniser can stamp a word before its sound starts (always so for the first word).
+    Move any start that sits in silence forward to where the sound begins."""
+    h = int(0.01 * sr)
+    e = np.array([np.sqrt(np.mean(x[k:k + h] ** 2)) for k in range(0, max(1, len(x) - h), h)])
+    loud = 20 * np.log10(e / (e.max() + 1e-9) + 1e-9) > rel_db
+    out = []
+    for n, (w, a, b) in enumerate(words):
+        lim = words[n + 1][1] if n + 1 < len(words) else len(x) / sr
+        k = int(a / 0.01)
+        if k < len(loud) and not loud[k]:
+            on = np.where(loud[k:int(lim / 0.01)])[0]
+            if len(on):
+                a = (k + on[0]) * 0.01
+                b = max(b, a + 0.08)
+        out.append((w, a, b))
     return out
 
 

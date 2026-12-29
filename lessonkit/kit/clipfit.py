@@ -11,6 +11,7 @@ from .audio import load, save, SR
 
 MIN_SPEED = 0.62
 PIECE_GAP = 0.16      # a pause in the voice at least this long may be a split point
+MAX_LAG = 0.10
 
 
 def fit(raw_video, voice_wav, voice_words, line_tokens, out_video, out_voice, out_json, actor_words=None):
@@ -18,54 +19,92 @@ def fit(raw_video, voice_wav, voice_words, line_tokens, out_video, out_voice, ou
     dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
                                 raw_video], capture_output=True, text=True).stdout)
     if actor_words is None:
+        # automatic fallback; the recogniser's first-word stamps are unreliable, so check by
+        # envelope + per-piece transcription and pass actor_words when they disagree
         a = load(raw_video, 16000)
         rec = asr.zip_words(a)
         actor_words, matched = asr.align(line_tokens, rec)
     else:
         matched = 1.0
     vw = voice_words
-    # split the voice into pieces at its pauses
-    pieces = [[0, 0]]
-    for i in range(1, len(vw)):
-        if vw[i][0] - vw[i - 1][1] >= PIECE_GAP:
-            pieces.append([i, i])
-        else:
-            pieces[-1][1] = i
-    # piece audio spans: start a little before the first word; end where the voice energy fades
     voice = load(voice_wav)
     hop = int(0.01 * SR)
     rms = np.array([np.sqrt(np.mean(voice[k:k + hop] ** 2)) for k in range(0, len(voice) - hop, hop)])
     thresh = max(rms.max() * 10 ** (-40 / 20), np.percentile(rms, 10) * 3)
-    spans = []
-    for k, (i, j) in enumerate(pieces):
-        s = max(0.0, vw[i][0] - 0.06)
-        limit = vw[pieces[k + 1][0]][0] - 0.03 if k + 1 < len(pieces) else len(voice) / SR
-        e = vw[j][1]
-        while e < min(limit, vw[j][1] + 0.7) and rms[min(len(rms) - 1, int(e / 0.01))] > thresh:
-            e += 0.01
-        e = min(limit, e + 0.04)
-        spans.append((s, e))
-    # choose the speed: least slow-down that lets each piece end before the next starts
-    speed = 1.0
-    for k in range(len(pieces) - 1):
-        gap_actor = actor_words[pieces[k + 1][0]][0] - actor_words[pieces[k][0]][0]
-        need = (vw[pieces[k][1]][1] - vw[pieces[k][0]][0]) + 0.05
-        if gap_actor > 0:
-            speed = min(speed, gap_actor / need)
-    speed = max(MIN_SPEED, min(1.0, speed))
-    # place pieces: start of piece k at actor word time / speed, shifted by the voice's onset inside the span
-    placed = []
-    for k, ((i, j), (s, e)) in enumerate(zip(pieces, spans)):
-        start = actor_words[i][0] / speed - (vw[i][0] - s)
-        if placed:
-            ps, pss, pe, pi, pj = placed[-1]
-            if ps + (pe - pss) > start:
-                # trim the previous piece's fading tail, but never inside its last word
-                min_e = vw[pj][1] + 0.03
-                pe = max(min_e, pss + (start - ps))
-                placed[-1] = (ps, pss, pe, pi, pj)
-                start = max(start, ps + (pe - pss))
-        placed.append((max(0.0, start), s, e, i, j))
+
+    def split(gap):
+        """Pieces of the voice, split only at its own pauses of at least `gap` seconds."""
+        pieces = [[0, 0]]
+        for i in range(1, len(vw)):
+            if vw[i][0] - vw[i - 1][1] >= gap:
+                pieces.append([i, i])
+            else:
+                pieces[-1][1] = i
+        spans = []   # start a little before the first word; end where the voice energy fades
+        for k, (i, j) in enumerate(pieces):
+            s = max(0.0, vw[i][0] - 0.06)
+            limit = vw[pieces[k + 1][0]][0] - 0.03 if k + 1 < len(pieces) else len(voice) / SR
+            e = vw[j][1]
+            while e < min(limit, vw[j][1] + 0.7) and rms[min(len(rms) - 1, int(e / 0.01))] > thresh:
+                e += 0.01
+            spans.append((s, min(limit, e + 0.04)))
+        return pieces, spans
+
+    def layout(pieces, spans, speed):
+        """Place the pieces to minimise the worst word lag (binary search on the allowed lag):
+        each piece may start anywhere that keeps its words within the lag, pieces never overlap,
+        and a piece's fading tail may be trimmed but never its last word."""
+        offs = []
+        for (i, j), (s, e) in zip(pieces, spans):
+            # start = actor/speed - (vw - s) + lag for every word w in the piece
+            need = [actor_words[w][0] / speed - (vw[w][0] - s) for w in range(i, j + 1)]
+            offs.append((max(need), min(need)))
+
+        def place(L):
+            out, prev_min_end = [], 0.0
+            for (i, j), (s, e), (hi_need, lo_need) in zip(pieces, spans, offs):
+                lo, hi = hi_need - L, lo_need + L
+                st = max(lo, prev_min_end, 0.0)
+                if st > hi + 1e-9:
+                    return None
+                if out:   # trim the previous tail if this piece starts inside it
+                    ps, pss, pe, pi, pj = out[-1]
+                    out[-1] = (ps, pss, min(pe, pss + (st - ps)), pi, pj)
+                out.append((st, s, e, i, j))
+                prev_min_end = st + (vw[j][1] + 0.03 - s)
+            return out
+
+        lo_L, hi_L = 0.0, 2.0
+        if place(hi_L) is None:
+            hi_L = 10.0
+        for _ in range(30):
+            mid = (lo_L + hi_L) / 2
+            if place(mid) is None:
+                lo_L = mid
+            else:
+                hi_L = mid
+        placed = place(hi_L)
+        lags = []
+        for start, s, e, i, j in placed:
+            for w in range(i, j + 1):
+                lags.append(round(start + (vw[w][0] - s) - actor_words[w][0] / speed, 3))
+        return placed, lags
+
+    # least slow-down (and fewest splits) that keeps every word within MAX_LAG of the actor's mouth
+    best = None
+    for gap in (PIECE_GAP, 0.10):
+        pieces, spans = split(gap)
+        sp = 1.0
+        while sp >= MIN_SPEED - 1e-9:
+            placed, lags = layout(pieces, spans, sp)
+            m = max(abs(x) for x in lags)
+            key = (m <= MAX_LAG, sp if m <= MAX_LAG else -m)
+            if best is None or key > best[0]:
+                best = (key, sp, pieces, placed, lags)
+            if m <= MAX_LAG:
+                break
+            sp = round(sp - 0.005, 3)
+    _, speed, pieces, placed, lags = best
     t_prev_end = placed[-1][0] + (placed[-1][2] - placed[-1][1])
     vdur = dur / speed
     hold = max(0.0, t_prev_end + 0.15 - vdur)
@@ -81,13 +120,6 @@ def fit(raw_video, voice_wav, voice_words, line_tokens, out_video, out_voice, ou
         track[a:a + len(seg)] += seg[: len(track) - a]
     track = track[: int(round(total * SR))]
     save(out_voice, track)
-    # lags (voice word start vs actor word start, in output time)
-    lags = []
-    for start, s, e, i, j in placed:
-        for w in range(i, j + 1):
-            tv = start + (vw[w][0] - s)
-            ta = actor_words[w][0] / speed
-            lags.append(round(tv - ta, 3))
     # video
     vf = []
     if speed < 0.999:
