@@ -183,7 +183,7 @@ def story_card(d, line1, line2, alpha=1.0, img=None):
     draw_text(d, (960, 530), line2, f2, PINK, anchor="mm", alpha=alpha, img=img)
 
 # ---- recap ---------------------------------------------------------------
-def recap(img, d, items, sums, shown, sums_alpha=1.0):
+def recap(img, d, items, sums, shown, sums_alpha=1.0, sums_size=42):
     """items: list of strings (max 4); shown: how many items visible (float for fade)."""
     f = baloo(60, 800)
     fn = baloo(52, 800)
@@ -210,7 +210,7 @@ def recap(img, d, items, sums, shown, sums_alpha=1.0):
         ld = ImageDraw.Draw(lay)
         rrect(ld, box, 30, fill=GREENBOX_FILL, outline=GREENBOX_LINE, width=3)
         ld.text((1305, 190), "OUR SUMS", font=baloo(26, 800), fill=GREEN, anchor="ls")
-        fs = baloo(42, 800)
+        fs = baloo(sums_size, 800)
         for j, s in enumerate(sums):
             ld.text((1307, 234 + 66 * j), s, font=fs, fill=NAVY, anchor="lm")
         if sums_alpha < 1:

@@ -101,6 +101,11 @@ def convert(text):
             out.append("÷" + _trail(toks[i + 1]))
             i += 2
             continue
+        # "seven minus fifteen": a minus between two numbers is the operator
+        if cw in ("minus", "plus") and out and re.search(r"\d$", out[-1]):
+            out.append(("−" if cw == "minus" else "+") + _trail(w))
+            i += 1
+            continue
         if cw == "times":
             out.append("×" + _trail(w))
             i += 1
@@ -143,10 +148,11 @@ def convert(text):
         out.append(w)
         i += 1
     s = " ".join(out)
+    s = re.sub(r"(?<![\w−])-(\d)", "−\\1", s)          # negative numbers get a real minus sign
     # "3 × 8 is 24" -> "3 × 8 = 24"
-    s = re.sub(r"(\d[\d,/]*\s×\s\d[\d,/]*)\sis\s(-?\d)", r"\1 = \2", s)
-    s = re.sub(r"(\d[\d,/]*\s÷\s\d[\d,/]*)\sis\s(-?\d)", r"\1 = \2", s)
-    s = re.sub(r"(\d[\d,/]*\s[+−-]\s\d[\d,/]*)\sis\s(-?\d)", r"\1 = \2", s)
+    s = re.sub(r"(\d[\d,/]*\s×\s\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
+    s = re.sub(r"(\d[\d,/]*\s÷\s\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
+    s = re.sub(r"(\d[\d,/]*\s[+−-]\s\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
     return s
 
 SPLIT_END = re.compile(r"[.!?:;]$")
