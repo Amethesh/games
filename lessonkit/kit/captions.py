@@ -37,6 +37,8 @@ def indian(n):
     return ("-" if n < 0 else "") + out
 
 def fmt(n):
+    if n < 0:
+        return "-" + fmt(-n)
     return indian(n) if n >= 100000 else (("{:,}".format(n)) if n >= 10000 else str(n))
 
 def _clean(w):
@@ -150,7 +152,7 @@ def convert(text):
     s = " ".join(out)
     s = re.sub(r"(?<![\w−])-(\d)", "−\\1", s)          # negative numbers get a real minus sign
     # "3 × 8 is 24" -> "3 × 8 = 24"
-    s = re.sub(r"(\d[\d,/]*\s×\s\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
+    s = re.sub(r"(\d[\d,/]*\s×\s[−-]?\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
     s = re.sub(r"(\d[\d,/]*\s÷\s\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
     s = re.sub(r"(\d[\d,/]*\s[+−-]\s\d[\d,/]*)\sis\s([−-]?\d)", r"\1 = \2", s)
     return s

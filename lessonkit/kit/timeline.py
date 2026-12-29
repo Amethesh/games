@@ -47,7 +47,9 @@ class Line:
         return self
 
     def find(self, phrase, after=0, end=False):
-        """Index of the first token where `phrase` starts (case/punct-insensitive)."""
+        """Index of the first token where `phrase` starts (case/punct-insensitive). An int is a token index."""
+        if isinstance(phrase, int):
+            return phrase
         if "|" in phrase:
             first, rest = phrase.split("|", 1)
             return self.find(rest, after=self.find(first, after) + 1, end=end)
