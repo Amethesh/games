@@ -202,7 +202,9 @@ def group_slide(gd, title, head, rules, story=None, comp_txt=None):
     def draw(img, d, t, ev):
         S.header(img, d, title)
         if story and not ev.on("q", t):
-            S.story_card(d, *story)
+            cards = story if isinstance(story, list) else [(None, story[0], story[1])]
+            card = [c for c in cards if c[0] is None or ev.on(c[0], t)][-1]
+            S.story_card(d, card[1], card[2])
             return
         S.question_pill(d, "%s ÷ %s" % (commas(gd.N), commas(gd.D)), qtext(gd.Q, gd.R) if ev.on("ans", t) else None)
         side_panel(d, t, ev, head, rules, steps)

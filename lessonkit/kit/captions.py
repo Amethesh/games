@@ -179,6 +179,12 @@ def chunks(tokens, fits, convert_fn=convert):
             # split at the comma nearest the middle, else at the middle word
             commas = [k for k in range(x, y) if tokens[k].endswith(",")]
             mid = (x + y) / 2
-            k = min(commas, key=lambda c: abs(c - mid)) if commas else int(mid)
+
+            def inside_number(c):      # never split a spoken number across two captions
+                a, b = _clean(tokens[c]), _clean(tokens[c + 1])
+                num_a = is_num_word(tokens[c]) or a in ("minus", "and")
+                return num_a and (is_num_word(tokens[c + 1]) or b == "and") and not tokens[c].endswith((",", ":"))
+            ok = [c for c in range(x, y) if not inside_number(c)] or list(range(x, y))
+            k = min(commas, key=lambda c: abs(c - mid)) if commas else min(ok, key=lambda c: abs(c - mid))
             stack[0:0] = [(x, k), (k + 1, y)]
     return final
