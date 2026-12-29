@@ -87,6 +87,32 @@ def parse_number(tokens, i):
         return None, i
     return total + cur, j
 
+DIGIT = {k: v for k, v in UNITS.items() if v < 10}
+
+
+def _digit_run(toks, i):
+    """Numbers said digit by digit: "nine nine four" -> "994", "one one one one" -> "1111",
+    "zero eighteen" -> "018". Returns (digits, next index) or None."""
+    ds, j = [], i
+    while j < len(toks) and _clean(toks[j]) in DIGIT:
+        ds.append(str(DIGIT[_clean(toks[j])]))
+        j += 1
+        if _trail(toks[j - 1]):
+            break
+    # "one nine hundred ...": the last digit starts the next number
+    if ds and j < len(toks) and not _trail(toks[j - 1]) and is_num_word(toks[j]) \
+            and _number_words(toks[j])[0] in SCALES:
+        ds.pop()
+        j -= 1
+    if ds and ds[-1] == "0" and not _trail(toks[j - 1]) and j < len(toks) and is_num_word(toks[j]):
+        v, k = parse_number(toks, j)        # "zero eighteen"
+        if v is not None:
+            return "".join(ds) + str(v), k
+    if len(ds) < 2:
+        return None
+    return "".join(ds), j
+
+
 def _trail(w):
     m = re.search(r"[.,!?:;]+$", w)
     return m.group(0) if m else ""
@@ -111,6 +137,12 @@ def convert(text):
         if cw == "times":
             out.append("×" + _trail(w))
             i += 1
+            continue
+        run = _digit_run(toks, i)
+        if run:
+            digits, j = run
+            out.append(digits + _trail(toks[j - 1]))
+            i = j
             continue
         v, j = parse_number(toks, i)
         if v is not None:

@@ -184,13 +184,19 @@ def group_steps(gd):
             out.append(("v%d" % i, "%s + %d = %d" % (gi, st["prev"], st["raw"]), BLUE))
         else:
             out.append(("p%d" % i, "%d × %s = %s" % (st["prev"], signed(c), signed(st["prod"])), PURPLE))
-            out.append(("v%d" % i, "%s − %d = %s" % (gi, -st["prod"], signed(st["raw"])), BLUE))
+            if st["prod"] >= 0:
+                out.append(("v%d" % i, "%s + %d = %d" % (gi, st["prod"], st["raw"]), BLUE))
+            else:
+                out.append(("v%d" % i, "%s − %d = %s" % (gi, -st["prod"], signed(st["raw"])), BLUE))
         if st["kind"] == "big":
             out.append(("n%d" % i, "%d − %d = %d, so %d → %d" % (st["raw"], gd.D, st["val"], st["prev"], st["prev_new"]),
                         FIXC))
         elif st["kind"] == "small":
             out.append(("b%d" % i, "borrow %d: %d → %d" % (st["cnt"], st["prev"], st["prev_new"]), FIXC))
-            out.append(("n%d" % i, "%s + %d = %d" % (signed(st["raw"]), st["cnt"] * gd.D, st["val"]), FIXC))
+            if st.get("plain"):
+                out.append(("n%d" % i, "%d + %s − %d = %d" % (gd.D, gi, -st["prod"], st["val"]), FIXC))
+            else:
+                out.append(("n%d" % i, "%s + %d = %d" % (signed(st["raw"]), st["cnt"] * gd.D, st["val"]), FIXC))
     out.append(("ans", "%s ÷ %s = %s" % (commas(gd.N), commas(gd.D), qtext(gd.Q, gd.R)), GREEN))
     return out
 

@@ -186,21 +186,29 @@ def story_card(d, line1, line2, alpha=1.0, img=None):
 # ---- recap ---------------------------------------------------------------
 def recap(img, d, items, sums, shown, sums_alpha=1.0, sums_size=42):
     """items: list of strings (max 4); shown: how many items visible (float for fade)."""
-    f = baloo(60, 800)
-    fn = baloo(52, 800)
+    # four rows keep the house layout; more rows are packed to stay above the caption band (y < 900)
+    pitch = 165 if len(items) <= 4 else (880 - 147) // len(items)
+    bh = pitch - 26
+    k = bh / 139
+    fn = baloo(int(52 * k), 800)
+    r = 48 * k
     for i, s in enumerate(items):
         a = max(0.0, min(1.0, shown - i))
         if a <= 0:
             continue
         fill, line, col = RECAP_STYLES[i % len(RECAP_STYLES)]
-        y0 = 147 + i * 165
-        box = (92, y0, 1228, y0 + 139)
+        y0 = 147 + i * pitch
+        cy = y0 + bh / 2
+        box = (92, y0, 1228, y0 + bh)
+        f = baloo(int(60 * min(1, k + 0.08)), 800)
+        while ImageDraw.Draw(img).textlength(s, font=f) > 1228 - 285 - 30 and f.size > 30:
+            f = baloo(f.size - 2, 800)
         lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
         ld = ImageDraw.Draw(lay)
-        rrect(ld, box, 46, fill=fill, outline=line, width=4)
-        ld.ellipse((141, y0 + 22, 237, y0 + 118), fill=col)
-        ld.text((189, y0 + 69), str(i + 1), font=fn, fill=WHITE, anchor="mm")
-        ld.text((285, y0 + 69), s, font=f, fill=col, anchor="lm")
+        rrect(ld, box, int(46 * k), fill=fill, outline=line, width=4)
+        ld.ellipse((189 - r, cy - r, 189 + r, cy + r), fill=col)
+        ld.text((189, cy), str(i + 1), font=fn, fill=WHITE, anchor="mm")
+        ld.text((285, cy), s, font=f, fill=col, anchor="lm")
         if a < 1:
             lay.putalpha(lay.getchannel("A").point(lambda v: int(v * a)))
         img.paste(lay, (0, 0), lay)

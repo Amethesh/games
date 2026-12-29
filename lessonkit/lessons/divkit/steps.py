@@ -79,8 +79,18 @@ class GroupDiv(Worked):
                 q[-1] += 1
                 st.update(kind="big", cnt=1)
                 assert v < D
+            elif v < 0 and not cover:
+                # plain borrowing: borrow one from the left, add the divisor to this group
+                assert v + D >= 0, "plain borrowing needs a single borrow"
+                self.add("v%d" % i, f"{cap(gi)} minus {indian(-p)}?")
+                self.add("f%d" % i, "Too small!")
+                self.add("b%d" % i, f"So borrow one from the {indian(q[-1])}: it becomes {indian(q[-1] - 1)}.")
+                self.add("n%d" % i, f"Add {indian(D)} to the {gi}: {indian(D)} plus {gi} is {indian(D + g[i])}, "
+                                    f"minus {indian(-p)} is {indian(v + D)}.")
+                q[-1] -= 1
+                v += D
+                st.update(kind="small", cnt=1, front=0, plain=True)
             elif v < 0:
-                assert cover, "only the cover-the-digits borrowing is used in these lessons"
                 S = -v
                 front = S // B
                 cnt = front if front * D >= S else front + 1
