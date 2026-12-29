@@ -34,14 +34,15 @@ LINES = {
     "s17": Line("s17", "Tenex", "Let's check five lakh seventy-eight thousand three hundred and sixty-five divided by one hundred and eleven. Five thousand two hundred and ten times one hundred and eleven: times a hundred is five lakh twenty-one thousand, times ten is fifty-two thousand one hundred, times one is five thousand two hundred and ten. Together, five lakh seventy-eight thousand three hundred and ten. Add the remainder, fifty-five: five lakh seventy-eight thousand three hundred and sixty-five. The answer is right!"),
 }
 
-# clip lines: (speaker, spoken text, caption, clip number). The actors' rhythm is kept, but clip 1 and 2
-# say the right numbers: the clip said "5 lakh ... 450 per class and 50 left", which is not the answer.
+# clip lines: (speaker, spoken text, caption, clip number) — as the actors say them, with 1111 classes
+# (5,00,000 ÷ 1111 = 450 R 50).
 CLIP_LINES = {
-    "teju1": ("Teju", "So many stickers for one hundred eleven classes!", "So many stickers for 111 classes!", 1),
-    "tenex2": ("Tenex", "Five thousand two hundred ten each, and fifty-five left!", "5,210 each, and 55 left!", 2),
-    "saira3": ("Saira", "Dividing by one one one? How?", "Dividing by 111? How?", 3),
+    "teju1": ("Teju", "Five lakh stickers for one thousand one hundred eleven classes?", "5 lakh stickers for 1111 classes?", 1),
+    "tenex2": ("Tenex", "Four hundred and fifty per class, and fifty left!", "450 per class, and 50 left!", 2),
+    "saira3": ("Saira", "Dividing by one one one one? How?", "Dividing by 1111? How?", 3),
     "tenex4": ("Tenex", "Easy! Come, I'll teach.", "Easy! Come, I'll teach.", 4),
 }
+assert divmod(500000, 1111) == (450, 50)
 CLIP_TAGS = {"Teju": QUICK}
 
 BASE = [GroupDiv(578365, 111, k=2, cover=True), GroupDiv(3456904, 1111, k=3, cover=True)]
