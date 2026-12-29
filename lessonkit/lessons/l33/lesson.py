@@ -1,5 +1,5 @@
 """Lesson 33 · Division by repeated 9s (script approved; clips: 'Division by repeated 9s', one file, four shots)."""
-from kit.timeline import Line, Scene, ClipScene, EndCard
+from kit.timeline import Line, Scene, ClipScene, EndCard, TitleCard
 from kit import style as S
 from kit.style import BLUE, PURPLE, ORANGE
 from lessons.divkit.steps import GroupDiv
@@ -7,6 +7,7 @@ from lessons.divkit.slides import group_slide, check_slide, qtext
 from lessons.divkit.build import worked_cues
 from kit.captions import indian as commas
 
+TITLE = ('Division by Repeated 9s', ['groups from the right', 'add to the next group', 'quotient & remainder'])
 TAG = "Division by repeated 9s"
 QUICK = "[speaking quickly]"
 
@@ -65,6 +66,7 @@ def build(clip_videos=None):
     for key, (who, spoken, disp, n) in CLIP_LINES.items():
         ln = Line(key, who, spoken, tags=CLIP_TAGS.get(who, ""))
         scenes.append(ClipScene(clip_videos.get(key, "raw/s%d.mov" % n), ln, disp, TAG))
+    scenes.append(TitleCard(TITLE[0], TITLE[1], scenes[-1]))
     story = ("The garden has 2,14,200 seeds, in boxes of 999.", "How many boxes?")
     c = worked_cues(L["s1"], SUMS[0], "How many boxes?") + [
         ("rule1", "s1", "A thousand has three zeros", "start"), ("rule2", "s1", "Bring down", "start"),

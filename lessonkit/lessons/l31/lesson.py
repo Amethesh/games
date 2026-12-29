@@ -1,7 +1,8 @@
 """Lesson 31 · Multiplying and dividing fractions (script approved; clips: Fraction_x S1-S4)."""
-from kit.timeline import Line, Scene, ClipScene, EndCard
+from kit.timeline import Line, Scene, ClipScene, EndCard, TitleCard
 from .frac import Sum, work_slide, recap_slide, check_slide
 
+TITLE = ('Multiplying & Dividing Fractions', ['top × top, bottom × bottom', '÷: cross multiply', 'simplest form'])
 TAG = "Multiplying and dividing fractions"
 QUICK = "[speaking quickly]"
 
@@ -82,6 +83,7 @@ def build(clip_videos=None, clip_lines_fitted=None):
     for key, (who, spoken, disp, n) in CLIP_LINES.items():
         ln = Line(key, who, spoken, tags=CLIP_TAGS.get(who, ""))
         scenes.append(ClipScene(clip_videos.get(key, "raw/s%d.mp4" % n), ln, disp, TAG))
+    scenes.append(TitleCard(TITLE[0], TITLE[1], scenes[-1]))
     s1 = mul_cues("s1", 3, 4, 8, 9, 24, 36, 12, 2, 3, first=True)
     s1[0] = ("q", "s1", "That's", "start")
     scenes.append(Scene("Multiplying fractions · 3/4 × 8/9", work_slide(SUMS[0], "Multiplying fractions · 3/4 × 8/9",

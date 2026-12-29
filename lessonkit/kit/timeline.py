@@ -227,6 +227,36 @@ def render(scenes, faces, out_mp4, end=None, only=None, crf=18, preset="medium",
     return tl, total
 
 
+class TitleCard:
+    """Lesson title over the blurred last frame of the clip before it (shown between the clips and the slides)."""
+
+    def __init__(self, title, parts, clip, dur=3.0):
+        self.title, self.parts, self.clip, self.dur = title, parts, clip, dur
+        self.kind = "title"
+        self.swish = True
+        self._bg = None
+
+    def layout(self):
+        return self
+
+    def background(self):
+        if self._bg is None:
+            from PIL import ImageFilter
+            self.clip.layout()
+            t = max(0.0, self.clip.dur - 0.08)
+            b = subprocess.run(["ffmpeg", "-v", "error", "-ss", "%.3f" % t, "-i", self.clip.video, "-frames:v", "1",
+                                "-vf", "scale=%d:%d:flags=lanczos" % (S.W, S.H), "-f", "rawvideo", "-pix_fmt", "rgb24",
+                                "-"], capture_output=True, check=True).stdout
+            img = Image.frombytes("RGB", (S.W, S.H), b).filter(ImageFilter.GaussianBlur(32))
+            self._bg = Image.blend(img, Image.new("RGB", img.size, S.WHITE), 0.38)
+        return self._bg
+
+    def frame(self, t, faces):
+        img = self.background().copy()
+        S.title_card(img, self.title, self.parts, alpha=min(1.0, t / 0.35), t=t)
+        return img
+
+
 class EndCard:
     def __init__(self, tip1, tip2, dur=4.0):
         self.tip1, self.tip2, self.dur = tip1, tip2, dur

@@ -2,7 +2,7 @@
 
 The first two sums are shown both ways (the base way, then the digit way); the rest use the digit way.
 """
-from kit.timeline import Line, Scene, ClipScene, EndCard
+from kit.timeline import Line, Scene, ClipScene, EndCard, TitleCard
 from kit import style as S
 from kit.style import BLUE, PURPLE, ORANGE, GREEN
 from lessons.divkit.steps import GroupDiv, DigitDiv
@@ -11,6 +11,7 @@ from lessons.divkit.build import worked_cues
 from lessons.divkit.words import ONES
 from kit.captions import indian as commas
 
+TITLE = ('Division by Repeated 1s', ['the base way', 'the digit way', 'like ÷11'])
 TAG = "Division by repeated 1s"
 QUICK = "[speaking quickly]"
 
@@ -82,6 +83,7 @@ def build(clip_videos=None):
     for key, (who, spoken, disp, n) in CLIP_LINES.items():
         ln = Line(key, who, spoken, tags=CLIP_TAGS.get(who, ""))
         scenes.append(ClipScene(clip_videos.get(key, "raw/s%d.mov" % n), ln, disp, TAG))
+    scenes.append(TitleCard(TITLE[0], TITLE[1], scenes[-1]))
     t0 = "Repeated 1s · %s · base way" % sum_text(BASE[0])
     assert 450 * 1111 + 50 == 500000
     story = [(None, "5 lakh stickers for 1111 classes: 450 each, 50 left?", "450 × 1111 + 50 = 5,00,000"),

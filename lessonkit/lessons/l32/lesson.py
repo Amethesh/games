@@ -1,8 +1,9 @@
 """Lesson 32 · Complex fractions (script approved; clips: 'Complex Fraction' S1-S4)."""
-from kit.timeline import Line, Scene, ClipScene, EndCard
+from kit.timeline import Line, Scene, ClipScene, EndCard, TitleCard
 from kit import style as S
 from .cfrac import CSum, work_slide, check_slide
 
+TITLE = ('Complex Fractions', ['fractions on top & bottom', 'criss-cross', 'simplest form'])
 TAG = "Complex fractions"
 QUICK = "[speaking quickly]"
 
@@ -51,6 +52,7 @@ def build(clip_videos=None):
     for key, (who, spoken, disp, n) in CLIP_LINES.items():
         ln = Line(key, who, spoken, tags=CLIP_TAGS.get(who, ""))
         scenes.append(ClipScene(clip_videos.get(key, "raw/s%d.mov" % n), ln, disp, TAG))
+    scenes.append(TitleCard(TITLE[0], TITLE[1], scenes[-1]))
     story = ("Teju found this scary fraction on the board:", SUMS[0].text)
     c1 = [("q", "s1", "two over three plus four", "start"),
           ("den", "s1", "look at the denominators.", "start"),

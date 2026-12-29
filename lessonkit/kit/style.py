@@ -1,3 +1,4 @@
+import math
 """House style for 10X Smart Maths lesson videos (1920x1080).
 
 Every size, colour and font here was measured from an approved lesson video
@@ -247,6 +248,41 @@ def clip_overlay(img, tag, caption, speaker, cap_alpha=1.0):
         rrect(d, (cx - tw / 2 - 52, 930, cx + tw / 2 + 52, 1035), 52, fill=(255, 255, 255, int(222 * cap_alpha)))
         d.text((cx, 983), caption, font=f, fill=SPEAKER.get(speaker, NAVY) + (a,), anchor="mm")
     img.paste(lay, (0, 0), lay)
+
+# ---- title card ----------------------------------------------------------
+TITLE_BORDER = (255, 189, 205)
+TITLE_DOTS = [(251, 43, 111), (10, 97, 228), (255, 124, 0)]
+SUBTITLE = (84, 94, 128)
+
+
+def title_card(img, title, parts, alpha=1.0, t=0.0):
+    """White card with a pink border over the blurred last clip frame: logo, lesson title, three key ideas
+    and three bouncing dots. alpha fades the card in; t drives the dots."""
+    lay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    a = int(255 * alpha)
+    rrect(d, (100, 118, 1820, 581), 66, fill=(255, 255, 255, a), outline=TITLE_BORDER + (a,), width=8)
+    big = asset("smartmaths_big.png")
+    logo = big.resize((int(big.width * 0.44), int(big.height * 0.44)), Image.LANCZOS)
+    if alpha < 1:
+        logo.putalpha(logo.getchannel("A").point(lambda v: int(v * alpha)))
+    lay.alpha_composite(logo, (W // 2 - logo.width // 2, 186 - logo.height // 2))
+    f = baloo(100, 800)
+    while d.textlength(title, font=f) > 1560:
+        f = baloo(f.size - 4, 800)
+    d.text((W // 2, 336), title, font=f, fill=NAVY + (a,), anchor="mm")
+    sub = "  ·  ".join(parts)
+    fs = nunito(50, 800)
+    while d.textlength(sub, font=fs) > 1560:
+        fs = nunito(fs.size - 2, 800)
+    d.text((W // 2, 478), sub, font=fs, fill=SUBTITLE + (a,), anchor="mm")
+    for i, col in enumerate(TITLE_DOTS):
+        ph = (t * 2.2 - i * 0.18) % 1.0
+        dy = -14 * math.sin(math.pi * ph / 0.45) if ph < 0.45 else 0
+        cx, cy = 880 + 64 * i, 655 + dy
+        d.ellipse((cx - 21, cy - 21, cx + 21, cy + 21), fill=col + (a,))
+    img.paste(lay, (0, 0), lay)
+
 
 # ---- end card ------------------------------------------------------------
 def end_card(img, d, tip1, tip2):
