@@ -10,9 +10,9 @@ from kit.captions import indian as commas
 TAG = "Division by repeated 9s"
 QUICK = "[speaking quickly]"
 
-# The approved lines. s1 says "boxes" (the script had "packets") because the clip says "999 per box?".
+# The approved lines.
 LINES = {
-    "s1": Line("s1", "Tenex", "Watch! The garden has two lakh fourteen thousand two hundred seeds, in boxes of nine hundred and ninety-nine. How many boxes? Dividing by nine hundred and ninety-nine is just like dividing by ninety-nine. A thousand has three zeros, so groups of three. The complement: a thousand minus nine hundred and ninety-nine is one. Split it into groups of three from the right: two hundred, then two hundred and fourteen. The last group, two hundred, goes after the line, for the remainder. Bring down two hundred and fourteen. Add it to the next group. Two hundred plus two hundred and fourteen is four hundred and fourteen. That's the remainder. Two lakh fourteen thousand two hundred divided by nine hundred and ninety-nine is two hundred and fourteen, remainder four hundred and fourteen!", tags="[confident] [excited]"),
+    "s1": Line("s1", "Tenex", "Watch! The garden has two lakh fourteen thousand two hundred seeds, in packets of nine hundred and ninety-nine. How many packets? Dividing by nine hundred and ninety-nine is just like dividing by ninety-nine. A thousand has three zeros, so groups of three. The complement: a thousand minus nine hundred and ninety-nine is one. Split it into groups of three from the right: two hundred, then two hundred and fourteen. The last group, two hundred, goes after the line, for the remainder. Bring down two hundred and fourteen. Add it to the next group. Two hundred plus two hundred and fourteen is four hundred and fourteen. That's the remainder. Two lakh fourteen thousand two hundred divided by nine hundred and ninety-nine is two hundred and fourteen, remainder four hundred and fourteen!", tags="[confident] [excited]"),
     "s2": Line("s2", "Saira", 'Groups of three, because a thousand has three zeros!'),
     "s3": Line("s3", "Tenex", "Now, ninety-six lakh fifty-nine thousand seven hundred and twenty divided by nine hundred and ninety-nine. The complement: a thousand minus nine hundred and ninety-nine is one. Split it into groups of three from the right: seven hundred and twenty, then six hundred and fifty-nine, then nine. The last group, seven hundred and twenty, goes after the line, for the remainder. Bring down nine. Add it to the next group. Six hundred and fifty-nine plus nine is six hundred and sixty-eight. Drop down six hundred and sixty-eight. Add it to the next group. Seven hundred and twenty plus six hundred and sixty-eight is one thousand three hundred and eighty-eight. One thousand three hundred and eighty-eight is bigger than nine hundred and ninety-nine. One nine hundred and ninety-nine fits. Add one to the six hundred and sixty-eight, making six hundred and sixty-nine. One thousand three hundred and eighty-eight minus nine hundred and ninety-nine leaves three hundred and eighty-nine. That's the remainder. Read the quotient: nine, six hundred and sixty-nine. That's nine thousand six hundred and sixty-nine. Ninety-six lakh fifty-nine thousand seven hundred and twenty divided by nine hundred and ninety-nine is nine thousand six hundred and sixty-nine, remainder three hundred and eighty-nine!"),
     "s4": Line("s4", "Teju", 'Too big? Take out nine nine nine, and add one to the left!', tags=QUICK),
@@ -27,11 +27,13 @@ LINES = {
     "s13": Line("s13", "Tenex", "Let's check ninety-six lakh fifty-nine thousand seven hundred and twenty divided by nine hundred and ninety-nine. Times nine thousand six hundred and sixty-nine by nine hundred and ninety-nine: times by a thousand, then take away nine thousand six hundred and sixty-nine. Ninety-six lakh sixty-nine thousand minus nine thousand six hundred and sixty-nine is ninety-six lakh fifty-nine thousand three hundred and thirty-one. Add the remainder, three hundred and eighty-nine: ninety-six lakh fifty-nine thousand seven hundred and twenty. The answer is right!"),
 }
 
-# clip lines: (speaker, spoken text, caption, clip number) — worded as the actors say them
+# clip lines: (speaker, spoken text, caption, clip number) — the script's words. Shots 2 and 3 show Teju and
+# Saira talking, so they say the script's clip 2 and clip 3 lines.
 CLIP_LINES = {
-    "saira1": ("Saira", "Two lakh fourteen thousand two hundred seeds.", "2,14,200 seeds.", 1),
-    "teju2": ("Teju", "Nine hundred and ninety-nine per box?", "999 per box?", 2),
-    "saira3": ("Saira", "Tenex, how many boxes?", "Tenex, how many boxes?", 3),
+    "saira1": ("Saira", "Two lakh fourteen thousand two hundred seeds. Packets of nine nine nine?",
+               "2,14,200 seeds. Packets of 999?", 1),
+    "teju2": ("Teju", "Two hundred fourteen packets, four hundred fourteen left!", "214 packets, 414 left!", 2),
+    "saira3": ("Saira", "Dividing by nine nine nine? How?", "Dividing by 999? How?", 3),
     "tenex4": ("Tenex", "Just like dividing by ninety-nine!", "Just like dividing by 99!", 4),
 }
 CLIP_TAGS = {"Teju": QUICK}
@@ -65,8 +67,8 @@ def build(clip_videos=None):
     for key, (who, spoken, disp, n) in CLIP_LINES.items():
         ln = Line(key, who, spoken, tags=CLIP_TAGS.get(who, ""))
         scenes.append(ClipScene(clip_videos.get(key, "raw/s%d.mov" % n), ln, disp, TAG))
-    story = ("The garden has 2,14,200 seeds, in boxes of 999.", "How many boxes?")
-    c = worked_cues(L["s1"], SUMS[0], "How many boxes?") + [
+    story = ("The garden has 2,14,200 seeds, in packets of 999.", "How many packets?")
+    c = worked_cues(L["s1"], SUMS[0], "How many packets?") + [
         ("rule1", "s1", "A thousand has three zeros", "start"), ("rule2", "s1", "Bring down", "start"),
         ("rule3", "s2", None, "start")]
     scenes.append(Scene(title(0), group_slide(SUMS[0], title(0), HEAD, rules(SUMS[0], ["rule1", "rule2", "rule3"]),
