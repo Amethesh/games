@@ -37,12 +37,12 @@ window.TENX_CONFIG = {
 
   categories: {
     fastMaths: { name: "FastMaths",          color: "#c2185b" },
-    memory:   { name: "Visual Memory",      color: "#0e6ba8", short: "Visual" },
-    working:  { name: "Short-term Memory",  color: "#e8702a", short: "Short-term" },
+    memory:   { name: "Visual Memory",      color: "#1565c0", short: "Visual" },
+    working:  { name: "Short-term Memory",  color: "#cf5510", short: "Short-term" },
     focus:    { name: "Focus & Attention",  color: "#2e7d32", short: "Focus" },
-    observe:  { name: "Observation",        color: "#9c27b0", short: "Observe" },
-    logic:    { name: "Logic & Reasoning",  color: "#263238", short: "Logic" },
-    speed:    { name: "Speed & Sequencing", color: "#0d9bd6", short: "Speed" }
+    observe:  { name: "Observation",        color: "#8e24aa", short: "Observe" },
+    logic:    { name: "Logic & Reasoning",  color: "#946200", short: "Logic" },
+    speed:    { name: "Speed & Sequencing", color: "#00857a", short: "Speed" }
   },
 
   // ---- Keeping it light: the weekly mission and gentle limits ----
@@ -147,10 +147,8 @@ window.TENX_CONFIG = {
     defaultCap: "cap-steel.png"
   },
 
-  // Every Brain Game at least once a month (rolling 4 weeks). On the hub, a game not played for `badgeDays` gets an
-  // amber badge; after `everyDays` a red one, and it joins the "Games waiting for you" list. The weekly mission links
-  // each area to the game that has waited longest, so the mission alone covers every game in 4 weeks.
-  // The teacher dashboard lists, per child, the games not played in the last `everyDays` days.
+  // Every Brain Game at least once a month (rolling 4 weeks). On the home page a bead says how many weeks a game has
+  // waited after `badgeDays`; the dashboard lists games not played for `everyDays`.
   reminders: { badgeDays: 14, everyDays: 28 },
 
   games: {

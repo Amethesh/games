@@ -482,6 +482,20 @@
     render();
   }
 
+  /** What a child sees first: one big number and one bar per brain area. The full report is folded below it. */
+  function kidHtml(s, w) {
+    const X = examsOf.get(s.id), left = w.mission.total - w.mission.done;
+    const row = (name, color, x) => `<li style="--c:${color}"><span>${esc(name)}</span><div class="kid-bar"><i style="width:${x ? Math.max(3, round(x.v)) : 0}%"></i></div><b>${x ? round(x.v) : "–"}</b></li>`;
+    return `<section class="panel kid">
+        <h2>My scores</h2>
+        <div class="kid-big"><b>${w.wbs == null ? "–" : round(w.wbs)}</b><div><strong>My Whole Brain Score</strong>
+          <p>${w.wbs == null ? "Play FastMaths and one brain game to get your score." : left > 0 ? `${w.mission.done} of ${w.mission.total} done this week. Every game helps your score!` : "All done for this week. Well done!"}</p></div></div>
+        <ul class="kid-bars">${row("FastMaths", CATS[FM].color, w.fm)}${BRAIN.map((c) => row(CATS[c].name, CATS[c].color, w.cats[c])).join("")}</ul>
+        <div class="kid-actions"><a class="btn green" href="index.html">Play a game</a>${X ? X.open.map((l) => `<a class="btn" href="exam.html?level=${encodeURIComponent(l)}">Start my ${esc(l)} final exam</a>`).join("") : ""}</div>
+      </section>
+      <details class="kid-report" ${state.report ? "open" : ""}><summary>Full report for parents</summary>`;
+  }
+
   function renderStudent() {
     const s = M.students.find((x) => x.key === state.student);
     if (!s) { state.student = ""; return renderClass(); }
@@ -493,7 +507,7 @@
     const recent = s.records.filter((r) => weekOf(r.finishedAt) <= wk).slice(-15).reverse();
     const best = games[0];
 
-    $("#view").innerHTML = `
+    $("#view").innerHTML = `${STAFF ? "" : kidHtml(s, w)}
       ${STAFF ? `<div class="db-back"><button class="linkbtn" id="bBack">← All students</button></div>` : ""}
       <h2 class="db-h">${esc(s.name)} <small>${esc(wkRange(wk))}${s.program ? ` · Programme: ${esc(progLabel(s.program))}` : ""}</small></h2>
       ${s.switches.length ? `<p class="db-switch">🔀 ${s.switches.map((x) => `Changed from ${esc(progLabel(x.from))} to <b>${esc(progLabel(x.to))}</b> on ${new Date(x.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`).join(" · ")}. FastMaths scores after the change use the new programme.</p>` : ""}
@@ -599,7 +613,7 @@
             <td>${esc(r.gameTitle)}${isCheck(r) ? ` <span class="db-pause">(${esc(progLabel(r.settings.program))} check)</span>` : gidOf(r) === FM && r.settings && r.settings.program === "vedic" ? ` <span class="db-pause">(Smart Maths)</span>` : ""}</td><td class="num"><b>${r.scorePct}%</b>${turboOf(r) != null ? ` <span class="db-turbo">⚡${turboOf(r)}</span>` : ""}</td>
             <td>${r.target == null ? "–" : r.targetMet ? `<span class="db-status good">✓ ${r.target}%</span>` : `<span class="db-status warn">○ ${r.target}%</span>`}</td>
             <td class="mono">${esc(r.code || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No games yet.</p>`}
-      </section>`;
+      </section>${STAFF ? "" : "</details>"}`;
     if (STAFF) {
       $("#bBack").onclick = () => openStudent("");
       $("#bPause").onclick = () => togglePause(s.key, wk);
@@ -607,9 +621,13 @@
       document.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => examAccess(s, b.dataset.close, false); });
     }
     // draw the chart at its real width so the axis text stays readable on phones
-    const box = $("#trend");
+    const box = $("#trend"), draw = () => {
     box.innerHTML = lineChart(pts, { w: Math.max(280, Math.round(box.clientWidth)), h: box.clientWidth < 500 ? 200 : 240, aria: `Whole Brain Score for ${s.name}, weekly` });
     bindLineHover($("#trend svg"), pts);
+    };
+    draw();
+    const report = $(".kid-report");
+    if (report) report.ontoggle = () => { state.report = report.open; if (report.open) draw(); };
   }
 
   function bindLineHover(svg, pts) {

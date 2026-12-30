@@ -115,7 +115,7 @@
   }
   function paperButtons() {
     const box = $("#exPapers");
-    box.innerHTML = papersOf(level).map((p) => `<button type="button" class="ex-level${p === paper ? " on" : ""}${p ? "" : " final"}" data-p="${esc(p)}">${p ? "📘 " : "📝 "}${esc(paperName(p))}</button>`).join("");
+    box.innerHTML = papersOf(level).map((p) => `<button type="button" class="ex-level${p === paper ? " on" : ""}${p ? "" : " final"}" data-p="${esc(p)}">${esc(paperName(p))}</button>`).join("");
     $$("button", box).forEach((b) => b.addEventListener("click", () => {
       paper = b.dataset.p; Store.set("tenx.exam.paper", paper); Sound.tap(); paperButtons(); info();
     }));
@@ -142,8 +142,8 @@
       ${paper ? `<p class="ex-note ok">Practice paper: it doesn't count as your exam result, and you'll see the right answers at the end.${done.length ? ` You've taken it <b>${done.length}</b> time${done.length > 1 ? "s" : ""} (best <b>${Math.round(best)}%</b>).` : ""}</p>` : ""}
       ${d ? `<p class="ex-note ok">You have ${paper ? "this paper" : "an exam"} in progress: <b>${d.answered} of ${lv.questions}</b> answered, ${fmtMins(d.active_sec)} so far.</p>` : ""}`;
     $("#exGo").innerHTML = !open ? `<button class="btn green" disabled>🔒 Not open yet</button>` : d
-      ? `<button class="btn ghost" id="exRestart">Start again</button><button class="btn green" id="exStart">Carry on ▶</button>`
-      : `<button class="btn green" id="exStart">${paper ? "Start the practice paper" : "Start the exam"} ▶</button>`;
+      ? `<button class="btn ghost" id="exRestart">Start again</button><button class="btn green" id="exStart">Carry on</button>`
+      : `<button class="btn green" id="exStart">${paper ? "Start the practice paper" : "Start the exam"}</button>`;
     if (!open) return;
     $("#exStart").onclick = () => begin(false);
     if (d) $("#exRestart").onclick = () => confirmBox("Start again from question 1? Your answers so far will be cleared.", "Start again", () => begin(true));
@@ -313,8 +313,8 @@
       <div class="ex-foot">
         <button type="button" class="ex-flag${D.flags.includes(q.id) ? " on" : ""}" id="exFlag">🚩 ${D.flags.includes(q.id) ? "Marked to check" : "Check later"}</button>
         <div class="ex-move">
-          <button class="btn ghost" id="exPrev" ${D.current === 0 ? "disabled" : ""}>← Back</button>
-          ${D.current === QS.length - 1 ? `<button class="btn green" id="exNext">Finish ✓</button>` : `<button class="btn" id="exNext">Next →</button>`}
+          <button class="btn ghost" id="exPrev" ${D.current === 0 ? "disabled" : ""}>Back</button>
+          ${D.current === QS.length - 1 ? `<button class="btn green" id="exNext">Finish ✓</button>` : `<button class="btn" id="exNext">Next</button>`}
         </div>
       </div>`;
     wire(q, box);
@@ -437,7 +437,7 @@
       ${todo.length ? `<div class="ex-list"><h4>Not answered yet</h4><div class="ex-chips">${todo.map(chip).join("")}</div></div>` : `<p class="ex-note ok">Every question has an answer. 👏</p>`}
       ${flagged.length ? `<div class="ex-list"><h4>🚩 You wanted to check these</h4><div class="ex-chips flag">${flagged.map(chip).join("")}</div></div>` : ""}
       <p class="muted">Tap a number to go back to that question. When you hand in, you can't change your answers.</p>
-      <div class="actions"><button class="btn ghost" id="exBack">← Back to the questions</button><button class="btn green" id="exSubmit">Hand in my exam ✓</button></div>`;
+      <div class="actions"><button class="btn ghost" id="exBack">Back to the questions</button><button class="btn green" id="exSubmit">Hand in my exam ✓</button></div>`;
     $$(".ex-chips button", $("#exQ")).forEach((b) => b.addEventListener("click", () => go(+b.dataset.i)));
     $("#exBack").onclick = () => go(todo.length ? QS.indexOf(todo[0]) : D.current);
     $("#exSubmit").onclick = () => todo.length

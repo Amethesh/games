@@ -143,10 +143,30 @@
   /** Result of a Supabase query, or an Error with a message that can be shown. */
   App.must = ({ data, error }) => { if (error) { console.error(error); throw new Error(error.message && !/fetch/i.test(error.message) ? error.message : "No connection to the school's server. Check the internet and try again."); } return data; };
 
+  // ---------- tabs: the main pages, always in reach ----------
+  const ICONS = {
+    play: '<path d="M4 4v16M20 4v16M4 8h16M9 8v12M15 8v12"/><path fill="currentColor" d="M7 11h4v3H7zM13 15h4v3h-4z"/>',
+    score: '<path d="M5 20v-6M12 20V9M19 20V4"/>', exam: '<path d="M6 3h9l4 4v14H6zM9.5 13l2 2 4-4.5"/>',
+    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.800a3.500 3.500 0 010 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',
+    cert: '<circle cx="12" cy="9" r="6"/><path d="M8.500 14L7 22l5-3 5 3-1.500-8"/>'
+  };
+  function tabs(bar) {
+    const list = App.staff
+      ? [["index.html", "Games", "play"], ["dashboard.html", "Progress", "score"], ["people.html", "Students", "people"], ["exam.html?review=1", "Exams", "exam"], ["certificate.html", "Certificates", "cert"]]
+      : [["index.html", "Play", "play"], ["dashboard.html", "My scores", "score"], ["exam.html", "My exams", "exam"]];
+    const page = location.pathname.split("/").pop() || "index.html", nav = document.createElement("nav");
+    nav.className = "tabs"; nav.setAttribute("aria-label", "Main pages");
+    nav.innerHTML = list.map(([href, name, icon]) => `<a href="${ROOT}/${href}"${href.split("?")[0] === page ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[icon]}</svg>${name}</a>`).join("");
+    if (!App.staff && page === "dashboard.html") bar.querySelector(".title").innerHTML = "<h1>My scores</h1>";
+    bar.insertBefore(nav, bar.querySelector(".brand"));
+    document.body.classList.add("has-tabs");
+  }
+
   // ---------- top bar: who is logged in ----------
   function menu() {
     const bar = document.querySelector(".topbar");
     if (!bar || !MENU) return;
+    tabs(bar);
     const me = App.me, box = document.createElement("details");
     box.className = "who";
     box.innerHTML = `<summary aria-label="Your account"><span class="who-dot">${esc((me.full_name.trim()[0] || "?").toUpperCase())}</span><span class="who-name">${esc(me.full_name)}</span></summary>

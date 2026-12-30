@@ -154,12 +154,12 @@
         const levelNote = ages ? `Starting level by age: ${ages}.${(P.optionalLevels || []).length ? ` ${esc(P.optionalLevels.join(", "))} is an optional advanced level.` : ""}` : "";
         const sl = Math.round(100 * speedLevel(c.seconds));
         body = `
-          ${group("lvl", "Your level", levelsOf(st.program).map((l) => [l, esc(l), available(st.program, l) ? "" : "soon", !available(st.program, l)]), levelNote)}
-          ${group("lesson", "Lesson you are on", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, `${i + 1}`]),
+          ${group("lvl", "Your level", levelsOf(st.program).map((l) => [l, esc(l), available(st.program, l) ? "" : "soon", !available(st.program, l)]), levelNote && `<span class="for-staff">${levelNote}</span>`)}
+          ${group("lesson", "Your lesson", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, `${i + 1}`]),
             share.only ? "Only this lesson's questions." : c.lesson > 1 ? `Questions from lesson ${c.lesson}, with revision from lessons 1–${c.lesson - 1}.` : "")}
           ${lessonVideos(st.program, c.lvl, c.lesson)}
-          ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`, "", n > size]))}
-          ${group("seconds", "Seconds for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]),
+          ${group("questions", "How many questions", cfg.questionCounts.map((n) => [n, `${n}`, "", n > size]))}
+          ${group("seconds", "Time for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]),
             `Medium questions get ${c.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).`)}
           <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any speed. ⚡ <b>Turbo</b> at ${c.seconds} s can reach <b>${sl}</b> (${esc(turboLevel(sl))}). Harder questions right and faster = higher Turbo!</div>`;
       } else {
@@ -167,15 +167,15 @@
         body = `
           ${group("level", "Level you are learning", cfg.levels.map((l) => [l, `Level ${l}`]))}
           ${group("complexity", "How hard", cfg.complexities.map((c) => [c.id, c.label, `×${c.weight}`]))}
-          ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
-          ${group("seconds", "Seconds for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]))}
+          ${group("questions", "How many questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
+          ${group("seconds", "Time for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]))}
           <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>`;
       }
       box.innerHTML = `<div class="qm-setup">
         ${group("program", "Your programme", [["m3", PC("m3").label || "M³ Genius Program"], ["vedic", PC("vedic").label || "10X Smart Maths"]])}
         ${body}
         ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
-        ${locked.length || urlProg ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
+        ${locked.length || urlProg ? "" : `<details class="qm-share for-staff" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
           <div class="qm-share-row"><input id="qmTarget" type="number" min="0" max="100" placeholder="Accuracy target %" value="${esc(share.target)}"><input id="qmTurbo" type="number" min="0" max="100" placeholder="Turbo target" value="${esc(share.turbo)}"><button type="button" class="btn" id="qmCopy">Copy link</button></div>
           ${lesson() ? `<label class="qm-only"><input type="checkbox" id="qmOnly" ${share.only ? "checked" : ""}> Only this lesson's questions (no revision)</label>` : ""}
           <input id="qmLink" readonly aria-label="Link with these settings" value="${esc(linkFor())}">

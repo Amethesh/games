@@ -120,10 +120,12 @@
     const top = h("header", { class: "topbar" });
     top.innerHTML = `
       <a class="home" href="${root}/index.html" title="All games" aria-label="All games"${SOLO ? ' style="visibility:hidden"' : ""}>${ICON.home}</a>
-      <div class="title"><h1>${esc(def.title)}</h1><small style="color:${cat.color}">${esc(cat.name)} · ${esc(cfg.measures || "")}</small></div>
+      <div class="title"><h1>${esc(def.title)}</h1>${cat.name === def.title ? "" : `<small>${esc(cat.name)}</small>`}</div>
       <button class="icon-btn" id="muteBtn" aria-label="Sound on/off">${Sound.muted ? ICON.mute : ICON.sound}</button>
       <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="${asset("logo-line.png")}" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="${asset("logo-mark.png")}" alt="The 10X School"></a>`;
     document.body.prepend(top);
+    document.body.dataset.room = catKey || "";   // the page takes the colour of its brain area (css/main.css)
+    document.body.style.setProperty("--room", cat.color);
     $("#muteBtn").addEventListener("click", (e) => {
       Sound.muted = !Sound.muted; Store.set("tenx.muted", Sound.muted);
       e.currentTarget.innerHTML = Sound.muted ? ICON.mute : ICON.sound;
@@ -169,17 +171,16 @@
       const best = mine.length ? Math.max(...mine.map((r) => r.scorePct)) : null;
       app.innerHTML = "";
       const wrap = h("div", { class: "wrap" });
-      const grid = h("div", { class: "intro" });
-      grid.appendChild(h("section", { class: "panel" }, `
-        <span class="tag" style="background:${cat.color}">${esc(cat.name)}</span>
-        <h2>${esc(def.title)}</h2>
-        <div class="muted" style="font-weight:600">Trains: ${esc(cfg.measures || "")}</div>
+      const grid = h("div", { class: "intro" + (def.setup ? " long" : "") });
+      const how = h("section", { class: "panel" }, `<h3>How to play</h3>
         <ol class="howto">${def.howTo.map((s) => `<li>${s}</li>`).join("")}</ol>
-        ${def.preview ? `<div style="margin-top:12px">${def.preview}</div>` : ""}
-        ${def.setup ? `<div id="setupBox" class="setup-box"></div>` : ""}`));
+        ${def.preview ? `<div style="margin-top:12px">${def.preview}</div>` : ""}`);
       const side = h("section", { class: "panel" });
       side.innerHTML = `
-        <div class="field"><label for="pname">Your name</label>
+        <span class="tag" style="background:${cat.color}">${esc(cfg.measures || cat.name)}</span>
+        <h2>${esc(def.title)}</h2>
+        ${def.setup ? `<div id="setupBox" class="setup-box"></div>` : ""}
+        <div class="field"${STUDENT ? " hidden" : ""}><label for="pname">Your name</label>
           <input id="pname" maxlength="40" autocomplete="off" placeholder="Type your name" value="${esc(player)}" ${STUDENT ? "readonly" : ""}></div>
         ${target != null ? `<div class="target-chip">🎯 ${esc(def.targetLabel || "Teacher's target")} <b>${target}%</b></div>` : ""}
         <div class="stats-row">
@@ -187,11 +188,11 @@
           <div class="stat"><small>Best today</small><b id="stBest">${best == null ? "–" : best + "%"}</b></div>
         </div>
         <div class="actions">
-          <button class="btn ghost" id="practiceBtn">Practice</button>
-          <button class="btn green" id="startBtn">Start ▶</button>
+          <button class="btn ghost" id="practiceBtn">Try it first</button>
+          <button class="btn green" id="startBtn">Play</button>
         </div>
-        <p class="muted" style="margin:12px 0 0;font-size:.95rem">Practice is not scored. ${def.rounds ? esc(def.rounds) : ""}</p>`;
-      grid.appendChild(side);
+        <p class="small">${def.rounds ? esc(def.rounds) + " " : ""}“Try it first” is practice and has no score.</p>`;
+      grid.append(side, how);
       wrap.appendChild(grid);
       app.appendChild(wrap);
 
@@ -228,7 +229,7 @@
           ${practice ? `<span class="pill practice">Practice</span>` : ""}
           <span class="msg" id="hudMsg"></span>
           <span class="pill" id="hudTime">⏱ –</span>
-          ${target != null && !practice ? `<span class="pill">🎯 ${target}%</span>` : ""}
+          ${target != null && !practice ? `<span class="pill">Target ${target}%</span>` : ""}
         </div>
         <div class="timebar" id="timebar"><i></i></div>
         <div class="stage" id="stage"></div>`;
@@ -313,7 +314,7 @@
       const o = h("div", { class: "overlay" });
       o.innerHTML = `<div class="pop"><div style="font-size:3rem">👍</div>Practice done!<br><span class="muted" style="font-size:1.1rem;font-weight:600">Ready for the real game?</span>
         <div style="display:flex;gap:12px;justify-content:center;margin-top:16px;flex-wrap:wrap">
-          <button class="btn ghost" id="pAgain">Practice again</button><button class="btn green" id="pStart">Start ▶</button></div></div>`;
+          <button class="btn ghost" id="pAgain">Try again</button><button class="btn green" id="pStart">Play</button></div></div>`;
       stage.appendChild(o);
       $("#pAgain").onclick = () => run(true);
       $("#pStart").onclick = () => { if (!player) return showIntro(); run(false); };
@@ -377,14 +378,25 @@
         : r.targetMet
           ? `<span class="verdict met">🎯 ${esc(def.targetLabel ? def.targetLabel.replace(/^./, (c) => c.toUpperCase()) : "Target")} ${r.target}% reached!</span>`
           : `<span class="verdict not">${esc(def.targetLabel || "Target")} ${r.target}% · ${r.target - r.scorePct}% to go 💪</span>`;
+      const stars = r.scorePct >= 90 ? 3 : r.scorePct >= 70 ? 2 : r.scorePct >= 40 ? 1 : 0;
       const fin = new Date(r.finishedAt);
       const when = fin.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) + ", " + fin.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+      const meta = `<div class="meta">
+              ${(r.summary || []).map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v)}</b>`).join("")}
+              <span>${r.turbo ? "Accuracy target" : "Target"}</span><b>${r.target == null ? "–" : r.target + "%"}</b>
+              <span>Try today</span><b>#${r.attempt}</b>
+              <span>Best today</span><b>${r.bestToday}%</b>
+              <span>Time taken</span><b>${r.durationSec}s</b>
+              <span>Date</span><b>${esc(when)}</b>
+              <span>Check code</span><b class="code">${r.code}</b>
+            </div>`;
       wrap.innerHTML = `
         <div class="result">
           <section class="panel result-card" id="resultCard">
-            <div class="brandline"><img src="${asset("logo-line.png")}" alt="The 10X School"><b>Brain Games</b></div>
-            <h3>${esc(def.title)}</h3>
-            <div class="who">${esc(r.player)}</div>
+            ${window.TenXApp ? "" : `<div class="brandline"><img src="${asset("logo-line.png")}" alt="The 10X School"></div>`}
+            <h2>${esc(def.title)}</h2>
+            <div class="result-who">${esc(r.player)}</div>
+            <div class="stars" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((n) => `<svg viewBox="0 0 24 24" class="${n <= stars ? "on" : ""}" style="--i:${n}"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7L12 17.7 5.7 21.1l1.3-7L1.8 9.2l7.1-.9z"/></svg>`).join("")}</div>
             <div class="ring">
               <svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="#e6ecf7" stroke-width="16"/>
               <circle id="ringArc" cx="95" cy="95" r="80" fill="none" stroke="${color}" stroke-width="16" stroke-linecap="round"
@@ -394,28 +406,21 @@
             ${r.turbo ? `<div class="turbo-badge"><span class="tb-k">⚡ Turbo</span><b>${r.turbo.score}</b><span class="tb-l">${esc(r.turbo.level)}</span></div>` : ""}
             ${verdict}
             ${r.turbo && r.turbo.target != null ? (r.turbo.targetMet ? `<span class="verdict met">⚡ Turbo target ${r.turbo.target} reached!</span>` : `<span class="verdict not">⚡ Turbo target ${r.turbo.target} · ${r.turbo.target - r.turbo.score} to go</span>`) : ""}
-            <div class="meta">
-              ${(r.summary || []).map(([k, v]) => `<span>${esc(k)}</span><b>${esc(v)}</b>`).join("")}
-              <span>${r.turbo ? "Accuracy target" : "Target"}</span><b>${r.target == null ? "–" : r.target + "%"}</b>
-              <span>Try today</span><b>#${r.attempt}</b>
-              <span>Best today</span><b>${r.bestToday}%</b>
-              <span>Time taken</span><b>${r.durationSec}s</b>
-              <span>Date</span><b>${esc(when)}</b>
-              <span>Check code</span><b class="code">${r.code}</b>
-            </div>
+${window.TenXApp ? "" : meta}
           </section>
           <section class="panel">
-            <h3 style="margin:0 0 8px;color:var(--blue)">How you did</h3>
+            <div class="actions">
+              <button class="btn green" id="rAgain">Play again</button>
+              ${SOLO ? "" : `<button class="btn ghost" id="rHome">All games</button>`}
+            </div>
+            <h3 style="margin-top:22px">Round by round</h3>
             <table class="rounds-table"><thead><tr><th>Round</th><th>Details</th><th>Score</th></tr></thead>
               <tbody>${r.rounds.map((x) => `<tr><td>${esc(x.label)}</td><td class="muted">${esc(x.detail || "")}</td><td><b>${Math.round(x.pct)}%</b></td></tr>`).join("")}</tbody>
               <tfoot><tr><td colspan="2"><b>Total</b></td><td><b>${r.scorePct}%</b></td></tr></tfoot></table>
             ${r.note ? `<p class="muted" style="margin:10px 0 0">${esc(r.note)}</p>` : ""}
+            ${window.TenXApp ? meta : ""}
             ${WELL.dailyNudgeMinutes && minutesToday() >= WELL.dailyNudgeMinutes ? `<p class="rest-note">🌙 You've practised ${Math.round(minutesToday())} minutes today. Brilliant! Time to rest your brain.</p>` : ""}
             ${window.TenXApp ? "" : `<p class="muted" style="margin:14px 0 0">📸 Playing at home? Take a screenshot of the score card and send it to your teacher.</p>`}
-            <div class="actions">
-              ${SOLO ? "" : `<button class="btn ghost" id="rHome">All games</button>`}
-              <button class="btn green" id="rAgain">Play again ↻</button>
-            </div>
           </section>
         </div>`;
       app.appendChild(wrap);

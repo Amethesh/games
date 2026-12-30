@@ -1,9 +1,9 @@
 /* Students page (people.html). */
 .pp-tabs { display: flex; gap: 8px; margin: 4px 0 14px; }
-.pp-tabs button { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 999px; border: 2px solid rgba(11,77,162,.2); background: #fff; color: var(--blue); cursor: pointer; }
+.pp-tabs button { font: inherit; font-weight: 700; padding: 10px 18px; border-radius: 14px; border: 3px solid var(--bg-2); background: #fff; color: var(--blue); cursor: pointer; }
 .pp-tabs button[aria-selected="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
 .pp-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
-.pp-bar input[type="search"], .pp-bar select, .pp-dlg input:not([type="checkbox"]), .pp-dlg select, .pp-dlg textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(11,77,162,.2); background: #fff; color: var(--ink); }
+.pp-bar input[type="search"], .pp-bar select, .pp-dlg input:not([type="checkbox"]), .pp-dlg select, .pp-dlg textarea { font: inherit; font-size: 1rem; padding: 10px 12px; border-radius: 12px; border: 3px solid var(--bg-2); background: #fff; color: var(--ink); }
 .pp-bar input[type="search"] { flex: 1 1 200px; max-width: 320px; }
 .pp-bar select { max-width: 220px; }
 .pp-off { display: flex; gap: 6px; align-items: center; font-weight: 600; color: var(--ink-soft); }
@@ -18,7 +18,7 @@
 .pp-table tr.off td { color: var(--ink-soft); }
 .pp-link { font: inherit; font-weight: 700; border: 0; background: none; padding: 0; color: var(--blue); cursor: pointer; text-align: left; }
 .pp-link:hover { text-decoration: underline; }
-.pp-pill { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: .82rem; font-weight: 700; background: #fff4dc; color: #7a4e00; }
+.pp-pill { display: inline-block; padding: 1px 10px; border-radius: 14px; font-size: .82rem; font-weight: 700; background: #fff4dc; color: #7a4e00; }
 .pp-pill.off { background: #eceff5; color: var(--ink-soft); }
 .pp-pages { display: flex; gap: 12px; align-items: center; justify-content: center; margin-top: 14px; color: var(--ink-soft); font-weight: 600; }
 .pp-pages .btn { padding: 8px 14px; font-size: .95rem; }

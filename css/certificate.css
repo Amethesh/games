@@ -4,10 +4,10 @@
 @font-face { font-family: "Noto Serif 10X"; src: url("../assets/fonts/noto-serif-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62.5% 100%; font-display: block; }
 
 .ct-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px 14px; align-items: end; margin-bottom: 16px; }
-.ct-form label { display: grid; gap: 4px; font-weight: 700; font-size: .8rem; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+.ct-form label { display: grid; gap: 4px; font-weight: 700; font-size: 1rem; color: var(--ink-soft); }
 .ct-form input, .ct-form select, .ct-form output {
   font: inherit; font-size: 1rem; text-transform: none; letter-spacing: 0; color: var(--ink);
-  padding: 9px 12px; border-radius: 12px; border: 2px solid rgba(11,77,162,.2); background: #fff; min-width: 0; width: 100%;
+  padding: 9px 12px; border-radius: 12px; border: 3px solid var(--bg-2); background: #fff; min-width: 0; width: 100%;
 }
 .ct-form output { background: var(--bg-1); border-color: transparent; font-weight: 800; color: var(--blue); }
 .ct-form .wide { grid-column: span 2; }
