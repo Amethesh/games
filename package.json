@@ -5,6 +5,7 @@
   "description": "Only for local development and tests. The site itself is plain HTML/CSS/JavaScript and needs no npm packages.",
   "scripts": {
     "start": "python3 tools/build_site.py --local && python3 -m http.server 3000 -d dist",
+    "local:admin": "node supabase/tests/make-admin.mjs",
     "test:marking": "node supabase/tests/marking.test.mjs",
     "test:api": "node supabase/tests/api.test.mjs",
     "test:pages": "node supabase/tests/pages.test.mjs"

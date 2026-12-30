@@ -71,10 +71,13 @@ npm install
 npx supabase start
 ```
 ```bash
+npm run local:admin
+```
+```bash
 npm start
 ```
 
-Then open http://localhost:3000. Tests (the first needs nothing running, the last also needs Playwright):
+Then open http://localhost:3000 and log in as `ADMIN` with password `admin-1234` (this login exists only on your computer). Tests (the first needs nothing running, the last also needs Playwright):
 
 ```bash
 npm run test:marking

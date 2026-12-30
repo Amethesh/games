@@ -22,7 +22,8 @@ FOLDERS = ["games", "css", "js", "assets"]   # plus the pages (*.html) of the ma
 
 def local_config():
     """js/config.js with the address and the public key of the Supabase running on this computer."""
-    out = subprocess.run(["npx", "supabase", "status", "-o", "json"], cwd=ROOT, capture_output=True, text=True)
+    out = subprocess.run(["npx", "supabase", "status", "-o", "json"], cwd=ROOT, capture_output=True, text=True,
+                         shell=sys.platform == "win32")
     try:
         s = json.loads(out.stdout[out.stdout.index("{"):])
     except ValueError:

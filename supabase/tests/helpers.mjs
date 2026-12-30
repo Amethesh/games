@@ -2,8 +2,14 @@
 import { execFileSync } from "node:child_process";
 import { createClient } from "@supabase/supabase-js";
 
-const status = JSON.parse(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
-  .split("\n").filter((l) => l.startsWith("{") || l.startsWith(" ") || l.startsWith("}")).join("\n"));
+let status;
+try {
+  status = JSON.parse(execFileSync("npx", ["supabase", "status", "-o", "json"], { encoding: "utf8", shell: process.platform === "win32", stdio: ["ignore", "pipe", "ignore"] })
+    .split(/\r?\n/).filter((l) => l.startsWith("{") || l.startsWith(" ") || l.startsWith("}")).join("\n"));
+} catch (e) {
+  console.error("Supabase is not running here. Start Docker, then: npx supabase start");
+  process.exit(1);
+}
 export const URL_ = status.API_URL, KEY = status.PUBLISHABLE_KEY || status.ANON_KEY;
 if (!/127\.0\.0\.1|localhost/.test(URL_)) throw new Error("These tests only run against a local Supabase.");
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
