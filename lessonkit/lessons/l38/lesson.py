@@ -52,7 +52,7 @@ LINES = {
 CLIP_LINES = {
     "teju1": ("Teju", "Three hundred nineteen students pay fifty-six dollars each. Total?",
               "319 students pay $56 each. Total?", 1),
-    "teju2": ("Teju", "Seventeen thousand eight hundred sixty-four dollars!", "$17,864!", 2),
+    "tenex2": ("Tenex", "Seventeen thousand eight hundred sixty-four dollars!", "$17,864!", 2),
     "saira3": ("Saira", "Times fifty-six? That's hard!", "Times 56? That's hard!", 3),
     "tenex4": ("Tenex", "Fifty-six is seven times eight!", "56 is 7 × 8!", 4),
 }
