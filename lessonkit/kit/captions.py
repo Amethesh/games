@@ -117,7 +117,39 @@ def _trail(w):
     m = re.search(r"[.,!?:;]+$", w)
     return m.group(0) if m else ""
 
+_NUMW = set(UNITS) | set(TENS) | {"hundred", "thousand", "million", "billion", "and"}
+_INTL = re.compile(r"(international way, that's )([a-z ,-]+?)([.!?])", re.I)
+
+
+def _intl_value(words):
+    """'one million, one hundred and fifty-two thousand, two hundred and fifty' -> 1152250 (None if not a number)."""
+    total = cur = 0
+    ws = words.replace(",", " ").replace("-", " ").lower().split()
+    if not ws or any(w not in _NUMW for w in ws):
+        return None
+    for w in ws:
+        if w in UNITS:
+            cur += UNITS[w]
+        elif w in TENS:
+            cur += TENS[w]
+        elif w == "hundred":
+            cur *= 100
+        elif w in ("thousand", "million", "billion"):
+            total += cur * {"thousand": 10 ** 3, "million": 10 ** 6, "billion": 10 ** 9}[w]
+            cur = 0
+    return total + cur
+
+
+def _intl(text):
+    """The international reading of an answer keeps international commas: 1,152,250, not 1,52,000, 250."""
+    def sub(m):
+        v = _intl_value(m.group(2))
+        return m.group(1) + ("{:,}".format(v) if v is not None else m.group(2)) + m.group(3)
+    return _INTL.sub(sub, text)
+
+
 def convert(text):
+    text = _intl(text)
     toks = text.split()
     out = []
     i = 0
