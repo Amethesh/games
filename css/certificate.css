@@ -15,6 +15,16 @@
 .ct-note { grid-column: 1 / -1; margin: 0; color: var(--ink-soft); font-weight: 600; }
 .ct-note:empty { display: none; }
 .ct-note.warn { color: #8a5a00; }
+#fNo[readonly] { background: var(--bg-1); border-color: transparent; font-weight: 700; }
+.ct-view { display: none; justify-content: center; margin: 0 0 14px; }
+body.view-only .ct-view { display: flex; }
+.ct-given { margin-top: 18px; }
+.ct-given[hidden] { display: none; }
+.ct-given h2 { margin-top: 0; color: var(--blue); }
+.ct-scroll { overflow-x: auto; }
+.ct-given table { width: 100%; border-collapse: collapse; }
+.ct-given th, .ct-given td { text-align: left; padding: 9px 8px; border-bottom: 1px solid rgba(11,77,162,.1); white-space: nowrap; }
+.ct-given .linkbtn { font: inherit; font-weight: 700; border: 0; background: none; color: #b3261e; padding: 0; cursor: pointer; }
 @media (max-width: 520px) { .ct-form .wide { grid-column: auto; } }
 
 .ct-frame { position: relative; width: 100%; aspect-ratio: 2000 / 1414; overflow: hidden; border-radius: 10px; box-shadow: var(--shadow-lg); background: #fff; }
@@ -76,14 +86,14 @@
   color: #a85400; background: rgba(255,255,255,.92); padding: 30px; border-radius: 30px; border: 4px dashed #e0a419; }
 
 /* Server / email rendering: certificate.html?view=1&… shows only the certificate */
-body.view-only .topbar, body.view-only .ct-form, body.view-only .footer-note { display: none; }
+body.view-only .ct-form, body.view-only .footer-note { display: none; }
 body.view-only .wrap { max-width: none; padding: 0; }
 body.view-only .ct-frame { border-radius: 0; box-shadow: none; }
 
 @page { size: A4 landscape; margin: 0; }
 @media print {
   html, body { background: #fff !important; min-height: 0; }
-  .topbar, .ct-form, .footer-note { display: none !important; }
+  .topbar, .ct-form, .ct-view, .ct-given, .user-menu, .footer-note { display: none !important; }
   .wrap { padding: 0 !important; max-width: none !important; }
   .ct-frame { width: 297mm !important; height: 209.5mm !important; aspect-ratio: auto; box-shadow: none !important; border-radius: 0 !important; }
   .cert { transform: scale(0.5612) !important; }

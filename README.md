@@ -2,7 +2,91 @@
 
 Short, child-friendly brain-training games (ages 5–15) that feed into the **Whole Brain Score** alongside FastMath.
 
-Plain HTML/CSS/JavaScript: no build step and no server code. You can upload the folder to any web host, or open `index.html` from a local web server.
+Students, teachers and admins **log in with an ID** (S1001, T1001 …). Every game, exam and certificate is stored in **Supabase** (database, logins and two small server functions). The pages are plain HTML/CSS/JavaScript without a framework.
+
+**First time? Start with [Setting up](#setting-up).**
+
+| Who | Can do |
+|---|---|
+| **Student** | play, see their own progress, take practice papers, take a final exam once the teacher opens it, open their certificates |
+| **Teacher** | the same for *their own* students: add and edit them, new passwords, progress, open and mark exams, certificates |
+| **Admin** | everything, for every student, and adds teachers and admins |
+
+| Page | For |
+|---|---|
+| `index.html` | the hub: games for students, tools for staff |
+| `people.html` | **Students**: find, add one or a whole class, edit, new password, switch off |
+| `dashboard.html` | weekly progress, pause weeks, opening the final exam |
+| `exam.html` | exams and practice papers; `?review=1` = results and marking |
+| `certificate.html` | giving certificates |
+| `verify.html` | anyone can check a certificate number (no login) |
+
+## Setting up
+
+Do these once, in this order. It uses the same Supabase project as the old website; it only **adds** tables (`profiles`, `game_results`, `pause_weeks`, `exam_access`, `exam_attempts`, `certificates`) and leaves the old ones alone.
+
+1. **Back up first.** Supabase → Database → Backups.
+2. **Make the tables.** Supabase → SQL Editor: paste `supabase/migrations/20261230060000_student_platform.sql` and run it once.
+3. **Put the two functions online** (accounts, and exam marking). On a computer with Node:
+   ```bash
+   npm install
+   ```
+   ```bash
+   npx supabase login
+   ```
+   ```bash
+   npx supabase functions deploy accounts exams --project-ref vnwacjzpzyblrvastejt
+   ```
+   They need no extra keys: Supabase gives them what they need. Do **not** run `supabase config push`: it would overwrite the settings the old website uses.
+4. **Connect the pages.** Supabase → Project Settings → API keys: copy the **publishable** key (`sb_publishable_…`, or the older `anon` key) into `key` in `js/config.js`. Never the secret / `service_role` key.
+5. **Bring over the old logins.** Run `supabase/import_old_accounts.sql` in the SQL Editor. Admins, teachers and students keep their old ID and password. It can be run again later and only adds who is missing; it ends with a list of anyone it could not bring over.
+6. **Allow a whole classroom to log in.** Supabase → Authentication → Rate Limits: raise *sign ups and sign ins* (30 per 5 minutes per internet address is too few for a class sharing one Wi-Fi), e.g. to 300.
+7. **Publish.** In Vercel, import this repository; `vercel.json` has the settings. On another host: run `python3 tools/build_site.py` and upload the folder **`dist/`**, never the whole repository, because `data/` and `supabase/` contain the exam answers.
+8. **Try it.** Log in as an admin → **Students** → add a test student → log in as that student in a private window. If a *new* student cannot log in while old ones can, the old project's `custom_access_token_hook` (Authentication → Hooks) is refusing people who are not in the old tables; it has to let them through.
+
+The QR codes on certificates open `verifyUrl` in `js/scoring-config.js` (`https://the10xschool.com/verify/…`). They work once this site is on that address, or once that address forwards `/verify/<number>` to `verify.html?no=<number>` here.
+
+### Accounts
+
+- **The school makes the accounts.** The ID and a first password are made automatically; staff copy or print the slip and hand it over. At the first login the student chooses their own password.
+- **Forgot the password:** Students → the name → **New password**. **Left the school:** **Switch off this login** (results are kept).
+- **Messy old IDs:** **Give a new ID** changes an old ID to a clean one (S1001 …). The password stays. The old ID stops working on the old website too.
+- A teacher sees only students whose **Teacher** is set to them.
+
+### How it works
+
+- `js/app.js` runs first on every page: it checks the login, then starts the page's own scripts (`type="tenx/app"`). Finished games go into an outbox on the device and are then sent, so a lost connection loses nothing.
+- **The database decides who may read or change what** (row level security in the migration), not the pages.
+- `supabase/functions/accounts` makes and changes logins. `supabase/functions/exams` hands out the questions, marks the papers and keeps the answers away from the browser.
+- Game scores are worked out in the browser and then saved, so a clever child could send a made-up score. Final exams are marked on the server.
+
+### Trying changes on your own computer
+
+Needs Docker, Node and Python. This uses a separate, empty database; the real one is never touched.
+
+```bash
+npm install
+```
+```bash
+npx supabase start
+```
+```bash
+npm start
+```
+
+Then open http://localhost:3000. Tests (the first needs nothing running, the last also needs Playwright):
+
+```bash
+npm run test:marking
+```
+```bash
+npm run test:api
+```
+```bash
+npm run test:pages
+```
+
+After changing a function's code or the migration: `npx supabase stop --no-backup`, then `npx supabase start` (this empties the local database).
 
 ## Games status
 
@@ -85,7 +169,7 @@ FastMaths starts with **Your programme**, then **level → lesson → number of 
 - Seconds per question apply to Medium questions; others are scaled (Super Easy 0.6×, Easy 0.8×, Hard 1.3×, Super Hard 1.6×).
 - **Turbo = weighted accuracy × speed level.** Weighted accuracy = weight of the correct answers ÷ weight of all questions in that quiz (Super Easy 1 … Super Hard 2), so it is fair whatever mix comes up; speed level = 50% at 25 s … 100% at 5 s. Turbo is 0 below 60% accuracy.
 - Answers: fractions in simplest form with mixed and improper together (`1 2/3 = 5/3`); remainders as `98 R 2`; imperfect square roots as working and simplified form (`56 36/112 = 56 9/28`); decimals exactly as written; "Check with Beejank" questions have two choices.
-- **A logged-in child's own programme** comes from the website (see below) and is locked. A teacher link with `program=vedic` or `program=m3` sets the quiz programme; when it differs from the child's own programme the quiz is a **proficiency check**: shown on the result card and dashboard, **not** counted in the Whole Brain Score.
+- **A logged-in child's own programme** comes from their account (Students page) and is locked. A teacher link with `program=vedic` or `program=m3` sets the quiz programme; when it differs from the child's own programme the quiz is a **proficiency check**: shown on the result card and dashboard, **not** counted in the Whole Brain Score.
 - Teacher links, e.g. `games/fast-maths.html?program=m3&level=Explorer&lesson=4&only=1&questions=20&seconds=10&target=70&turbo=50`. The hub link builder and the start-screen share box both offer these options.
 
 ### M³ Genius questions
@@ -116,7 +200,7 @@ This rebuilds `js/data/fast-maths-bank.js` (questions, answers and look-alike wr
 
 A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=hard&questions=20&seconds=10&target=60&turbo=50`. Teachers can make one from the hub's link builder, or from the "Teachers: share a link with these settings" box on the FastMaths start screen.
 
-**Links only work for students once the games are on a public website.** Set `siteUrl` in `js/scoring-config.js` to that address (e.g. `https://www.the10xschool.com/brain-games/`) so every copied link points there.
+Students who open a link log in first and then land on that game. **Links only work once the games are on a public website.** Set `siteUrl` in `js/scoring-config.js` to that address (e.g. `https://www.the10xschool.com/brain-games/`) so every copied link points there.
 
 ## Weekly progress dashboard
 
@@ -131,24 +215,28 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
   - **FastMaths score = Accuracy + 20% × Turbo × ramp**, never above 100 and never below Accuracy (`fastMathsTurboBonus`). The ramp phases the bonus in: nothing at 60% Accuracy, full from 80%. So accuracy comes first, speed is rewarded once accuracy is solid, and rushing at fast settings barely pays. Examples: 60% at Super Easy/20 s → 60; 75% at Medium/10 s → 81; 65% rushing at Super Hard/5 s → 68; 90% at Hard/10 s → 100. The FastMaths result card shows the value as "Counts in Whole Brain Score as".
   - If a child has no FastMaths (or no Brain Games) score yet, the Whole Brain Score uses the part that exists and is marked with `*`.
   - Results saved under the old name (`quickMaths`) are counted as FastMaths.
-- **Where results come from:** this device; result files imported with "Import results" (children press "Export results file" on the hub and send the file); and, once the website stores results, the URL in `resultsUrl` (must return a JSON array of result records). "Show sample data" shows made-up students so the layout can be seen before real results exist.
+- **Where results come from:** the database. Teachers see their own students, admins everyone (with a teacher filter), a student only their own page. "Show sample data" shows made-up students so the layout can be seen before there are real results.
+- **Pause weeks** (school exams, holidays) are set for the whole school by an admin, or for a class or one student by their teacher.
+- **Opening the final exam:** choose the student → *Final exam readiness* → **Open the final exam**. It closes by itself when the student hands it in.
 
 ## Final exams and practice papers
 
-`exam.html` (hub: **📝 Exams & practice**) has the M³ Genius final exam for Beginner, Mover, Explorer, Builder, Master and Challenger, and the **practice papers** for each level: **Revision 1**, **Revision 2** and the **Model exam**, all from the Google Forms. Share a link with the level, paper and name filled in, e.g. `exam.html?level=Explorer&name=Aarav` (final) or `exam.html?level=Explorer&paper=Model&name=Aarav`.
+`exam.html` (hub: **📝 Exams & practice**) has the M³ Genius final exam for Beginner, Mover, Explorer, Builder, Master and Challenger, and the **practice papers** for each level: **Revision 1**, **Revision 2** and the **Model exam**, all from the Google Forms. Share a link with the level and paper filled in, e.g. `exam.html?level=Explorer` (final) or `exam.html?level=Explorer&paper=Model`.
+
+- **The final exam is locked** until the teacher opens it for that student and level.
 
 - **Practice papers** never count as the exam result and get no certificate. They can be taken as often as the child likes, and the result page shows **every question with the right answer** (the final exam never does).
 - **For the child:** choose the level and the paper, then answer one question at a time with Back / Next, or tap a question number to jump. 🚩 marks a question to check later. Before handing in, a check screen lists unanswered and flagged questions.
 - **No time limit.** The form's time (40 min to 1 hour) is shown as a guide; the time taken is recorded (only while the page is open).
 - **No copying the questions** (every paper): the sums can't be selected, copied, dragged or long-pressed, and right-click is off on the question card; anything copied anyway pastes as "Exam question – please work it out yourself 🙂". The answer boxes work as usual. This stops copy-and-paste into a search, not a child typing the sum into a calculator or using a second device.
 - **Leaving the exam** (final exams only): switching to another tab, app or window is recorded with the time, how long and which question was on screen, and the child sees "You left the exam. Your teacher can see this." when they come back. Closing the page and opening the exam again later is recorded as "closed". The teacher sees it on the result ("Left the exam 2 times (1 min 5 s) – on Q12, Q18", with each time listed), as a 👀 badge in the results list and on the dashboard. It never changes the marks. Short switches under 1 second are not counted. Saved in the result as `leaves: [{at, sec, q, closed?}]`.
-- **Saves itself** after every answer. Closing the page loses nothing: the start screen offers **Carry on** (or Start again).
+- **Saves itself** after every answer, on the device and in the database. Closing the page loses nothing: the start screen offers **Carry on** (or Start again), on another device too.
 - **First attempt is official** (`exams.firstAttemptOfficial`). Later attempts are marked Practice. The teacher can make any attempt the official one.
 - **The child sees** the score, marks, and how many were right in each part, **never the correct answers**. A check code (like the games) is fixed when the exam is handed in.
 - **Answer types:** numbers (spaces, commas, $ / ₹ and units like "grams" are ignored; divisions have Answer + Remainder boxes, e.g. 7 R 32, except dividing by 25, 50 or 125, which is answered as a decimal; fractions are written as a fraction or a mixed number, e.g. 31/24 or 1 7/24; square roots as the number), multiple choice, pictures (colour squares, the maze, emoji drawings), true / false (Beejank: May be correct / Wrong), the number grids (tap a letter, then its number; 1 mark per letter), fill in the blank and short answers (small spelling slips accepted, plus the extra answers in "Also accept"; "any 2 of: Bharati / Bharathi, Krishna, Tirthaji / Tirtha" in "Also accept" means at least 2 of those parts in any order, each with its own spellings, and "any 1 of: Sharing" means any answer with that word), and written answers for the teacher.
 - **Memory questions** have no study screen: the child recalls the workbook lists with the technique from class. Peg questions show the peg pictures: 1 arrow and 2 hanger are the school's own pictures (written `⬆️` and `[hanger]` in the workbook, because there is no hanger emoji and 🪝 is a hook), then 3 🦋, 4 ⛵, 5 🐟, 6 🤡, 7 🏁, 8 🕷️, 9 🍦, 10 🍽️.
-- **Teacher review** (`exam.html?review=1`, or **📝 Exam results** on the hub and the dashboard): every attempt on this device; each answer next to the correct one (red = wrong); marks for written answers; **Mark right / Mark wrong** for anything the app marked unfairly; **🎓 Certificate** opens the certificate already filled in, once the attempt is official, fully marked and at least 70%. Optional PIN: `exams.teacherPin`. The dashboard's Final exam readiness card lists each child's exams.
-- **Questions and answers** come from `data/m3-final-exams-DRAFT.xlsx` (finals) and `data/m3-practice-papers-DRAFT.xlsx` (practice papers). After a change, run `python3 tools/build_exams.py` (it writes `js/data/exams-m3.js` and `js/data/practice-m3.js` and prints the marks per paper). The practice workbook and the Challenger sheet of the finals workbook are made from the Google Forms export by `python3 tools/forms_to_workbook.py`: sums are worked out by `tools/mathexpr.py`, word problems are in its `OVERRIDES` list with the working, yellow rows need checking, and grey rows wait for a picture (left out of the app until the picture is added). Running it again replaces the practice workbook and the Challenger sheet, so make lasting changes in `OVERRIDES`. **Marks** (column I) are copied from the Google Forms (finals 50 / 50 / 50 / 60 / 60 / 60; the school added sums to the Beginner, Mover and Explorer finals on 9 Dec 2026 so they are 50 each, and 2 Vedic Maths sums to the Master final (Q39–40) on 10 Dec 2026 so it is 60; their Google Forms need the same sums): empty = 1 mark (grids: 1 per letter); the Master mind map is 5 marks, worked out from the form total because the export can't read upload marks. The export itself is kept in `data/google-forms-answer-keys-2026-12-09.xlsx` (24 forms: the final, model and revision tests for Beginner to Challenger). To copy the answer keys, marks and pictures straight out of the Google Forms, use the Apps Script in `tools/google-forms/` (step-by-step guide in its README).
+- **Teacher review** (`exam.html?review=1`, or **📝 Exam results** on the hub and the dashboard): every paper of the teacher's students, or everyone's for an admin; each answer next to the correct one (red = wrong); marks for written answers; **Mark right / Mark wrong** for anything the app marked unfairly; **🎓 Certificate** opens the certificate already filled in, once the attempt is official, fully marked and at least 70%. The dashboard's Final exam readiness card lists each child's exams.
+- **Questions and answers** come from `data/m3-final-exams-DRAFT.xlsx` (finals) and `data/m3-practice-papers-DRAFT.xlsx` (practice papers). After a change, run `python3 tools/build_exams.py` (it writes `bank-finals.js` and `bank-practice.js` in `supabase/functions/exams/` and prints the marks per paper), then put the function online again: `npx supabase functions deploy exams --project-ref vnwacjzpzyblrvastejt`. The practice workbook and the Challenger sheet of the finals workbook are made from the Google Forms export by `python3 tools/forms_to_workbook.py`: sums are worked out by `tools/mathexpr.py`, word problems are in its `OVERRIDES` list with the working, yellow rows need checking, and grey rows wait for a picture (left out of the app until the picture is added). Running it again replaces the practice workbook and the Challenger sheet, so make lasting changes in `OVERRIDES`. **Marks** (column I) are copied from the Google Forms (finals 50 / 50 / 50 / 60 / 60 / 60; the school added sums to the Beginner, Mover and Explorer finals on 9 Dec 2026 so they are 50 each, and 2 Vedic Maths sums to the Master final (Q39–40) on 10 Dec 2026 so it is 60; their Google Forms need the same sums): empty = 1 mark (grids: 1 per letter); the Master mind map is 5 marks, worked out from the form total because the export can't read upload marks. The export itself is kept in `data/google-forms-answer-keys-2026-12-09.xlsx` (24 forms: the final, model and revision tests for Beginner to Challenger). To copy the answer keys, marks and pictures straight out of the Google Forms, use the Apps Script in `tools/google-forms/` (step-by-step guide in its README).
 - **Pictures:** the maze is the original; the Beginner object choices use the workbook's Memory Boost drawings (`assets/exams/m3-beginner-*.png`), all in one dark colour so the colour questions don't give the answer away. Peg sums use the school's peg key (1 arrow and 2 hanger are the school's pictures, `assets/exams/peg-*.png`; 3 🦋, 4 ⛵, 5 🐟, 6 🤡, 7 🏁, 8 🕷️, 9 🍦, 10 🍽️). The Explorer revision 2 and model "Memory Maths" sums are the forms' own, typed in from the pictures the school sent (9 Dec 2026).
 - **Series sums that stop on an odd one out** (Challenger final 38 and 39, e.g. "34 + 36 … + 83"): the school's method is to add up to the next number in the series (84) and take away 1, so 1533 and 9580.
 - **Not in the offline app yet:** photo upload (the Master mind map is shown on paper and marked by the teacher), and 10X Smart Maths exams (add a workbook in the same layout).
@@ -157,10 +245,10 @@ A teacher link can fix the settings: `games/fast-maths.html?level=3&complexity=h
 
 `certificate.html` (linked from the hub) makes the **certificate of completion** for a level, in the school's design (A4 landscape): the child's name, the level badge and graduation cap, "Level of M³ Genius Program / 10X Smart Maths with … Grade at The 10X School, Madurai, India", the date, the founder's signature and a **QR code**.
 
-- **Teachers:** type the name, programme, level, Final exam score and date, then **Print / Save as PDF**. The grade is worked out from the score. Below the pass mark (70%) there is no certificate, only a "keep practising" note.
+- **Teachers:** choose the student (or open it from a marked exam, already filled in), check the level, Final exam score and date, then **Give & print**. The certificate is stored, the student finds it on their hub, and the list below the form shows every certificate given, with **Withdraw**. The grade is worked out from the score. Below the pass mark (70%) there is no certificate, only a "keep practising" note.
 - **Settings** (`certificate` in `js/scoring-config.js`): pass mark, grade table (confirmed by the school: A+ 95, A 90, B+ 85, B 80, C+ 75, C 70; below 70 no certificate), brands and signers (below), `verifyUrl`, and per level the badge and cap artwork. **M³ Genius**: all 9 level logos are in (`logo-m3-*.png`); the level name arches over the logo in the level's colours (`colors`), shrinking to fit long names like Grandmaster. **10X Smart Maths**: a striped letter logo per level with the level name under it in the letter's colour (`below`): F (Fundamental) and S (Strategist) are drawn by `tools/make_letter_logos.py` in the style of the school's letters; A (Accelerator), M (Master) and G (Grand Master) are the school's Vedic letters. The old Vedic levels (Basics, Advanced, Grandmaster) stay in the settings with `old: true`, so certificates already given still open, but are not offered. Levels without any artwork show the level name in a frame. **Graduation caps** are coloured per level: M³ Genius caps in the main colour of the level's logo with a second logo colour for the band and tassel; Smart Maths caps in the letter's colour with a lighter shade for the band and tassel. To change a colour, edit `tools/make_caps.py` and run `python3 tools/make_caps.py` (it repaints `cap-steel.png`).
 - **Partner (LTP) and trainer:** the admin picks the **Partner** (The 10X School or a licensed teaching partner such as Beads & Brain) and, if a trainer taught the child, the **Trainer**. A partner's certificate has its own logo (top right), "at …" line (e.g. Beads & Brain LLC, USA), watermark and footer (website, phone), plus "Powered by The 10X School, India" and the seal with the 10X head. The partner's **founder always signs** on the left (Karthik Subramanian for The 10X School, Devisri for Beads & Brain). A chosen trainer **signs as well**, on the right, and the date then moves under the certificate number; "<founder> only" (or the founder as trainer) gives one signature. Only the chosen partner's trainers are listed. The choice is remembered on that computer and is part of the link (`brand=10x&signer=minu`; `signer=` empty = founder only), so the website can send it too. Add partners in `certificate.brands` (with `founder`) and trainers in `certificate.signers` (name, role, signature file, which partners they sign for); a trainer without a signature file gets their name and role only. Signatures: a transparent PNG in `assets/certificate/` (e.g. `sig-karthik.png`), about 400 × 200 px.
-- **Certificate number and QR code:** the QR code opens `verifyUrl` + the certificate number (e.g. `https://the10xschool.com/verify/M3-BEG-2611-K3F9`). Numbers are programme-level-YYMM-code; the 4-letter code avoids 0/O and 1/I/L so it can be read out. Until the website issues numbers, the page makes one from the details; keep a register of the certificates you give out.
+- **Certificate number and QR code:** the QR code opens `verifyUrl` + the certificate number (e.g. `https://the10xschool.com/verify/M3-BEG-2611-K3F9`). Numbers are programme-level-YYMM-code; the 4-letter code avoids 0/O and 1/I/L so it can be read out. The database gives each certificate its number when it is given, and printing the same one again keeps it. `verify.html` shows the name, programme, level, grade and date, or that it was withdrawn or does not exist.
 - **Artwork** is in `assets/certificate/`: the background, swirls, logo, signature and seal were cut from the school's sample certificates; badges and caps likewise. Replace any file with a clean export from the original design to sharpen it (same size and position). Fonts: Cinzel Decorative (name) and Noto Serif (text), SIL Open Font License. QR codes: qrcode-generator by Kazuhiko Arase (MIT), `js/vendor/qrcode.js`. The background (`background-plain.jpg`) has no logo, signature or footer text; these are separate layers, cut from the original artwork and the school's blank Beads & Brain certificate by `tools/make_certificate_layers.py`; the 10X logo, and the sizes and places of the logo, signature and signer lines, follow the school's blank 10X certificate. Partner certificates also get the seal with the 10X head (`seal-10x-head.jpg`) and the "Powered by The 10X School, India" artwork (`powered-by-10x.jpg`) from that blank.
 
 ## New student applications
@@ -174,7 +262,7 @@ New students apply on the school website: **https://www.the10xschool.com/applica
 - **Weekly mission** (hub): one FastMaths game plus one game from each Brain Games area that has games. That is all a child needs each week (about 45 minutes). Each area's button opens the game in that area the child has not played for the longest, so the mission alone brings up every game at least once in 4 weeks. The card shows what is done, the minutes practised this week, and "Mission complete!" when finished; extra play is just for fun. Settings: `weeklyMission`.
 - **Every game once a month** (`reminders`): a rolling 4-week check, because a game a child skips may be one they find too hard, too easy or boring. On the hub, a game not played for 2 weeks gets an amber "Last played 2 weeks ago" badge; after 4 weeks a red "Not played for 4 weeks" badge, and it joins **Games waiting for you** under the mission (never-played games first). The dashboard shows a **Not played (4 wks)** count per child in the class table (hover for the names) and an **Every game once a month** card on each child's page. A fortnight was too short: one game per area each week is 12 Brain Games in 2 weeks, fewer than the 18 games. Messages outside the app (phone, email) need the website (see the developer section).
 - **Gentle daily limit:** after 20 minutes of play in a day (`wellbeing.dailyNudgeMinutes`), the next game start shows a friendly "time to rest" message once that day. "One more game" still works; it never blocks.
-- **Pause weeks** (dashboard): a teacher marks a week as a pause for one child or the whole class (school exams, holidays). Pause weeks don't count in averages, the mission habit, or the 4-week carry of area scores. Stored on this device for now; the website should store them once it collects results.
+- **Pause weeks** (dashboard): a teacher marks a week as a pause for one child or their whole class, an admin also for the whole school (school exams, holidays). Pause weeks don't count in averages, the mission habit, or the 4-week carry of area scores.
 - **Practice minutes** (dashboard): minutes per week per child, flagged above 90 ("a lot") or below 20 ("little").
 - **Final exam readiness** (dashboard, per child; rules confirmed for the pilot): weekly mission done in at least 8 of the last 12 non-paused weeks, and a Whole Brain Score average of at least 60 over the last 4 non-paused weeks (`eligibility`). Once on the website, also: all 10 lesson revisions and both level revisions passed (best score ≥ 70%) and the model exam taken. The teacher always decides and can enable the final for any child (override recorded with name, date and reason). Review the Whole Brain Score threshold after 4–6 weeks of pilot data.
 
@@ -184,62 +272,20 @@ Every script and stylesheet link in the pages carries a version number, e.g. `js
 (the start of the file's SHA-1). When a file changes, its number changes, so browsers load the new file
 instead of an old copy from their cache; unchanged files stay cached. **After changing any `.js` or `.css`
 file, run `python3 tools/stamp_version.py` before pushing** (`--check` only lists pages that need it).
-A website that copies these pages should copy the links with their `?v=` numbers.
+`tools/build_site.py` refreshes the numbers in `dist/` as well.
 
 ## Fonts
 
 All text uses **Roboto**, the font of www.the10xschool.com, bundled in `assets/fonts/` (SIL Open Font License) so it looks the same on every device. The only exception is the header row: page titles in the top-left corner use **Times New Roman** (like the logo), with the free look-alike TeX Gyre Termes for devices that don't have it (GUST Font License, see that folder). Code Echo keeps Atkinson Hyperlegible for its letter-and-number tiles, because that font is designed so look-alike characters (B/8, S/5, Z/2) are easy to tell apart.
 
-## Connecting to the10xschool.com (for the web developer)
+## What is saved for a game
 
-**Logged-in children.** When a logged-in child opens a game page, add this line to the page (before the game scripts), or set it from the parent page if the games are embedded:
-
-```html
-<script>window.TENX_STUDENT = { id: "S1024", name: "Riya Sharma", program: "m3" /* or "vedic" */ };</script>
-```
-
-The child's name is then filled in and locked, FastMaths uses the child's programme, and every result carries `studentId` and `enrolledProgram` (the programme at that moment; editing the programme on the website automatically starts using the new one, and the dashboard shows the change). Keep the programme out of the web address, so children cannot change it.
-
-
-Every finished game produces a result record:
-
-```json
-{
-  "type": "tenx:brain-game-result", "schema": 1, "configVersion": 5,
-  "gameId": "hideSeek", "gameTitle": "Hide & Seek", "category": "memory",
-  "measures": "Associative memory", "player": "Aarav", "target": 70,
-  "scorePct": 97, "targetMet": true, "attempt": 1, "bestToday": 97,
-  "rounds": [{ "label": "Round 1", "detail": "3 pots · 0 wrong", "pct": 100 }],
-  "raw": [ /* per-round raw data: every answer, time used, etc. */ ],
-  "startedAt": "2026-11-29T08:28:10.000Z", "finishedAt": "2026-11-29T08:28:23.000Z",
-  "durationSec": 13, "code": "SM4-MLF"
-}
-```
-
-It is delivered in three ways, so you can use whichever suits the website:
-
-- **iframe embed:** `window.parent.postMessage(record, "*")`. The website listens with `window.addEventListener("message", e => …)` and saves `e.data` against the logged-in student.
-- **Same page:** a `tenx:result` DOM event, or push a function into `TenX.reporters`.
-- **This browser:** saved under `localStorage["tenx.history"]` and shown on the hub page.
-
-Raw round data is always included, so scores can be recomputed if the scoring rules change later.
-
-**Final exams on the website.** `exam.html` sends each handed-in exam the same ways: `postMessage` to the parent page and a `tenx:exam-result` DOM event (record type `tenx:exam-result`: level, `paper` for practice papers, answers, marks per part, score, time, official/practice). On this device they are in `localStorage["tenx.exams"]` (unfinished exams in `tenx.exam.drafts`). For real exams, the website should: open the exam only when the teacher enables it, keep one official attempt per child and level, and mark on the server (the answer key in `js/data/exams-m3.js` is only lightly scrambled). `window.TENX_STUDENT` (as for the games) fills in the child's name.
-
-**Certificates by email.** When a child's Final exam is marked and the score is at least the pass mark (`certificate.passPct`): issue a certificate number, store it with the child, programme, level, score, grade and date, then open
-`certificate.html?view=1&name=…&program=m3&level=Beginner&pct=92&date=2026-11-26&no=M3-BEG-2611-K3F9`
-in headless Chrome (wait for `body[data-ready="1"]`), print it to PDF (A4 landscape, background graphics on) and email it. Add a page at `verifyUrl` + number that looks the number up and shows the child's name, programme, level, grade and date, or "not found". The grade can be passed as `grade=` instead of `pct=`.
-
-**Monthly game reminders outside the app.** The hub and dashboard already show which games a child has not played in the last 4 weeks (`reminders.everyDays`). Once results are stored on the website, a weekly job can send the same list to parents or children (email, WhatsApp, app notification): for each child, the Brain Games with no result in the last 28 days, never-played games first, with a link to each game. Send it at most once a week, for example on Monday together with the new weekly mission.
+One row in `game_results` per finished game: the student, game, score, target, time, settings and check code, and in `detail` every round and answer, so scores can be worked out again if the scoring rules change. A game page announces the result as a `tenx:result` event; `js/app.js` saves it.
 
 ## One-file copy of FastMaths (for trials)
 
-`standalone/fastmaths.html` is FastMaths in a single file: scripts, both question banks, styles, fonts and logo are all inside, and it needs no internet. Send it to students, open it in any browser, or put it on any web host as one file. Results stay in each student's browser; students send a screenshot of the score card (it has a check code). Teacher links made from its share box point to the same file with the settings locked. Rebuild after changing the game or the banks:
+`standalone/fastmaths.html` is FastMaths in a single file: scripts, both question banks, styles, fonts and logo are all inside, and it needs no internet. Send it to students, open it in any browser, or put it on any web host as one file. It has **no login and saves nothing to the database**: results stay in each student's browser; students send a screenshot of the score card (it has a check code). Teacher links made from its share box point to the same file with the settings locked. Rebuild after changing the game or the banks:
 
 ```
 python3 tools/build_standalone.py
 ```
-
-## On the website (students only)
-
-`python3 tools/export_to_website.py /path/to/10xschool` copies the hub, the games and the progress dashboard into the website's `public/games/`. Exams, answer keys, certificates, workbooks and tools stay out. The website's login check keeps the pages for logged-in students; they open at `/games`. Run it again after changing a game, then commit the website.

@@ -6,14 +6,13 @@
  *   intro screen → (practice) → 3-2-1 → play → result card.
  *
  * URL parameters (set by the teacher when sharing a link):
- *   ?name=Aarav      pre-fills the player's name
+ *   ?name=Aarav      pre-fills the player's name (one-file copy only: on the site it is the logged-in student)
  *   ?target=80       target score in %, shown on screen and on the result card
  *
  * Every finished (non-practice) game produces a result record which is
- *   1. saved in this browser's history (localStorage),
+ *   1. added to this browser's history (localStorage; js/app.js fills it with the student's games from the database),
  *   2. sent to a parent page via window.postMessage (when embedded in an iframe),
- *   3. dispatched as a "tenx:result" DOM event and passed to TenX.reporters.
- * That is the hook for connecting to the10xschool.com dashboard later.
+ *   3. dispatched as a "tenx:result" DOM event, which js/app.js listens to and saves in the database.
  */
 (function () {
   "use strict";
@@ -80,7 +79,7 @@
 
   // ---------- verification code ----------
   // A short checksum printed on the result card so teachers can spot edited screenshots.
-  // (Light-weight only; real verification happens once results are saved on the website.)
+  // (Light-weight only; on the site the result itself is saved in the database.)
   function makeCode(str) {
     let x = 0x811c9dc5;
     for (let i = 0; i < str.length; i++) { x ^= str.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; }
@@ -109,7 +108,7 @@
     const cat = window.TENX_CONFIG.categories[catKey] || { name: "", color: "#1fa39a" };
     const targetParam = params.get("target");
     const target = targetParam != null && targetParam !== "" && !isNaN(+targetParam) ? Math.max(0, Math.min(100, Math.round(+targetParam))) : null;
-    // A logged-in child (set by the website): window.TENX_STUDENT = { id, name, program }
+    // The logged-in child (set by js/app.js): window.TENX_STUDENT = { id, name, program }
     const STUDENT = window.TENX_STUDENT && window.TENX_STUDENT.name ? window.TENX_STUDENT : null;
     let player = ((STUDENT && STUDENT.name) || params.get("name") || Store.get("tenx.player", "") || "").trim().slice(0, 40);
     let runId = 0;
@@ -412,7 +411,7 @@
               <tfoot><tr><td colspan="2"><b>Total</b></td><td><b>${r.scorePct}%</b></td></tr></tfoot></table>
             ${r.note ? `<p class="muted" style="margin:10px 0 0">${esc(r.note)}</p>` : ""}
             ${WELL.dailyNudgeMinutes && minutesToday() >= WELL.dailyNudgeMinutes ? `<p class="rest-note">🌙 You've practised ${Math.round(minutesToday())} minutes today. Brilliant! Time to rest your brain.</p>` : ""}
-            <p class="muted" style="margin:14px 0 0">📸 Playing at home? Take a screenshot of the score card and send it to your teacher.</p>
+            ${window.TenXApp ? "" : `<p class="muted" style="margin:14px 0 0">📸 Playing at home? Take a screenshot of the score card and send it to your teacher.</p>`}
             <div class="actions">
               ${SOLO ? "" : `<button class="btn ghost" id="rHome">All games</button>`}
               <button class="btn green" id="rAgain">Play again ↻</button>

@@ -131,3 +131,7 @@
 .db-ready .db-actions { margin: 8px 0 0; }
 .db-prog { display: block; font-size: .78rem; color: var(--ink-soft); font-weight: 600; }
 .db-switch { margin: -6px 0 12px; padding: 8px 12px; border-radius: 12px; background: #eef1fb; }
+.db-ready select { font: inherit; padding: 7px 10px; border-radius: 12px; border: 2px solid rgba(11,77,162,.2); background: #fff; }
+.db-ready p.db-actions { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 12px 0 0; }
+.db-ready p.db-actions .db-kpi-sub { flex-basis: auto; }
+.db-open { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #effaf2; font-weight: 700; }

@@ -182,3 +182,7 @@
 .ex-badge.left { background: #8a5cd6; }
 .ex-note.ex-left ul { margin: 6px 0; padding-left: 20px; }
 .ex-note.ex-left li { margin: 2px 0; }
+.ex-mine { margin-top: 14px; }
+.ex-mine .ex-chips button { width: auto; padding: 8px 14px; border-radius: 999px; }
+.ex-todo { display: inline-flex; gap: 8px; align-items: center; font-weight: 700; color: var(--ink-soft); margin: 0 0 10px; }
+.ex-table.rv tr[tabindex]:focus-visible { outline: 3px solid var(--blue); outline-offset: -3px; }

@@ -1,171 +1,79 @@
 /*
  * The 10X School — Final exam and practice papers (exam.html).
  *
- * Papers:  for each level, the final exam (js/data/exams-m3.js) and the practice papers: revision tests 1 and 2
- *          and the model exam (js/data/practice-m3.js). Practice papers never count as the official result and
- *          show the correct answers at the end; the final exam never shows them.
+ * Papers:  for each level, the final exam and the practice papers (revision tests 1 and 2, model exam). Practice
+ *          papers never count as the official result and show the correct answers at the end; the final never does.
  *
  * Child:   choose the level → answer at their own pace (no time limit, time taken is recorded) → review → submit
- *          → score and right answers per section (never the correct answers).
- * Teacher: exam.html?review=1 → every attempt on this device, each answer next to the correct one, marks for
- *          open answers, "mark right" overrides, official/practice, and the certificate.
+ *          → score and right answers per section. The final exam only starts once a teacher has opened it
+ *          (Weekly progress → the child → Open the final exam), and closes again when it is handed in.
+ * Teacher: every attempt of their students, each answer next to the correct one, marks for open answers,
+ *          "mark right" overrides, official/practice, and the certificate.
  *
- * Progress is saved after every answer (localStorage "tenx.exam.drafts"), so closing the tab loses nothing.
- * Finished attempts: localStorage "tenx.exams". Each is also sent to a parent page (postMessage) and as a
- * "tenx:exam-result" DOM event, for the website to store and mark on its server.
+ * The questions come from the exams Edge Function (supabase/functions/exams), which also marks the papers: the
+ * answer key is never sent for a final exam. While a child works, the answers are saved on the device at once and
+ * in the database a moment later, so they can carry on after closing the page, also on another device.
  *
  * URL: ?level=Explorer  pre-selects the level · ?paper=Model (or Revision 1, Revision 2) a practice paper
- *      · ?name=Aarav  pre-fills the name · ?review=1  teacher's review
+ *      · ?student=S1001  (teachers) only this student's results
  */
 (function () {
   "use strict";
 
-  const C = window.TENX_CONFIG, EXC = C.exams || {}, CERT = C.certificate || {};
-  const { Store, Sound, makeCode } = window.TenX;
-  const BANK = (window.TENX_EXAMS || {}).m3;
-  const PRAC = (window.TENX_EXAMS || {}).m3practice || { levels: {}, version: "" };
-  const PAPER_ORDER = ["Revision 1", "Revision 2", "Model"];
-  /** The question paper: the final exam (paper "") or a practice paper ("Revision 1", "Revision 2", "Model"). */
-  const paperOf = (level, paper) => (paper ? (PRAC.levels[level] || {})[paper] : (BANK.levels || {})[level]) || null;
-  const papersOf = (level) => [...Object.keys(PRAC.levels[level] || {}).sort((a, b) => PAPER_ORDER.indexOf(a) - PAPER_ORDER.indexOf(b)),
-    ...((BANK.levels || {})[level] ? [""] : [])];
+  const C = window.TENX_CONFIG, CERT = C.certificate || {};
+  const { Store, Sound } = window.TenX;
+  const App = window.TenXApp, sb = App.sb;
+  // From the server: every paper's facts, what is open for this child, what they have in progress and have done.
+  let PAPERS = {}, OPEN = [], DRAFTS = [], DONE = [];
+  const infoOf = (level, paper) => (PAPERS[level] || {})[paper] || null;
+  const papersOf = (level) => Object.keys(PAPERS[level] || {});
   const paperName = (paper) => paper ? (paper === "Model" ? "Model exam" : paper) : "Final exam";
   const params = new URLSearchParams(location.search);
-  const STUDENT = window.TENX_STUDENT && window.TENX_STUDENT.name ? window.TENX_STUDENT : null;
   const app = document.getElementById("app");
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const DRAFTS = "tenx.exam.drafts", DONE = "tenx.exams";
+  const COPY = "tenx.exam.copy";   // the paper in progress, as last typed on this device
   const PASS = CERT.passPct ?? 70;
   const PROGRAM_NAME = (CERT.programs && CERT.programs.m3 && CERT.programs.m3.name) || "M³ Genius Program";
 
-  // ---------- answer key (scrambled by tools/build_exams.py) ----------
-  const keyCache = {};
-  function keyOf(q) {
-    if (!q.k) return null;
-    if (keyCache[q.id]) return keyCache[q.id];
-    const bin = atob(q.k), salt = BANK.salt || PRAC.salt, bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i) ^ salt.charCodeAt(i % salt.length);
-    return (keyCache[q.id] = JSON.parse(new TextDecoder().decode(bytes)));
-  }
-
-  // ---------- marking ----------
-  /** "1,300 classes" → {v:1300}; "7 R 32" → {v:7, r:32}; "31/24" or "1 7/24" → {v:1.29…, frac:true};
-   *  null when it isn't a number. */
-  function parseNum(s) {
-    const t0 = String(s ?? "").toLowerCase().replace(/[−–—]/g, "-").replace(/remainder|rem/g, "r")
-      .replace(/^\s*(rs\.?|inr)/, "").replace(/[,$₹]/g, "").trim();
-    const f = t0.match(/^(-?)\s*(?:(\d+)\s+)?(\d+)\s*\/\s*(\d+)(?:\s*[a-z.]+)*$/);
-    if (f) {
-      if (+f[4] === 0) return null;
-      const v = (f[2] ? +f[2] : 0) + (+f[3]) / (+f[4]);
-      return { v: f[1] ? -v : v, r: null, frac: true };
-    }
-    const t = t0.replace(/\s/g, "");
-    const m = t.match(/^(-?\d*\.?\d+)(?:r(\d+))?[a-z.²]*$/);
-    return m ? { v: parseFloat(m[1]), r: m[2] != null ? parseInt(m[2], 10) : null } : null;
-  }
-  const near = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
-  function numMatch(given, want) {
-    const g = parseNum(given), w = parseNum(want);
-    if (!g || !w || !near(g.v, w.v)) return false;
-    if (w.frac && !g.frac) return false;       // a fraction answer must be written as a fraction (or mixed number)
-    return (g.r || 0) === (w.r || 0);
-  }
-  const words = (s) => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[^a-z0-9]/g, "");
-  function lev(a, b) {
-    const d = Array.from({ length: b.length + 1 }, (_, i) => i);
-    for (let i = 1; i <= a.length; i++) {
-      let prev = d[0]; d[0] = i;
-      for (let j = 1; j <= b.length; j++) { const t = d[j]; d[j] = Math.min(d[j] + 1, d[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
-    }
-    return d[b.length];
-  }
-  /** Words match allowing small spelling slips: 1 letter in 5+, 2 letters in 10+. */
-  function wordMatch(given, want) {
-    const g = words(given), w = words(want);
-    if (!g || !w) return false;
-    const tol = w.length >= 10 ? 2 : w.length >= 5 ? 1 : 0;
-    return g === w || lev(g, w) <= tol;
-  }
-  /** "At least 2 parts of the name, any order": each word typed is checked against each part's spellings. */
-  function partsMatch(given, key) {
-    const typed = String(given).split(/[^A-Za-z\u00C0-\u024F]+/).filter(Boolean);
-    const hit = key.parts.filter((alts) => typed.some((t) => alts.some((w) => wordMatch(t, w))));
-    return hit.length >= key.need;
-  }
   const answered = (q, a) => {
     if (a == null) return false;
     if (q.type === "grid") return q.letters.every((L) => a[L] != null);
     if (q.type === "upload") return a === "done";
     return String(a).trim() !== "";
   };
-  /** Marks for one answer: { got, max, auto, ok } (auto: false = waiting for the teacher). */
-  function markOne(q, a, attempt) {
-    const max = q.marks, tm = attempt && attempt.teacherMarks && attempt.teacherMarks[q.id];
-    const ov = attempt && attempt.overrides && attempt.overrides[q.id];
-    if (q.type === "teacher" || q.type === "upload") {
-      if (!max) return { got: 0, max: 0, auto: false, ok: null, unmarked: false };
-      return tm != null ? { got: tm, max, auto: false, ok: tm >= max } : { got: 0, max, auto: false, ok: null, unmarked: true };
-    }
-    const key = keyOf(q);
-    let got = 0;
-    if (q.type === "grid") {
-      const right = q.letters.filter((L) => a && Number(a[L]) === key.a[L]).length;
-      got = Math.round((max * right / q.letters.length) * 100) / 100;
-    } else if (answered(q, a)) {
-      const all = [key.a, ...(key.ok || [])];
-      const ok = q.type === "number" ? all.some((w) => numMatch(a, w))
-        : q.type === "mcq" ? all.includes(a)
-        : key.parts ? partsMatch(a, key) : all.some((w) => wordMatch(a, w));
-      got = ok ? max : 0;
-    }
-    if (ov === true) got = max; else if (ov === false) got = 0;
-    return { got, max, auto: true, ok: got >= max, part: got > 0 && got < max, override: ov != null };
+  /** An attempt as the server sends it → the names used here. */
+  const toAtt = (a) => ({ id: a.id, studentId: a.student_id, player: a.player, level: a.level, paper: a.paper, examVersion: a.exam_version, official: a.official,
+    attempt: a.attempt, finishedAt: a.finished_at, activeSec: a.active_sec, answers: a.answers || {}, teacherMarks: a.teacher_marks || {}, leaves: a.leaves || [],
+    marks: +a.marks, maxMarks: +a.max_marks, scorePct: +a.score_pct, waitingMarks: +a.waiting_marks, complete: +a.waiting_marks === 0, grade: a.grade, sections: a.sections || [], code: a.code });
+  const officialOf = (level) => DONE.find((a) => a.level === level && a.official);
+  async function overview() {
+    const o = await App.call("exams", { action: "overview" });
+    PAPERS = o.papers; OPEN = o.open || []; DRAFTS = o.drafts || []; DONE = (o.done || []).map(toAtt);
   }
-  function score(level, attempt) {
-    const qs = paperOf(level, attempt.paper).questions;
-    const res = {}, sections = {};
-    let got = 0, max = 0, waiting = 0, waitingCount = 0;
-    for (const q of qs) {
-      const m = markOne(q, attempt.answers[q.id], attempt);
-      res[q.id] = m; got += m.got; max += m.max;
-      if (m.unmarked) { waiting += m.max; waitingCount++; }
-      const s = sections[q.section] || (sections[q.section] = { section: q.section, right: 0, count: 0, got: 0, max: 0, waiting: 0 });
-      if (m.max) { s.count++; s.got += m.got; s.max += m.max; if (m.unmarked) s.waiting++; else if (m.ok) s.right++; }
-    }
-    const pct = max ? Math.round((got / max) * 1000) / 10 : 0;
-    return { res, got: Math.round(got * 100) / 100, max, pct, waiting, waitingCount, sections: Object.values(sections) };
+  /** Shows what went wrong, with a way to try again. */
+  function trouble(e, again) {
+    app.innerHTML = `<section class="panel"><p class="ex-note">${esc(e.message)}</p><div class="actions"><a class="btn ghost" href="index.html">All games</a><button class="btn" id="exRetry">Try again</button></div></section>`;
+    $("#exRetry").onclick = again;
   }
-  const gradeFor = (pct) => ((CERT.grades || []).find(([min]) => pct >= min) || [null, null])[1];
-
-  // ---------- storage ----------
-  const who = (name) => (STUDENT && STUDENT.id ? "id:" + STUDENT.id : "name:" + String(name).trim().toLowerCase());
-  const draftKey = (level, name, paper) => paper ? `m3|${level}|${paper}|${who(name)}` : `m3|${level}|${who(name)}`;
-  const drafts = () => Store.get(DRAFTS, {});
-  const attempts = () => Store.get(DONE, []);
-  const saveAttempts = (list) => Store.set(DONE, list);
-  const sameChild = (a, level, name, paper = "") => a.level === level && a.program === "m3" && (a.paper || "") === (paper || "") &&
-    (STUDENT && STUDENT.id ? a.studentId === STUDENT.id : (a.player || "").trim().toLowerCase() === String(name).trim().toLowerCase());
-  const officialOf = (level, name) => attempts().find((a) => sameChild(a, level, name) && a.official);
 
   const fmtTime = (sec) => { sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s).padStart(2, "0"); };
   const fmtMins = (sec) => { const m = Math.round(sec / 60); return m < 1 ? "under a minute" : m === 1 ? "1 minute" : m + " minutes"; };
   const fmtTime24 = (iso) => new Date(iso).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
   const fmtDate = (iso) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
-  if (!BANK) { app.innerHTML = `<section class="panel">The exam questions did not load.</section>`; return; }
-  const LEVELS = [...Object.keys(BANK.levels || {}), ...Object.keys(PRAC.levels).filter((l) => !(BANK.levels || {})[l])];
-
   // =====================================================================
   // START
   // =====================================================================
-  let player = ((STUDENT && STUDENT.name) || params.get("name") || Store.get("tenx.player", "") || "").trim().slice(0, 40);
-  let level = LEVELS.includes(params.get("level")) ? params.get("level") : Store.get("tenx.exam.level", LEVELS[0]);
-  if (!LEVELS.includes(level)) level = LEVELS[0];
-  let paper = params.has("paper") ? params.get("paper") : params.get("level") ? "" : Store.get("tenx.exam.paper", "");
-  if (!papersOf(level).includes(paper)) paper = papersOf(level).includes("") ? "" : papersOf(level)[0];
+  const player = App.me.full_name;
+  let level = "", paper = "";
+  function firstChoice() {
+    const LEVELS = Object.keys(PAPERS);
+    level = [params.get("level"), Store.get("tenx.exam.level", ""), App.me.level].find((l) => LEVELS.includes(l)) || LEVELS[0];
+    paper = params.has("paper") ? params.get("paper") : params.get("level") ? "" : Store.get("tenx.exam.paper", "Revision 1");
+    if (!papersOf(level).includes(paper)) paper = papersOf(level)[0];
+  }
 
   function showStart() {
     stopClock();
@@ -175,10 +83,8 @@
         <section class="panel">
           <span class="tag" id="exTag" style="background:var(--blue)">Final exam</span>
           <h2 class="ex-h2">${esc(PROGRAM_NAME)}</h2>
-          <div class="field"><label for="exName">Your name</label>
-            <input id="exName" maxlength="40" autocomplete="off" placeholder="Type your name" value="${esc(player)}" ${STUDENT ? "readonly" : ""}></div>
           <div class="field"><label>Your level</label>
-            <div class="ex-levels" id="exLevels">${LEVELS.map((l) => `<button type="button" class="ex-level${l === level ? " on" : ""}" data-l="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>
+            <div class="ex-levels" id="exLevels">${Object.keys(PAPERS).map((l) => `<button type="button" class="ex-level${l === level ? " on" : ""}" data-l="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>
           <div class="field"><label>Paper</label><div class="ex-levels ex-papers" id="exPapers"></div></div>
           <div id="exInfo"></div>
           <div class="actions" id="exGo"></div>
@@ -193,17 +99,16 @@
             <li>Before you hand in, you can check every answer.</li>
             <li><b>Memory questions:</b> remember the list from your workbook, using the technique from class.</li>
             <li><b>Revision tests and the model exam</b> are for practice: take them as often as you like, and see the right answers at the end.</li>
-            <li>Your <b>first final exam</b> is your real score. You can take it again later for practice.</li>
+            <li><b>The final exam</b> opens when your teacher says you are ready. Your <b>first</b> one is your real score.</li>
           </ul>
         </section>
       </div>
-      <p class="ex-teacher"><a href="?review=1">Teacher: review answers</a></p>`;
-    const nameInp = $("#exName");
-    nameInp.addEventListener("input", () => { player = nameInp.value.trim(); info(); });
+      ${DONE.length ? `<section class="panel ex-mine"><h3 class="ex-h3">Papers you have done</h3><div class="ex-chips">${DONE.slice(0, 12).map((a) => `<button type="button" data-id="${a.id}">${esc(a.level)} · ${esc(paperName(a.paper))} · <b>${Math.round(a.scorePct)}%</b></button>`).join("")}</div></section>` : ""}`;
+    $$(".ex-mine button").forEach((b) => b.addEventListener("click", () => openDone(b.dataset.id)));
     $$("#exLevels .ex-level").forEach((b) => b.addEventListener("click", () => {
       level = b.dataset.l; Store.set("tenx.exam.level", level); Sound.tap();
       $$("#exLevels .ex-level").forEach((x) => x.classList.toggle("on", x === b));
-      if (!papersOf(level).includes(paper)) paper = papersOf(level).includes("") ? "" : papersOf(level)[0];
+      if (!papersOf(level).includes(paper)) paper = papersOf(level)[0];
       paperButtons(); info();
     }));
     paperButtons(); info();
@@ -220,54 +125,61 @@
   }
 
   function info() {
-    const lv = paperOf(level, paper), qs = lv.questions;
-    const marks = qs.reduce((s, q) => s + q.marks, 0);
-    const d = player ? drafts()[draftKey(level, player, paper)] : null;
-    const off = player && !paper ? officialOf(level, player) : null;
-    const done = player && paper ? attempts().filter((a) => sameChild(a, level, player, paper)) : [];
+    const lv = infoOf(level, paper);
+    const d = DRAFTS.find((x) => x.level === level && x.paper === paper) || null;
+    const off = paper ? null : officialOf(level), open = !!paper || OPEN.includes(level);
+    const done = paper ? DONE.filter((a) => a.level === level && a.paper === paper) : [];
     const best = done.length ? Math.max(...done.map((a) => a.scorePct)) : null;
     $("#exInfo").innerHTML = `
       <div class="ex-facts">
-        <div><small>Questions</small><b>${qs.length}</b></div>
-        <div><small>Marks</small><b>${marks}</b></div>
+        <div><small>Questions</small><b>${lv.questions}</b></div>
+        <div><small>Marks</small><b>${lv.marks}</b></div>
         <div><small>Suggested time</small><b>${lv.minutes} min</b></div>
       </div>
       <p class="ex-sections">${lv.sections.map((s) => `<span>${esc(s)}</span>`).join("")}</p>
-      ${off ? `<p class="ex-note">You took this exam on <b>${fmtDate(off.finishedAt)}</b>. That is your real score, so this time is <b>practice</b>.</p>` : ""}
+      ${off ? `<p class="ex-note">You took this exam on <b>${fmtDate(off.finishedAt)}</b>. That is your real score${open ? ", so this time is <b>practice</b>" : ""}.</p>` : ""}
+      ${open ? "" : `<p class="ex-note">🔒 Your teacher opens the final exam when you are ready. Until then, practise with the revision tests and the model exam.</p>`}
       ${paper ? `<p class="ex-note ok">Practice paper: it doesn't count as your exam result, and you'll see the right answers at the end.${done.length ? ` You've taken it <b>${done.length}</b> time${done.length > 1 ? "s" : ""} (best <b>${Math.round(best)}%</b>).` : ""}</p>` : ""}
-      ${d ? `<p class="ex-note ok">You have ${paper ? "this paper" : "an exam"} in progress: <b>${Object.keys(d.answers).filter((id) => answered(qs.find((q) => q.id === id) || {}, d.answers[id])).length} of ${qs.length}</b> answered, ${fmtMins(d.activeSec)} so far.</p>` : ""}`;
-    $("#exGo").innerHTML = d
+      ${d ? `<p class="ex-note ok">You have ${paper ? "this paper" : "an exam"} in progress: <b>${d.answered} of ${lv.questions}</b> answered, ${fmtMins(d.active_sec)} so far.</p>` : ""}`;
+    $("#exGo").innerHTML = !open ? `<button class="btn green" disabled>🔒 Not open yet</button>` : d
       ? `<button class="btn ghost" id="exRestart">Start again</button><button class="btn green" id="exStart">Carry on ▶</button>`
       : `<button class="btn green" id="exStart">${paper ? "Start the practice paper" : "Start the exam"} ▶</button>`;
+    if (!open) return;
     $("#exStart").onclick = () => begin(false);
     if (d) $("#exRestart").onclick = () => confirmBox("Start again from question 1? Your answers so far will be cleared.", "Start again", () => begin(true));
   }
 
-  function begin(fresh) {
-    const inp = $("#exName");
-    player = inp.value.trim();
-    if (!player) { inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake"); inp.focus(); Sound.bad(); return; }
-    Store.set("tenx.player", player); Store.set("tenx.exam.level", level); Store.set("tenx.exam.paper", paper);
-    const all = drafts(), k = draftKey(level, player, paper);
-    if (fresh || !all[k]) {
-      all[k] = { program: "m3", level, ...(paper ? { paper } : {}), player, studentId: STUDENT ? STUDENT.id || null : null,
-        version: paper ? PRAC.version : BANK.version,
-        startedAt: new Date().toISOString(), activeSec: 0, current: 0, answers: {}, flags: [] };
-      Store.set(DRAFTS, all);
-    }
+  async function begin(fresh) {
+    Store.set("tenx.exam.level", level); Store.set("tenx.exam.paper", paper);
     Sound.tap();
-    openExam(k);
+    $$("#exGo button").forEach((b) => { b.disabled = true; });
+    try {
+      openExam(await App.call("exams", { action: "start", level, paper, fresh }), fresh);
+    } catch (e) { info(); $("#exInfo").insertAdjacentHTML("beforeend", `<p class="ex-note">${esc(e.message)}</p>`); }
+  }
+  async function openDone(id) {
+    try { const r = await App.call("exams", { action: "view", attempt_id: id }); showResult(toAtt(r.attempt), r); } catch (e) { trouble(e, () => location.reload()); }
   }
 
   // =====================================================================
   // EXAM
   // =====================================================================
-  let D = null, DK = null, QS = [], clock = null, lastTick = 0, saveTimer = null;
+  let D = null, P = null, QS = [], clock = null, lastTick = 0, saveTimer = null, sendTimer = null, lastSent = 0, dirty = false;
 
+  const savedText = (text, on) => { const s = $("#exSaved"); if (s) { s.textContent = text; s.classList.toggle("on", !!on); } };
+  /** Keeps the paper on this device at once, and sends it to the database after a short pause in typing. */
   function saveDraft(now) {
     clearTimeout(saveTimer);
-    const write = () => { const all = drafts(); all[DK] = D; Store.set(DRAFTS, all); const s = $("#exSaved"); if (s) { s.textContent = "Saved ✓"; s.classList.add("on"); } };
-    if (now) write(); else { const s = $("#exSaved"); if (s) { s.textContent = "Saving…"; s.classList.remove("on"); } saveTimer = setTimeout(write, 350); }
+    const write = () => { D.savedAt = Date.now(); dirty = true; Store.set(COPY, D); clearTimeout(sendTimer); sendTimer = setTimeout(sendDraft, now === "send" ? 0 : Date.now() - lastSent > 10000 ? 300 : 2500); };
+    if (now) write(); else { savedText("Saving…"); saveTimer = setTimeout(write, 350); }
+  }
+  async function sendDraft() {
+    if (!D || !dirty) return;
+    const d = D; dirty = false; lastSent = Date.now();
+    const { answers, flags, current, leaves, away, savedAt } = d;
+    const { error } = await sb.from("exam_attempts").update({ draft: { answers, flags, current, leaves, ...(away ? { away } : {}), savedAt }, active_sec: Math.min(604800, Math.round(d.activeSec)) }).eq("id", d.id);
+    if (D !== d) return;
+    if (error) { dirty = true; savedText("Saved on this device"); clearTimeout(sendTimer); sendTimer = setTimeout(sendDraft, 10000); } else if (!dirty) savedText("Saved ✓", true);
   }
   function startClock() {
     stopClock(); lastTick = performance.now();
@@ -276,11 +188,11 @@
       if (document.visibilityState !== "visible" || !D) return;
       D.activeSec += Math.min(dt, 5);
       const c = $("#exClock"); if (c) c.textContent = fmtTime(D.activeSec);
-      if (Math.floor(D.activeSec) % 10 === 0) saveDraft(true);
+      if (Math.floor(D.activeSec) % 20 === 0) saveDraft(true);
     }, 1000);
   }
   function stopClock() { if (clock) clearInterval(clock); clock = null; }
-  document.addEventListener("visibilitychange", () => { lastTick = performance.now(); if (D && document.visibilityState === "hidden") saveDraft(true); });
+  document.addEventListener("visibilitychange", () => { lastTick = performance.now(); if (D && document.visibilityState === "hidden") saveDraft("send"); });
 
   // ---------- no copying the questions (every paper) ----------
   // The sums can't be selected, copied, dragged or long-pressed; anything copied anyway becomes a note.
@@ -306,7 +218,7 @@
   function goneAway() {
     if (!watched() || D.away) return;
     D.away = { at: new Date().toISOString(), q: QS[D.current] ? QS[D.current].no : null };
-    saveDraft(true);
+    saveDraft("send");
   }
   function cameBack(closed) {
     if (!D || !D.away) return;
@@ -347,16 +259,18 @@
   }
   const fmtSecs = (s) => s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? " " + (s % 60) + " s" : ""}`;
 
-  function openExam(k) {
-    DK = k; D = drafts()[k];
-    if (!paperOf(D.level, D.paper)) { const all = drafts(); delete all[k]; Store.set(DRAFTS, all); return showStart(); }
-    QS = paperOf(D.level, D.paper).questions;
+  function openExam({ attempt: a, paper: questions }, fresh) {
+    const mine = Store.get(COPY, null), theirs = a.draft || {};
+    // the newer of the two copies: this device's (typed while the connection was down) or the database's
+    const from = !fresh && mine && mine.id === a.id && (mine.savedAt || 0) > (theirs.savedAt || 0) ? mine : { ...theirs, activeSec: a.active_sec };
+    D = { answers: {}, flags: [], leaves: [], ...from, id: a.id, level: a.level, paper: a.paper, activeSec: from.activeSec || 0 };
+    P = questions; QS = P.questions;
     D.current = Math.min(Math.max(0, D.current || 0), QS.length - 1);
     document.getElementById("subTitle").textContent = `${PROGRAM_NAME} · ${D.level}${D.paper ? " · " + paperName(D.paper) : ""}`;
     app.innerHTML = `
       <div class="ex-hud">
         <span class="pill" id="exWhere"></span>
-        <span class="pill ex-clock" title="Time taken (no time limit)">⏱ <b id="exClock">${fmtTime(D.activeSec)}</b> <small>· about ${paperOf(D.level, D.paper).minutes} min</small></span>
+        <span class="pill ex-clock" title="Time taken (no time limit)">⏱ <b id="exClock">${fmtTime(D.activeSec)}</b> <small>· about ${P.minutes} min</small></span>
         <span class="ex-saved on" id="exSaved">Saved ✓</span>
       </div>
       <div class="ex-main">
@@ -369,8 +283,7 @@
   }
 
   function navHtml() {
-    const lv = paperOf(D.level, D.paper);
-    return lv.sections.map((s) => `<div class="ex-nav-sec"><small>${esc(s)}</small><div>${QS.map((q, i) => q.section !== s ? "" :
+    return P.sections.map((s) => `<div class="ex-nav-sec"><small>${esc(s)}</small><div>${QS.map((q, i) => q.section !== s ? "" :
       `<button type="button" data-i="${i}" class="${answered(q, D.answers[q.id]) ? "done" : ""}${D.flags.includes(q.id) ? " flag" : ""}${i === D.current ? " cur" : ""}" aria-label="Question ${q.no}">${q.no}</button>`).join("")}</div></div>`).join("")
       + `<button class="btn ex-finish" id="exFinish">Finish &amp; check ✓</button>`;
   }
@@ -534,49 +447,30 @@
     $$("#exNav button[data-i]").forEach((b) => b.classList.remove("cur"));
   }
 
-  function submit() {
-    stopClock();
+  async function submit() {
+    stopClock(); clearTimeout(saveTimer); clearTimeout(sendTimer);
     if (D.away) cameBack(false);
-    const finishedAt = new Date();
-    const list = attempts();
-    const prior = list.filter((a) => sameChild(a, D.level, D.player, D.paper));
-    const official = D.paper ? false : EXC.firstAttemptOfficial === false ? true : !prior.some((a) => a.official);
-    const att = {
-      type: "tenx:exam-result", schema: 1, configVersion: C.version,
-      id: "ex-" + finishedAt.getTime().toString(36) + Math.random().toString(36).slice(2, 6),
-      program: "m3", level: D.level, ...(D.paper ? { paper: D.paper } : {}), examVersion: D.paper ? PRAC.version : BANK.version,
-      player: D.player, studentId: D.studentId || null,
-      official, attempt: prior.length + 1,
-      startedAt: D.startedAt, finishedAt: finishedAt.toISOString(), activeSec: Math.round(D.activeSec),
-      answers: D.answers, flags: D.flags, teacherMarks: {}, overrides: {},
-      ...(D.paper ? {} : { leaves: D.leaves || [] })
-    };
-    finalize(att);
-    list.push(att); saveAttempts(list);
-    const all = drafts(); delete all[DK]; Store.set(DRAFTS, all);
-    report(att);
-    D = null;
-    showResult(att);
-  }
-  /** Recalculates the stored score fields of an attempt. */
-  function finalize(att) {
-    const s = score(att.level, att);
-    Object.assign(att, { marks: s.got, maxMarks: s.max, scorePct: s.pct, waitingMarks: s.waiting, complete: s.waiting === 0,
-      grade: s.waiting === 0 && s.pct >= PASS ? gradeFor(s.pct) : null,
-      sections: s.sections.map((x) => ({ section: x.section, right: x.right, count: x.count, marks: x.got, max: x.max, waiting: x.waiting })) });
-    // Fixed when handed in (score as the child saw it), so the child's screenshot still matches after teacher marking.
-    if (!att.code) att.code = makeCode([att.level + (att.paper ? "|" + att.paper : ""), att.player.toLowerCase(), att.scorePct, att.finishedAt, "10x-exam"].join("|"));
-    return s;
-  }
-  function report(att) {
-    try { if (window.parent && window.parent !== window) window.parent.postMessage(att, "*"); } catch (e) { /* ignore */ }
-    try { document.dispatchEvent(new CustomEvent("tenx:exam-result", { detail: att })); } catch (e) { /* ignore */ }
+    clearTimeout(sendTimer);
+    const btn = $("#exSubmit"); if (btn) { btn.disabled = true; btn.textContent = "Handing in…"; }
+    D.savedAt = Date.now(); Store.set(COPY, D);
+    try {
+      const r = await App.call("exams", { action: "submit", attempt_id: D.id, draft: D });
+      D = null; App.store.del(COPY);
+      showResult(toAtt(r.attempt), r);
+      overview().catch(() => {});
+    } catch (e) {
+      startClock();
+      if (btn) { btn.disabled = false; btn.textContent = "Hand in my exam ✓"; }
+      const old = $("#exFail"); if (old) old.remove();
+      $("#exQ").insertAdjacentHTML("beforeend", `<p class="ex-note" id="exFail" role="alert">Not handed in yet: ${esc(e.message)} Your answers are safe on this device.</p>`);
+    }
   }
 
-  function showResult(att) {
+  /** `more`: for practice papers the questions, the right answers (keys) and the marks per question (res). */
+  function showResult(att, more) {
     document.getElementById("subTitle").textContent = `${PROGRAM_NAME} · ${att.level}${att.paper ? " · " + paperName(att.paper) : ""}`;
     const col = att.scorePct >= 80 ? "var(--ok)" : att.scorePct >= PASS ? "var(--warn)" : "var(--bad)";
-    const off = att.official || att.paper ? null : officialOf(att.level, att.player);
+    const off = att.official || att.paper ? null : officialOf(att.level);
     app.innerHTML = `
       <div class="ex-result">
         <section class="panel ex-card">
@@ -596,26 +490,25 @@
           <table class="ex-table"><thead><tr><th>Part</th><th>Right</th><th>Marks</th></tr></thead><tbody>
             ${att.sections.filter((s) => s.max).map((s) => `<tr><td>${esc(s.section)}</td><td>${s.right} of ${s.count}${s.waiting ? ` <small class="muted">(${s.waiting} for the teacher)</small>` : ""}</td><td>${s.marks} / ${s.max}</td></tr>`).join("")}
           </tbody><tfoot><tr><td>Total</td><td></td><td>${att.marks} / ${att.maxMarks}</td></tr></tfoot></table>
-          <p class="muted">📸 Take a screenshot of this page and send it to your teacher.</p>
-          <div class="actions"><a class="btn ghost" href="index.html">All games</a><button class="btn" id="exAgain">Practise again ↻</button></div>
+          <p class="muted">✓ Saved. Your teacher can see it.</p>
+          <div class="actions"><a class="btn ghost" href="index.html">All games</a><button class="btn" id="exAgain">All papers</button></div>
         </section>
-        ${att.paper ? answersHtml(att) : ""}
+        ${more && more.keys ? answersHtml(att, more) : ""}
       </div>`;
-    $("#exAgain").onclick = () => { player = att.player; level = att.level; paper = att.paper || ""; showStart(); };
+    $("#exAgain").onclick = async () => { level = att.level; paper = att.paper || ""; try { await overview(); showStart(); } catch (e) { trouble(e, () => location.reload()); } };
     if (att.official && att.complete && att.scorePct >= PASS) Sound.win(); else Sound.ok();
   }
 
   /** Practice papers: every question with the child's answer and the right answer. */
-  function answersHtml(att) {
-    const P = paperOf(att.level, att.paper), s = score(att.level, att);
+  function answersHtml(att, { paper: P, keys, res }) {
     return `<section class="panel ex-answers"><h3 class="ex-h3">The right answers</h3>
       <p class="muted">Look at the ones you got wrong and try them again. ✍️ = your teacher checks it.</p>
       ${P.sections.map((sec) => `<h4 class="ex-ans-sec">${esc(sec)}</h4>${P.questions.filter((q) => q.section === sec).map((q) => {
-        const m = s.res[q.id], a = att.answers[q.id];
+        const m = res[q.id], a = att.answers[q.id];
         const state = !m.max ? "info" : m.unmarked ? "todo" : m.ok ? "ok" : "bad";
         return `<div class="ex-rv-q ${state}"><span class="ex-rv-no">${q.no}</span>
           <div class="ex-rv-txt"><div class="ex-rv-prompt">${promptHtml(q)}</div>
-            <div class="ex-rv-ans"><span>You</span><b>${answerText(q, a)}</b><span>Answer</span><b>${keyText(q)}</b></div></div>
+            <div class="ex-rv-ans"><span>You</span><b>${answerText(q, a)}</b><span>Answer</span><b>${keyText(q, keys[q.id])}</b></div></div>
           <div class="ex-rv-mark">${m.unmarked ? "✍️" : m.ok ? "✓" : m.max ? "✗" : ""}</div></div>`;
       }).join("")}`).join("")}</section>`;
   }
@@ -639,29 +532,45 @@
   // =====================================================================
   // TEACHER REVIEW (?review=1)
   // =====================================================================
-  function showReviewList() {
+  const PAGE = 50;
+  const RV = { name: "", todo: false, page: 0, student: null };
+  async function showReviewList() {
     document.getElementById("subTitle").textContent = "Teacher review";
-    const list = attempts().slice().sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
-    const progress = Object.values(drafts());
-    const filter = (Store.get("tenx.exam.filter", "") || "").toLowerCase();
-    const shown = list.filter((a) => !filter || a.player.toLowerCase().includes(filter));
+    let q = sb.from("exam_attempts").select("id, student_id, player, level, paper, exam_version, official, attempt, finished_at, active_sec, leaves, marks, max_marks, score_pct, waiting_marks, grade, code", { count: "exact" })
+      .eq("status", "handed_in").order("finished_at", { ascending: false }).range(RV.page * PAGE, RV.page * PAGE + PAGE - 1);
+    if (RV.student) q = q.eq("student_id", RV.student.id);
+    if (RV.name.trim()) q = q.ilike("player", `%${RV.name.trim().replace(/[%_\\]/g, "\\$&")}%`);
+    if (RV.todo) q = q.gt("waiting_marks", 0);
+    let working = sb.from("exam_attempts").select("player, level, paper").eq("status", "in_progress").order("started_at", { ascending: false }).limit(30);
+    if (RV.student) working = working.eq("student_id", RV.student.id);
+    const mine = (showReviewList.n = (showReviewList.n || 0) + 1);
+    let shown, total, progress;
+    try { const [a, b] = await Promise.all([q, working]); shown = App.must(a).map(toAtt); total = a.count || 0; progress = App.must(b); } catch (e) { return trouble(e, showReviewList); }
+    if (mine !== showReviewList.n) return;   // a newer search is on its way
     app.innerHTML = `
       <section class="panel">
-        <div class="ex-rv-head"><h2 class="ex-h2">Exam results</h2>
-          <input id="rvFilter" class="ex-in" placeholder="Find a child" value="${esc(filter)}"></div>
-        <p class="muted">Final exams and practice papers taken on this device. Open one to see every answer next to the correct answer, mark the written answers, and make the certificate.</p>
+        <div class="ex-rv-head"><h2 class="ex-h2">Exam results${RV.student ? ` · ${esc(RV.student.full_name)}` : ""}</h2>
+          ${RV.student ? `<button class="btn ghost small" id="rvAll">Show all children</button>` : `<input id="rvFilter" class="ex-in" placeholder="Find a child" value="${esc(RV.name)}">`}</div>
+        <p class="muted">Open one to see every answer next to the correct answer, mark the written answers, and make the certificate. To open a final exam for a child, go to <a href="dashboard.html">Weekly progress</a> and choose the child.</p>
+        <label class="ex-todo"><input type="checkbox" id="rvTodo" ${RV.todo ? "checked" : ""}> Only papers with answers to mark</label>
         ${shown.length ? `<div class="ex-scroll"><table class="ex-table rv"><thead><tr><th>Child</th><th>Level</th><th>Date</th><th>Score</th><th>Grade</th><th></th></tr></thead><tbody>
-          ${shown.map((a) => `<tr data-id="${a.id}"><td><b>${esc(a.player)}</b></td><td>${esc(a.level)}${a.paper ? ` <small class="muted">${esc(paperName(a.paper))}</small>` : ""}</td><td>${fmtDate(a.finishedAt)}</td>
+          ${shown.map((a) => `<tr data-id="${a.id}" tabindex="0"><td><b>${esc(a.player)}</b></td><td>${esc(a.level)}${a.paper ? ` <small class="muted">${esc(paperName(a.paper))}</small>` : ""}</td><td>${fmtDate(a.finishedAt)}</td>
             <td><b>${Math.round(a.scorePct)}%</b> <small class="muted">${a.marks}/${a.maxMarks}</small></td>
             <td>${a.grade ? esc(a.grade) : a.complete ? (a.scorePct >= PASS ? "–" : `<small class="muted">below ${PASS}%</small>`) : ""}</td>
-            <td>${a.official ? `<span class="ex-badge off sm">Official</span>` : `<span class="ex-badge prac sm">${a.paper ? "Practice paper" : "Practice"}</span>`}${a.waitingMarks ? ` <span class="ex-badge todo sm">To mark</span>` : ""}${a.leaves && a.leaves.length ? ` <span class="ex-badge left sm" title="${esc(leavesText(a))}">👀 Left ${a.leaves.length}×</span>` : ""}</td></tr>`).join("")}
-          </tbody></table></div>` : `<p class="ex-note">No exam results on this device yet.</p>`}
-        ${progress.length ? `<h3 class="ex-h3">In progress</h3><p class="muted">${progress.map((d) => `${esc(d.player)} (${esc(d.level)}${d.paper ? " " + esc(paperName(d.paper)) : ""}, ${Object.keys(d.answers).length} answered)`).join(" · ")}</p>` : ""}
-        <div class="actions"><a class="btn ghost" href="exam.html">← Exam page</a></div>
+            <td>${a.official ? `<span class="ex-badge off sm">Official</span>` : `<span class="ex-badge prac sm">${a.paper ? "Practice paper" : "Practice"}</span>`}${a.waitingMarks ? ` <span class="ex-badge todo sm">To mark</span>` : ""}${a.leaves.length ? ` <span class="ex-badge left sm" title="${esc(leavesText(a))}">👀 Left ${a.leaves.length}×</span>` : ""}</td></tr>`).join("")}
+          </tbody></table></div>` : `<p class="ex-note">${RV.name || RV.todo ? "Nothing found." : "No exam results yet."}</p>`}
+        ${total > PAGE ? `<div class="actions"><button class="btn ghost" id="rvPrev" ${RV.page ? "" : "disabled"}>← Newer</button><span class="muted">${RV.page * PAGE + 1}–${Math.min(total, (RV.page + 1) * PAGE)} of ${total}</span><button class="btn ghost" id="rvNext" ${(RV.page + 1) * PAGE < total ? "" : "disabled"}>Older →</button></div>` : ""}
+        ${progress.length ? `<h3 class="ex-h3">In progress</h3><p class="muted">${progress.map((d) => `${esc(d.player)} (${esc(d.level)} ${esc(paperName(d.paper).toLowerCase())})`).join(" · ")}</p>` : ""}
       </section>`;
     const f = $("#rvFilter");
-    f.addEventListener("input", () => { Store.set("tenx.exam.filter", f.value); const pos = f.selectionStart; showReviewList(); const g = $("#rvFilter"); g.focus(); g.setSelectionRange(pos, pos); });
-    $$("tr[data-id]").forEach((tr) => tr.addEventListener("click", () => showAttempt(tr.dataset.id)));
+    if (f) f.addEventListener("input", () => { clearTimeout(f.t); f.t = setTimeout(async () => { const pos = f.selectionStart; RV.name = f.value; RV.page = 0; await showReviewList(); const g = $("#rvFilter"); if (g) { g.focus(); g.setSelectionRange(pos, pos); } }, 350); });
+    if ($("#rvAll")) $("#rvAll").onclick = () => { RV.student = null; RV.page = 0; showReviewList(); };
+    $("#rvTodo").onchange = (e) => { RV.todo = e.target.checked; RV.page = 0; showReviewList(); };
+    if ($("#rvPrev")) { $("#rvPrev").onclick = () => { RV.page--; showReviewList(); }; $("#rvNext").onclick = () => { RV.page++; showReviewList(); }; }
+    $$("tr[data-id]").forEach((tr) => { tr.addEventListener("click", () => openAttempt(tr.dataset.id)); tr.addEventListener("keydown", (e) => { if (e.key === "Enter") openAttempt(tr.dataset.id); }); });
+  }
+  async function openAttempt(id) {
+    try { showAttempt(await App.call("exams", { action: "view", attempt_id: id })); window.scrollTo(0, 0); } catch (e) { trouble(e, () => openAttempt(id)); }
   }
 
   function answerText(q, a) {
@@ -670,8 +579,7 @@
     if (q.type === "upload") return "Finished (shown on paper)";
     return esc(a);
   }
-  function keyText(q) {
-    const k = keyOf(q);
+  function keyText(q, k) {
     if (!k) return `<span class="muted">${q.type === "upload" ? "On paper" : "Teacher marks"}</span>`;
     if (q.type === "grid") return Object.entries(k.a).map(([L, v]) => `${L} ${v}`).join(" · ");
     if (k.parts) return esc(k.a) + ` <small class="muted">(${k.parts.length === 1 ? `any answer with “${esc(k.parts[0][0])}”`
@@ -679,16 +587,13 @@
     return esc(k.a) + (k.ok && k.ok.length ? ` <small class="muted">(also: ${k.ok.map(esc).join(", ")})</small>` : "");
   }
 
-  function showAttempt(id) {
-    const list = attempts(), att = list.find((a) => a.id === id);
-    if (!att) return showReviewList();
-    const P = paperOf(att.level, att.paper);
+  function showAttempt(r) {
+    const att = toAtt(r.attempt), P = r.paper;
     if (!P) { app.innerHTML = `<section class="panel"><p class="ex-note">This paper is no longer on the website.</p><button class="btn ghost" id="rvBack">← All results</button></section>`; $("#rvBack").onclick = showReviewList; return; }
-    const s = finalize(att);
-    const qs = P.questions;
-    const versionNote = att.examVersion !== (att.paper ? PRAC.version : BANK.version) ? `<p class="ex-note">The questions have been updated since this exam was taken. Marks use the current answer key.</p>` : "";
+    const { keys, res } = r, qs = P.questions;
+    const versionNote = att.examVersion !== r.current_version ? `<p class="ex-note">The questions have been updated since this exam was taken. Marks use the current answer key.</p>` : "";
     const certOk = att.official && att.complete && att.scorePct >= PASS;
-    const certUrl = `certificate.html?${new URLSearchParams({ name: att.player, program: "m3", level: att.level, pct: String(att.scorePct), date: att.finishedAt.slice(0, 10) })}`;
+    const certUrl = `certificate.html?${new URLSearchParams({ student: att.studentId, name: att.player, program: "m3", level: att.level, pct: String(att.scorePct), date: att.finishedAt.slice(0, 10) })}`;
     app.innerHTML = `
       <section class="panel">
         <div class="ex-rv-head"><div><h2 class="ex-h2">${esc(att.player)} · ${esc(att.level)}${att.paper ? " · " + esc(paperName(att.paper)) : ""}</h2>
@@ -698,8 +603,8 @@
         ${att.leaves && att.leaves.length ? `<div class="ex-note ex-left"><b>👀 ${esc(leavesText(att))}</b>
           <ul>${att.leaves.map((x) => `<li>${fmtTime24(x.at)} · ${x.closed ? "closed the exam page and opened it again later" : "away " + fmtSecs(x.sec)}${x.q ? ` · on question ${x.q}` : ""}</li>`).join("")}</ul>
           <small class="muted">Switching to another tab, app or window during the exam. The marks are not changed.</small></div>`
-          : !att.paper && att.leaves ? `<p class="ex-note ok">👍 Stayed on the exam page the whole time.</p>` : ""}
-        ${att.waitingMarks ? `<p class="ex-note">${s.waitingCount} written answer${s.waitingCount > 1 ? "s" : ""} to mark (${att.waitingMarks} marks). The score is final once they are marked.</p>` : ""}
+          : !att.paper ? `<p class="ex-note ok">👍 Stayed on the exam page the whole time.</p>` : ""}
+        ${att.waitingMarks ? `<p class="ex-note">${r.waitingCount} written answer${r.waitingCount > 1 ? "s" : ""} to mark (${att.waitingMarks} marks). The score is final once they are marked.</p>` : ""}
         <div class="actions ex-rv-actions">
           <button class="btn ghost" id="rvBack">← All results</button>
           ${att.paper ? `<span class="ex-badge prac">Practice paper: no certificate</span>` : `<button class="btn ghost" id="rvOfficial">${att.official ? "Count as practice" : "Make this the official result"}</button>
@@ -709,54 +614,41 @@
       ${P.sections.map((sec) => `
         <section class="panel ex-rv-sec"><h3 class="ex-h3">${esc(sec)}</h3>
           ${qs.filter((q) => q.section === sec).map((q) => {
-            const m = s.res[q.id], a = att.answers[q.id];
+            const m = res[q.id], a = att.answers[q.id];
             const state = !m.max ? "info" : m.unmarked ? "todo" : m.ok ? "ok" : m.part ? "part" : "bad";
             return `<div class="ex-rv-q ${state}" data-q="${q.id}">
               <span class="ex-rv-no">${q.no}</span>
               <div class="ex-rv-txt"><div class="ex-rv-prompt">${promptHtml(q)}</div>
-                <div class="ex-rv-ans"><span>Answer</span><b>${answerText(q, a)}</b><span>Correct</span><b>${keyText(q)}</b></div></div>
+                <div class="ex-rv-ans"><span>Answer</span><b>${answerText(q, a)}</b><span>Correct</span><b>${keyText(q, keys[q.id])}</b></div></div>
               <div class="ex-rv-mark">${m.auto
                 ? `<b>${m.got} / ${m.max}</b><button type="button" class="ex-ovr" data-ov="${m.ok ? "0" : "1"}">${m.ok ? "Mark wrong" : "Mark right"}</button>${m.override ? `<button type="button" class="ex-ovr" data-ov="">Undo</button>` : ""}`
                 : m.max ? `<label><input type="number" class="ex-in tm" min="0" max="${m.max}" step="0.5" value="${att.teacherMarks[q.id] ?? ""}" placeholder="–"> / ${m.max}</label>` : `<small class="muted">not marked</small>`}</div>
             </div>`;
           }).join("")}
         </section>`).join("")}`;
-    const save = () => { const l = attempts(), i = l.findIndex((x) => x.id === att.id); finalize(att); l[i] = att; saveAttempts(l); };
-    $("#rvBack").onclick = showReviewList;
-    if ($("#rvOfficial")) $("#rvOfficial").onclick = () => {
-      const l = attempts();
-      const others = l.filter((x) => x.id !== att.id && x.level === att.level && !x.paper && (att.studentId ? x.studentId === att.studentId : x.player.toLowerCase() === att.player.toLowerCase()));
-      att.official = !att.official;
-      if (att.official) others.forEach((x) => { x.official = false; });
-      l.forEach((x, i) => { if (x.id === att.id) l[i] = att; });
-      saveAttempts(l); save(); showAttempt(att.id);
+    const mark = async (change) => {
+      try { const y = window.scrollY; showAttempt(await App.call("exams", { action: "mark", attempt_id: att.id, ...change })); window.scrollTo(0, y); } catch (e) { alert(e.message); }
     };
+    $("#rvBack").onclick = showReviewList;
+    if ($("#rvOfficial")) $("#rvOfficial").onclick = () => mark({ official: !att.official });
     $$(".ex-rv-q").forEach((row) => {
-      const qid = row.dataset.q;
-      $$(".ex-ovr", row).forEach((b) => b.addEventListener("click", () => {
-        if (b.dataset.ov === "") delete att.overrides[qid]; else att.overrides[qid] = b.dataset.ov === "1";
-        save(); showAttempt(att.id);
-      }));
+      const question = row.dataset.q;
+      $$(".ex-ovr", row).forEach((b) => b.addEventListener("click", () => mark({ question, override: b.dataset.ov === "" ? null : b.dataset.ov === "1" })));
       const tm = $(".tm", row);
-      if (tm) tm.addEventListener("change", () => {
-        const max = +tm.max, v = tm.value === "" ? null : Math.max(0, Math.min(max, +tm.value));
-        if (v == null) delete att.teacherMarks[qid]; else att.teacherMarks[qid] = v;
-        save(); showAttempt(att.id);
-      });
+      if (tm) tm.addEventListener("change", () => mark({ question, mark: tm.value === "" ? null : +tm.value }));
     });
   }
 
-  function teacherGate(then) {
-    const pin = String(EXC.teacherPin || "");
-    if (!pin || sessionStorage.getItem("tenx.exam.teacher") === "1") return then();
-    app.innerHTML = `<section class="panel ex-pin"><h2 class="ex-h2">Teacher review</h2><div class="field"><label for="pin">Teacher PIN</label>
-      <input id="pin" class="ex-in" type="password" inputmode="numeric" autocomplete="off"></div><button class="btn" id="pinGo">Open</button></section>`;
-    const go = () => { if ($("#pin").value === pin) { try { sessionStorage.setItem("tenx.exam.teacher", "1"); } catch (e) { /* ignore */ } then(); } else { Sound.bad(); $("#pin").value = ""; } };
-    $("#pinGo").onclick = go; $("#pin").addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
+  async function openPage() {
+    app.innerHTML = `<section class="panel"><p class="muted">Loading…</p></section>`;
+    try {
+      if (App.staff) {
+        const id = params.get("student");
+        if (id) RV.student = App.must(await sb.from("profiles").select("id, full_name").eq("login_id", id).maybeSingle());
+        return showReviewList();
+      }
+      await overview(); firstChoice(); showStart();
+    } catch (e) { trouble(e, openPage); }
   }
-
-  // Test hook: marking functions (used by the automated checks).
-  window.__exam = { parseNum, numMatch, wordMatch, keyOf, score, bank: BANK, practice: PRAC, paperOf };
-
-  if (params.get("review")) teacherGate(showReviewList); else showStart();
+  openPage();
 })();

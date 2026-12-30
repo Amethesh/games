@@ -1,23 +1,25 @@
 /* Level completion certificate (certificate.html).
  *
- * Teachers fill in the form and print or save a PDF. The website can open the same page with everything in the
- * address and view=1, and print it to PDF on the server to email it:
- *   certificate.html?view=1&name=A.D.%20Vedhaanth&program=m3&level=Beginner&pct=92&date=2026-11-26&no=M3-BEG-2611-K3F9
- * (number format: programme-level-YYMM-code, e.g. M3-BEG-2611-K3F9)
- * brand= (10x or a partner's key) picks the logo, footer and founder's signature; signer= (a trainer's id) adds the
- * trainer's signature (none, or the founder's id = the founder only) (see
- * certificate.brands and certificate.signers in js/scoring-config.js); without them the admin's last choice is used.
- * `grade=` can be given instead of `pct=`. Without `no=`, a number is made from the details (the website should
- * issue and store its own, so the QR code can be checked at verifyUrl + number).
+ * Teachers choose the student, fill in the form and press "Give & print". The database then stores the certificate
+ * and gives it its number (issue_certificate), e.g. M3-BEG-2611-K3F9: programme-level-YYMM-code. The QR code opens
+ * verifyUrl + number, where anyone can check it (verify.html). Printing again keeps the number.
+ *
+ *   certificate.html?student=<id>&name=…&program=m3&level=Beginner&pct=92&date=2026-11-26   fills in the form (exam review)
+ *   certificate.html?cert=M3-BEG-2611-K3F9    shows a certificate already given (its student, or their teacher)
+ *
+ * The partner (brand) picks the logo, footer and founder's signature; the trainer (signer) adds a second signature
+ * (see certificate.brands and certificate.signers in js/scoring-config.js). The last choice is remembered.
  */
-(function () {
+(async function () {
   const CFG = window.TENX_CONFIG || {};
   const C = CFG.certificate;
   const FM_PROGRAMS = ((CFG.games || {}).fastMaths || {}).programs || {};
   const $ = (id) => document.getElementById(id);
   const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-  const params = new URLSearchParams(location.search);
-  const view = params.get("view") === "1";
+  const App = window.TenXApp, sb = App.sb;
+  let params = new URLSearchParams(location.search);
+  const view = params.has("cert");   // a certificate already given: no form
+  if (!view && !App.staff) { location.replace("index.html"); return; }
   if (view) document.body.classList.add("view-only");
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
@@ -42,23 +44,12 @@
     if (!m) return "";
     return `${+m[3]}-${MONTHS[+m[2] - 1]}-${m[1].slice(2)}`;
   }
-  function hash(s) {
-    let h = 0x811c9dc5;
-    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
-    const A = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"; // no 0/O, 1/I/L: easy to read out and type
-    let out = "";
-    for (let i = 0; i < 4; i++) { out += A[h % A.length]; h = Math.floor(h / A.length); }
-    return out;
-  }
   function levelCode(level) {
     const w = String(level).trim().split(/\s+/);
     return (w.length > 1 ? w.map((x) => x[0]).join("") + w[w.length - 1].slice(1, 3) : w[0].slice(0, 3)).toUpperCase().slice(0, 3);
   }
-  function autoNumber(s) {
-    const p = C.programs[s.program] || {};
-    const ym = (s.date || "").replace(/-/g, "").slice(2, 6);
-    return `${p.short || s.program.toUpperCase()}-${levelCode(s.level)}-${ym}-${hash([s.name.trim().toLowerCase(), s.program, s.level, s.date].join("|"))}`;
-  }
+  /** Programme and level as they start the number: "M3-BEG". The database adds the month and the code. */
+  const prefixOf = (s) => `${(C.programs[s.program] || {}).short || s.program.toUpperCase()}-${levelCode(s.level)}`;
 
   function qrSvg(text) {
     const qr = window.qrcode(0, "M");
@@ -71,7 +62,7 @@
   }
 
   // ---------- form ----------
-  const f = { name: $("fName"), program: $("fProgram"), level: $("fLevel"), pct: $("fPct"), grade: $("fGrade"), date: $("fDate"), no: $("fNo"),
+  const f = { name: $("fName"), program: $("fProgram"), level: $("fLevel"), pct: $("fPct"), grade: $("fGrade"), date: $("fDate"), no: $("fNo"), student: $("fStudent"),
     brand: $("fBrand"), signer: $("fSigner") };
   // Brands (The 10X School and licensed teaching partners) and who signs. Older settings had one school + signer.
   const BRANDS = C.brands || { "10x": { name: "The 10X School", school: C.school, logo: "", watermark: "watermark.png" } };
@@ -88,6 +79,11 @@
       list.map((x) => `<option value="${esc(x.id)}" title="${esc(x.role || "")}">${esc(x.name)}</option>`).join("");
     f.signer.value = sel && list.some((x) => x.id === sel) ? sel : "";
   }
+  if (view) {
+    const { data: c } = await sb.from("certificates").select("*").eq("no", params.get("cert")).maybeSingle();
+    if (!c) { document.querySelector(".ct").innerHTML = `<section class="panel"><h2>Certificate not found</h2><p>Check the number, or ask your teacher.</p></section>`; return; }
+    params = new URLSearchParams({ name: c.name, program: c.program, level: c.level, grade: c.grade, date: c.issued_on, no: c.no, brand: c.brand, signer: c.signer });
+  }
   const brandIn = params.get("brand") || (!view && recall("brand"));
   if (brandIn && BRANDS[brandIn]) f.brand.value = brandIn;
   fillSigners(params.get("signer") || (!view && recall("signer")));
@@ -97,7 +93,6 @@
     f.level.innerHTML = lv.map((l) => `<option>${esc(l)}</option>`).join("");
     if (sel && lv.includes(sel)) f.level.value = sel;
   }
-  let noTouched = params.has("no");
   f.name.value = params.get("name") || "";
   if (params.get("program") && C.programs[params.get("program")]) f.program.value = params.get("program");
   fillLevels(params.get("level"));
@@ -105,6 +100,21 @@
   f.date.value = params.get("date") || today();
   f.no.value = params.get("no") || "";
   const gradeParam = params.get("grade");
+  if (!view) await fillStudents();
+  async function fillStudents() {
+    let list = [];
+    for (let i = 0; ; i += 1000) {
+      const { data } = await sb.from("profiles").select("id, full_name, login_id, program, level").eq("role", "student").order("full_name").order("id").range(i, i + 999);
+      list = list.concat(data || []); if (!data || data.length < 1000) break;
+    }
+    f.student.innerHTML = `<option value="">Someone without a login</option>` + list.map((s) => `<option value="${s.id}">${esc(s.full_name)} (${esc(s.login_id)})</option>`).join("");
+    f.student.value = list.some((s) => s.id === params.get("student")) ? params.get("student") : "";
+    f.student.addEventListener("change", () => {
+      const s = list.find((x) => x.id === f.student.value);
+      if (s) { f.name.value = s.full_name; if (C.programs[s.program]) { f.program.value = s.program; fillLevels(s.level); } }
+      changed();
+    });
+  }
 
   function state() {
     const pct = f.pct.value === "" ? null : +f.pct.value;
@@ -159,8 +169,6 @@
 
   function draw() {
     const s = state();
-    if (!noTouched) f.no.value = s.name ? autoNumber(s) : "";
-    s.no = f.no.value.trim();
     f.grade.textContent = s.grade || (s.pct != null ? "Below " + C.passPct + "%" : "–");
 
     const prog = C.programs[s.program] || { name: s.program, levels: {} };
@@ -199,21 +207,47 @@
     const note = $("note");
     note.className = "ct-note" + (fail || !s.name || !s.grade ? " warn" : "");
     note.textContent = !s.name ? "Type the child's name." : fail ? `Below the ${C.passPct}% pass mark: no certificate.` : !s.grade ? "Type the Final exam score to work out the grade." :
-      `QR code opens ${url}`;
+      s.no ? `Certificate ${s.no} is saved. Its QR code opens ${url}` : "Give & print saves the certificate and puts its own number and QR code on it.";
     $("bPrint").disabled = !s.name || !s.grade;
 
     fit($("cName"), 1380, 112, 64);
     fit($("cLine"), 1000, 46, 34);
     window.__certificate = { ...s, url, fail };
-    if (!view) history.replaceState(null, "", "?" + new URLSearchParams({ name: s.name, program: s.program, level: s.level, ...(s.pct != null ? { pct: s.pct } : s.grade ? { grade: s.grade } : {}), date: s.date, ...(noTouched ? { no: s.no } : {}), brand: s.brand, signer: s.signer }));
   }
 
-  f.program.addEventListener("change", () => { fillLevels(); draw(); });
-  f.brand.addEventListener("change", () => { remember("brand", f.brand.value); fillSigners(); remember("signer", f.signer.value); draw(); });
-  f.signer.addEventListener("change", () => { remember("signer", f.signer.value); draw(); });
-  f.no.addEventListener("input", () => { noTouched = f.no.value.trim() !== ""; draw(); });
-  ["name", "level", "pct", "date"].forEach((k) => f[k].addEventListener("input", draw));
-  $("bPrint").addEventListener("click", () => window.print());
+  /** Any change makes it a different certificate: it gets its own number when it is given. */
+  function changed() { f.no.value = ""; draw(); }
+  f.program.addEventListener("change", () => { fillLevels(); changed(); });
+  f.brand.addEventListener("change", () => { remember("brand", f.brand.value); fillSigners(); remember("signer", f.signer.value); changed(); });
+  f.signer.addEventListener("change", () => { remember("signer", f.signer.value); changed(); });
+  ["name", "level", "pct", "date"].forEach((k) => f[k].addEventListener("input", changed));
+  $("bPrint").addEventListener("click", async () => {
+    const s = state();
+    $("bPrint").disabled = true;
+    const { data: no, error } = await sb.rpc("issue_certificate", { p_student: f.student.value || null, p_name: s.name, p_program: s.program, p_level: s.level, p_pct: s.pct,
+      p_grade: s.grade, p_date: s.date, p_prefix: prefixOf(s), p_brand: s.brand, p_signer: s.signer });
+    $("bPrint").disabled = false;
+    if (error) { $("note").className = "ct-note warn"; $("note").textContent = `Not saved, so not printed: ${error.message}`; return; }
+    f.no.value = no; draw(); given();
+    window.print();
+  });
+  $("bView").addEventListener("click", () => window.print());
+
+  // ---------- certificates already given ----------
+  async function given() {
+    const { data } = await sb.from("certificates").select("no, name, program, level, grade, issued_on, revoked_at").order("created_at", { ascending: false }).limit(50);
+    $("given").hidden = !(data && data.length);
+    if (!data) return;
+    $("givenList").innerHTML = data.map((c) => `<tr><td><a href="certificate.html?cert=${encodeURIComponent(c.no)}" target="_blank">${esc(c.no)}</a></td><td>${esc(c.name)}</td><td>${esc((C.programs[c.program] || {}).name || c.program)} · ${esc(c.level)}</td><td>${esc(c.grade)}</td><td>${showDate(c.issued_on)}</td>
+      <td>${c.revoked_at ? "Withdrawn" : `<button type="button" class="linkbtn" data-no="${esc(c.no)}">Withdraw</button>`}</td></tr>`).join("");
+    $("givenList").querySelectorAll("button").forEach((b) => { b.onclick = async () => {
+      if (!confirm(`Withdraw certificate ${b.dataset.no}? Anyone who scans its QR code will see that it is no longer valid.`)) return;
+      const { data: done, error } = await sb.from("certificates").update({ revoked_at: new Date().toISOString() }).eq("no", b.dataset.no).select("no");
+      if (error || !done.length) alert("Only an admin, or the teacher who gave it, can withdraw this certificate.");
+      given();
+    }; });
+  }
+  if (!view) given();
   $("form").addEventListener("submit", (e) => e.preventDefault());
   window.addEventListener("resize", scale);
   scale(); draw();

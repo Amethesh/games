@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Log in · The 10X School</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="css/main.css?v=97497501">
+</head>
+<body>
+<main class="auth"><section class="panel">
+  <img src="assets/logo-line.png" alt="The 10X School — Empowering Minds, Transforming Futures">
+  <h1>Log in</h1>
+  <p class="sub">Use the ID and password from your teacher.</p>
+  <form id="form" data-page="login" novalidate>
+    <p class="form-msg" id="msg" role="alert" hidden></p>
+    <div class="field"><label for="loginId">Your ID</label><input id="loginId" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. S1001" maxlength="60" autofocus></div>
+    <div class="field"><label for="password">Password</label><input id="password" data-pw type="password" autocomplete="current-password" maxlength="72"></div>
+    <label class="show"><input type="checkbox" id="show"> Show password</label>
+    <button class="btn green" id="go">Log in</button>
+  </form>
+  <p class="foot">Forgot your password? Your teacher can give you a new one.<br>New to the school? <a href="https://www.the10xschool.com/application">Apply here</a>.</p>
+</section></main>
+<script src="js/config.js?v=82304c7c"></script>
+<script src="js/vendor/supabase.js?v=57ae09c6"></script>
+<script src="js/login.js?v=9ec2ae44"></script>
+</body>
+</html>

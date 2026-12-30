@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="gated">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Certificate · The 10X School</title>
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="css/main.css?v=d160f941">
-<link rel="stylesheet" href="css/certificate.css?v=3015e3a6">
+<link rel="stylesheet" href="css/main.css?v=97497501">
+<link rel="stylesheet" href="css/certificate.css?v=b2c48307">
 </head>
 <body>
 <header class="topbar">
@@ -17,7 +17,8 @@
 
 <main class="wrap ct">
   <form class="panel ct-form" id="form" autocomplete="off">
-    <label>Child's name<input id="fName" maxlength="40" placeholder="e.g. A.D. Vedhaanth"></label>
+    <label>Student<select id="fStudent"></select></label>
+    <label>Name on the certificate<input id="fName" maxlength="40" placeholder="e.g. A.D. Vedhaanth"></label>
     <label>Programme<select id="fProgram"></select></label>
     <label>Level<select id="fLevel"></select></label>
     <label>Final exam score %<input id="fPct" type="number" min="0" max="100" step="0.1" inputmode="decimal"></label>
@@ -25,13 +26,14 @@
     <label>Date<input id="fDate" type="date"></label>
     <label>Partner (LTP)<select id="fBrand"></select></label>
     <label>Trainer (2nd signature)<select id="fSigner"></select></label>
-    <label class="wide">Certificate number<input id="fNo" maxlength="40"></label>
+    <label class="wide">Certificate number<input id="fNo" readonly placeholder="Given when you print"></label>
     <div class="ct-actions">
-      <button class="btn green" type="button" id="bPrint">Print / Save as PDF</button>
+      <button class="btn green" type="button" id="bPrint">Give &amp; print</button>
     </div>
     <p class="ct-note" id="note"></p>
   </form>
 
+  <div class="ct-view"><button class="btn green" type="button" id="bView">Print / Save as PDF</button></div>
   <div class="ct-frame" id="frame">
     <div class="cert" id="cert" aria-label="Certificate preview">
       <img class="c-bg" src="assets/certificate/background-plain.jpg" alt="">
@@ -62,11 +64,19 @@
       <p class="c-fail" id="cFail" hidden></p>
     </div>
   </div>
+
+  <section class="panel ct-given" id="given" hidden>
+    <h2>Certificates given</h2>
+    <div class="ct-scroll"><table><thead><tr><th>Number</th><th>Name</th><th>Level</th><th>Grade</th><th>Date</th><th></th></tr></thead><tbody id="givenList"></tbody></table></div>
+  </section>
 </main>
 <div class="footer-note">© The 10X School · Empowering Minds, Transforming Futures</div>
 
-<script src="js/scoring-config.js?v=51346068"></script>
-<script src="js/vendor/qrcode.js?v=e84be42f"></script>
-<script src="js/certificate.js?v=c819e08a"></script>
+<script src="js/config.js?v=82304c7c"></script>
+<script src="js/vendor/supabase.js?v=57ae09c6"></script>
+<script src="js/app.js?v=55af3d7a" data-root="." data-menu></script>
+<script type="tenx/app" src="js/scoring-config.js?v=12c5eb4f"></script>
+<script type="tenx/app" src="js/vendor/qrcode.js?v=e84be42f"></script>
+<script type="tenx/app" src="js/certificate.js?v=5eb1fbe2"></script>
 </body>
 </html>

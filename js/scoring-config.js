@@ -15,10 +15,6 @@ window.TENX_CONFIG = {
   // e.g. "https://www.the10xschool.com/brain-games/". Leave empty to use the address the page is opened from.
   siteUrl: "",
 
-  // Where the progress dashboard loads everyone's results from once the website collects them:
-  // a URL that returns a JSON array of result records (the same objects the games send). Empty = this device only.
-  resultsUrl: "",
-
   // Whole Brain Score, worked out week by week (weeks start on Monday):
   //   Whole Brain Score = 65% FastMaths + 35% Brain Games
   //   - FastMaths score     = the week's FastMaths score: Accuracy + a Turbo bonus (see fastMathsTurboBonus)
@@ -67,13 +63,12 @@ window.TENX_CONFIG = {
     revisionPassPct: 70, lessonRevisions: 10, levelRevisions: 2, modelExam: "taken"
   },
 
-  // Final exams (exam.html; questions in js/data/exams-*.js, made by tools/build_exams.py).
+  // Final exams (exam.html; questions and marking on the server, supabase/functions/exams, made by tools/build_exams.py).
   // No time limit: the form's time is shown as a guide and the time taken is recorded.
   // The first submitted attempt per child and level is the official score; later attempts are practice.
   // The child sees how many were right in each section, never the correct answers; the teacher sees everything.
   exams: {
-    firstAttemptOfficial: true,
-    teacherPin: ""        // optional PIN for the teacher's review on a shared device ("" = none)
+    firstAttemptOfficial: true
   },
 
   // Tenex videos (js/videos.js): links come from the Videos sheet of data/vedic-maths-questions.xlsx.
@@ -86,7 +81,7 @@ window.TENX_CONFIG = {
   },
 
   // Level completion certificate (certificate.html), given for a Final exam score of at least `passPct`.
-  // The QR code opens verifyUrl + the certificate number, where the website confirms the certificate.
+  // The QR code opens verifyUrl + the certificate number, where verify.html confirms the certificate (vercel.json sends /verify/<number> there).
   // Grades (confirmed by the school): [lowest %, grade], highest first. Below passPct: no certificate.
   certificate: {
     passPct: 70,

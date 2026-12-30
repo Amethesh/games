@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="gated">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Progress Dashboard · The 10X School</title>
 <link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="css/main.css?v=d160f941">
-<link rel="stylesheet" href="css/dashboard.css?v=4773804a">
+<link rel="stylesheet" href="css/main.css?v=97497501">
+<link rel="stylesheet" href="css/dashboard.css?v=2b5f2e2b">
 </head>
 <body>
 <header class="topbar">
@@ -18,12 +18,11 @@
 <main class="wrap db">
   <div class="db-filters" role="group" aria-label="Filters">
     <label>Week<select id="fWeek"></select></label>
-    <label>Programme<select id="fProgram"><option value="">All programmes</option><option value="m3">M³ Genius Program</option><option value="vedic">10X Smart Maths</option></select></label>
-    <label>Student<select id="fStudent"></select></label>
+    <label class="for-staff for-admin">Teacher<select id="fTeacher"></select></label>
+    <label class="for-staff">Programme<select id="fProgram"><option value="">All programmes</option><option value="m3">M³ Genius Program</option><option value="vedic">10X Smart Maths</option></select></label>
+    <label class="for-staff">Student<select id="fStudent"></select></label>
     <span class="db-spacer"></span>
-    <button class="btn ghost small" id="bImport" type="button">Import results</button>
-    <input type="file" id="fileIn" accept=".json,application/json" multiple hidden>
-    <button class="btn ghost small" id="bSample" type="button">Show sample data</button>
+    <button class="btn ghost small for-staff" id="bSample" type="button">Show sample data</button>
     <button class="btn ghost small" id="bPrint" type="button">Print report</button>
   </div>
   <div class="db-source" id="source"></div>
@@ -32,9 +31,12 @@
 <div class="db-tip" id="tip" role="tooltip" hidden></div>
 <div class="footer-note">© The 10X School · Empowering Minds, Transforming Futures</div>
 
-<script src="js/scoring-config.js?v=51346068"></script>
-<script src="js/data/tenex-videos.js?v=8aabca1c"></script>
-<script src="js/videos.js?v=5600c2de"></script>
-<script src="js/dashboard.js?v=a059a068"></script>
+<script src="js/config.js?v=82304c7c"></script>
+<script src="js/vendor/supabase.js?v=57ae09c6"></script>
+<script src="js/app.js?v=55af3d7a" data-root="." data-menu></script>
+<script type="tenx/app" src="js/scoring-config.js?v=12c5eb4f"></script>
+<script type="tenx/app" src="js/data/tenex-videos.js?v=8aabca1c"></script>
+<script type="tenx/app" src="js/videos.js?v=5600c2de"></script>
+<script type="tenx/app" src="js/dashboard.js?v=19971dd9"></script>
 </body>
 </html>
