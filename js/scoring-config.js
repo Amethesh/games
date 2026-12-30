@@ -147,9 +147,8 @@ window.TENX_CONFIG = {
     defaultCap: "cap-steel.png"
   },
 
-  // Every Brain Game at least once a month (rolling 4 weeks). On the home page a bead says how many weeks a game has
-  // waited after `badgeDays`; the dashboard lists games not played for `everyDays`.
-  reminders: { badgeDays: 14, everyDays: 28 },
+  // Every Brain Game at least once a month (rolling 4 weeks): the dashboard lists games not played for `everyDays`.
+  reminders: { everyDays: 28 },
 
   games: {
     flipcard: {

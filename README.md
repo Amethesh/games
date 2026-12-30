@@ -263,7 +263,7 @@ New students apply on the school website: **https://www.the10xschool.com/applica
 ## Keeping it light for children
 
 - **Weekly mission** (hub): one FastMaths game plus one game from each Brain Games area that has games. That is all a child needs each week (about 45 minutes). The yellow button on the home page opens the game in the next area that the child has not played for the longest, so the mission alone brings up every game at least once in 4 weeks. Extra play is just for fun. Settings: `weeklyMission`.
-- **Every game once a month** (`reminders`): a rolling 4-week check, because a game a child skips may be one they find too hard, too easy or boring. On the home page a bead says **New** until the game is played, and how many weeks it has waited after 2 weeks. The dashboard shows a **Not played (4 wks)** count per child in the class table (hover for the names) and an **Every game once a month** card on each child's page. A fortnight was too short: one game per area each week is 12 Brain Games in 2 weeks, fewer than the 18 games. Messages outside the app (phone, email) need the website (see the developer section).
+- **Every game once a month** (`reminders`): a rolling 4-week check, because a game a child skips may be one they find too hard, too easy or boring. On the home page the yellow button brings up the game that has waited longest. The dashboard shows a **Not played (4 wks)** count per child in the class table (hover for the names) and an **Every game once a month** card on each child's page. A fortnight was too short: one game per area each week is 12 Brain Games in 2 weeks, fewer than the 18 games. Messages outside the app (phone, email) need the website (see the developer section).
 - **Gentle daily limit:** after 20 minutes of play in a day (`wellbeing.dailyNudgeMinutes`), the next game start shows a friendly "time to rest" message once that day. "One more game" still works; it never blocks.
 - **Pause weeks** (dashboard): a teacher marks a week as a pause for one child or their whole class, an admin also for the whole school (school exams, holidays). Pause weeks don't count in averages, the mission habit, or the 4-week carry of area scores.
 - **Practice minutes** (dashboard): minutes per week per child, flagged above 90 ("a lot") or below 20 ("little").
@@ -279,7 +279,7 @@ file, run `python3 tools/stamp_version.py` before pushing** (`--check` only list
 
 ## The look
 
-- **Home is an abacus** (`css/hub.css`, `index.html`): the beam is FastMaths, each rod is a brain area, each bead is a game. Beads of games played this week slide up to the beam and get a star, so the abacus is also the weekly mission. The yellow button always opens the one game to play next.
+- **Home is a set of game boxes** (`css/hub.css`, `index.html`): one box per brain area in its colour, with a real picture of each of its games, and a tall box for FastMaths. A star marks a game played this week. The yellow button always opens the one game to play next. The pictures are `assets/games/<page name>.webp` (400 × 300); replace one if a game's look changes, and add one for a new game.
 - **Tabs** (`js/app.js`): Play, My scores, My exams for students; Games, Progress, Students, Exams, Certificates for staff. Along the bottom on phones; hidden during an exam.
 - **Rooms** (`--room` in `css/main.css`): a game page takes the colour of its brain area, set once in `js/scoring-config.js`.
 - **Yellow** is only for the button that starts or saves something. Colours and sizes are at the top of `css/main.css`.

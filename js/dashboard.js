@@ -43,7 +43,7 @@
   const wkRange = (k) => { const a = parseWk(k), b = parseWk(addWeeks(k, 1)); b.setDate(b.getDate() - 1); return `${a.toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${b.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`; };
 
   // ---------- monthly reminders: Brain Games not played in the last `everyDays` days ----------
-  const REM = Object.assign({ badgeDays: 14, everyDays: 28 }, C.reminders || {});
+  const REM = Object.assign({ everyDays: 28 }, C.reminders || {});
   const BRAIN_GAMES = Object.entries(C.games).filter(([, g]) => g.category && g.category !== FM).map(([id, g]) => ({ id, cat: g.category, title: g.title || id }));
   /** Games the student has not played in the `everyDays` days up to the end of week `wk` (or now). */
   function waitingGames(s, wk) {

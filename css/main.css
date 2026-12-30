@@ -4,8 +4,8 @@
 @font-face { font-family: "Nunito 10X"; src: url("../assets/fonts/nunito-latin.woff2") format("woff2"); font-weight: 200 1000; font-display: swap; }
 
 /* The 10X School — shared styles.
-   The look: an abacus on a sunny day. Sky and hill from the logo's blue and green, wood for the abacus,
-   and yellow only for the button that starts something. Each brain area has one colour (categories in
+   The look: a sunny day outside. Sky and hills from the logo's blue and green, and yellow only for the
+   button that starts something. Each brain area has one colour (categories in
    js/scoring-config.js); its games are played in a "room" of that colour (--room). */
 :root {
   --blue: #0b4da2;
@@ -19,8 +19,6 @@
   --sky: #a9e0ff;
   --sun: #ffd02e;
   --sun-dark: #d69a00;
-  --wood: #f0b35c;
-  --wood-dark: #b8742b;
   --bg-1: #eaf6ff;
   --bg-2: #d3ecff;
   --ok: #23893f;
