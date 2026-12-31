@@ -166,19 +166,19 @@
 
   /* Styles live here so every page that loads this file gets them. */
   const css = `
-  .tx-vid-btn{display:inline-flex;align-items:center;gap:8px;margin:4px 6px 4px 0;padding:7px 12px 7px 8px;border:1.5px solid #c2185b33;border-radius:999px;background:#fff4f8;color:#7a0f3c;font:inherit;font-size:.92rem;cursor:pointer;text-align:left;line-height:1.25}
-  .tx-vid-btn:hover,.tx-vid-btn:focus-visible{background:#ffe3ee;border-color:#c2185b88}
-  .tx-vid-play{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:#c2185b;color:#fff;font-size:.7rem;padding-left:2px}
-  .tx-vid-list{margin:14px 0 0}.tx-vid-t{margin:0 0 6px;font-weight:600;color:#7a0f3c}
-  .tx-vid{position:fixed;inset:0;z-index:2147483000;background:rgba(10,20,40,.72);display:grid;place-items:center;padding:16px}
+  .tx-vid-btn{display:inline-flex;align-items:center;gap:8px;margin:4px 6px 4px 0;padding:7px 12px 7px 8px;border:1.5px solid #0b7f4c33;border-radius:999px;background:#eaf7f0;color:#075f38;font:inherit;font-size:.92rem;cursor:pointer;text-align:left;line-height:1.25}
+  .tx-vid-btn:hover,.tx-vid-btn:focus-visible{background:#d3f2e1;border-color:#0b7f4c88}
+  .tx-vid-play{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;background:#0b7f4c;color:#fff;font-size:.7rem;padding-left:2px}
+  .tx-vid-list{margin:14px 0 0}.tx-vid-t{margin:0 0 6px;font-weight:600;color:#075f38}
+  .tx-vid{position:fixed;inset:0;z-index:2147483000;background:rgba(12,43,34,.72);display:grid;place-items:center;padding:16px}
   .tx-vid-card{width:min(960px,100%);background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.35)}
   .tx-vid-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px}
-  .tx-vid-h b{display:block;color:#0b4da2}.tx-vid-h small{color:#667;font-size:.82rem}
-  .tx-vid-x{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#eef2f8;font-size:1.05rem;cursor:pointer}
-  .tx-vid-frame{position:relative;aspect-ratio:16/9;background:#0d1626}
+  .tx-vid-h b{display:block;color:#0b7f4c}.tx-vid-h small{color:#4a6a5e;font-size:.82rem}
+  .tx-vid-x{flex:none;width:38px;height:38px;border:0;border-radius:50%;background:#eaf7f0;font-size:1.05rem;cursor:pointer}
+  .tx-vid-frame{position:relative;aspect-ratio:16/9;background:#0c2b22}
   .tx-vid-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .tx-vid-msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff}
-  .tx-vid-msg a{color:#9fd0ff}`;
+  .tx-vid-msg a{color:#ffd23c}`;
   const st = document.createElement("style");
   st.textContent = css;
   (document.head || document.documentElement).appendChild(st);

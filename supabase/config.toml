@@ -1,0 +1,20 @@
+# Supabase settings for local development (supabase start) and for deploying the functions.
+# Don't run "supabase config push" with this file: it would replace the live project's login settings.
+project_id = "tenx-games"
+
+[db]
+major_version = 17
+
+[auth]
+enable_signup = false           # accounts are made by the school (admin key), never by visitors
+minimum_password_length = 6
+
+[auth.rate_limit]
+sign_in_sign_ups = 1000         # local tests log in often
+
+# The functions check the login themselves (_shared/api.ts), which also works with the newer API keys.
+[functions.accounts]
+verify_jwt = false
+
+[functions.exams]
+verify_jwt = false

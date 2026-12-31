@@ -1,10 +1,8 @@
 /* The 10X School — weekly progress dashboard.
  *
- * Reads result records (the objects every game sends: type "tenx:brain-game-result") from:
- *   1. this device (localStorage "tenx.history"),
- *   2. result files imported here (e.g. exported from a child's device, or from the website),
- *   3. TENX_CONFIG.resultsUrl — once the website collects everyone's results in one place.
- * and works out a Whole Brain Score per student per week (rules in js/scoring-config.js → wholeBrain).
+ * Teachers and admins see their students (class overview and one student); a student sees their own page.
+ * Results come from the database (results_feed in supabase/migrations), a few weeks at a time, and this file
+ * works out a Whole Brain Score per student per week (rules in js/scoring-config.js → wholeBrain).
  */
 (function () {
   const C = window.TENX_CONFIG, WB = C.wholeBrain || {};
@@ -27,10 +25,7 @@
   const tryScore = (r) => (gidOf(r) === FM && window.TENX_FM_SCORE ? window.TENX_FM_SCORE(r.scorePct, turboOf(r)) : r.scorePct);
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* ignore */ } }
-  };
+  const App = window.TenXApp, STAFF = App.staff, ME = App.me, sb = App.sb;
   const round = (x) => (x == null ? null : Math.round(x));
   const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 
@@ -60,20 +55,83 @@
   }
 
   // ---------- data ----------
-  const valid = (r) => r && r.type === "tenx:brain-game-result" && typeof r.scorePct === "number" && r.finishedAt && !isNaN(new Date(r.finishedAt)) && (r.player || r.studentId);
-  const recKey = (r) => [r.studentId || "", (r.player || "").toLowerCase(), r.gameId, r.finishedAt, r.code].join("|");
-  let sampleOn = false, remote = [], remoteState = "";
+  const CLASS_WEEKS = CARRY + 2;                     // the chosen week, the one before, and the weeks a score can carry over
+  const STUDENT_WEEKS = TREND_WEEKS + CARRY;
+  let sampleOn = false, roster = [], teachers = [], pauseRows = [], firstWeek = weekOf(new Date()), loading = 0, problem = "", finals = [];
+  const results = new Map();                         // id → record
+  const have = new Map();                            // "" (everyone) or a student's id → Set of weeks already loaded
+  const examsOf = new Map();                         // student id → { attempts, open }
+  const nameOf = () => new Map(roster.map((p) => [p.id, p.full_name]));
+  /** The students on screen: an admin can look at one teacher's class. */
+  const inClass = () => roster.filter((p) => !state.teacher || (state.teacher === "none" ? !p.teacher_id : p.teacher_id === state.teacher));
 
   function allRecords() {
     if (sampleOn) return sampleRecords();
-    const seen = new Set(), out = [];
-    for (const r of [...store.get("tenx.history", []), ...store.get("tenx.dashboard.imported", []), ...remote]) {
-      if (!valid(r)) continue;
-      const k = recKey(r);
-      if (seen.has(k)) continue;
-      seen.add(k); out.push(renamed(r));
-    }
-    return out;
+    const ids = new Set(inClass().map((p) => p.id));
+    return [...results.values()].filter((r) => ids.has(r.studentId)).map(renamed);
+  }
+
+  /** Loads the results of the weeks from `n - 1` before `wk` up to `wk` that are not here yet. */
+  async function loadWeeks(student, wk, n) {
+    const got = (k) => (have.get("") || new Set()).has(k) || (have.get(student) || new Set()).has(k);
+    const need = Array.from({ length: n }, (_, i) => addWeeks(wk, i - n + 1)).filter((k) => !got(k));
+    if (!need.length) return false;
+    const data = App.must(await sb.rpc("results_feed", { p_from: parseWk(need[0]).toISOString(), p_to: parseWk(addWeeks(need[need.length - 1], 1)).toISOString(), p_student: student || null }));
+    const names = nameOf();
+    data.forEach((a) => { if (!results.has(a[0])) results.set(a[0], App.toRecord(a, names.get(a[1]) || "Student")); });
+    if (!have.has(student)) have.set(student, new Set());
+    need.forEach((k) => have.get(student).add(k));
+    return true;
+  }
+  /** The answers of a student's FastMaths games in the 4 weeks up to `wk` (for the techniques table). */
+  async function loadAnswers(student, wk) {
+    const from = parseWk(addWeeks(wk, -3)).toISOString(), to = parseWk(addWeeks(wk, 1)).toISOString();
+    const todo = [...results.values()].filter((r) => r.studentId === student && gidOf(r) === FM && r.raw === undefined && new Date(r.finishedAt) >= new Date(from) && new Date(r.finishedAt) < new Date(to));
+    if (!todo.length) return false;
+    const rows = App.must(await sb.from("game_results").select("id, raw:detail->raw").in("game_id", [FM, "quickMaths"]).eq("student_id", student)
+      .gte("finished_at", from).lt("finished_at", to).order("finished_at", { ascending: false }).limit(300));
+    todo.forEach((r) => { r.raw = null; });
+    rows.forEach((x) => { const r = results.get(x.id); if (r) r.raw = Array.isArray(x.raw) ? x.raw : null; });
+    return true;
+  }
+  async function loadExams(student) {
+    if (examsOf.has(student)) return false;
+    const [a, o] = await Promise.all([
+      sb.from("exam_attempts").select("id, level, paper, score_pct, grade, official, waiting_marks, leaves, finished_at").eq("student_id", student).eq("status", "handed_in").order("finished_at", { ascending: false }).limit(20),
+      sb.from("exam_access").select("level").eq("student_id", student)]);
+    examsOf.set(student, { attempts: App.must(a), open: App.must(o).map((x) => x.level) });
+    if (STAFF && !finals.length) finals = Object.entries((await App.call("exams", { action: "overview" })).papers).filter(([, ps]) => ps[""]).map(([l]) => l);
+    return true;
+  }
+  /** Loads whatever the current view needs, then draws it again. */
+  async function need() {
+    if (sampleOn) return;
+    const id = state.student.replace(/^id:/, ""), wk = state.week;
+    loading++; problem = ""; drawSource();
+    try {
+      const parts = await Promise.all(id ? [loadWeeks(id, wk, STUDENT_WEEKS), loadExams(id)] : [loadWeeks("", wk, CLASS_WEEKS)]);
+      if (id) parts.push(await loadAnswers(id, wk));
+      loading--;
+      if (parts.some(Boolean)) refresh(); else drawSource();
+    } catch (e) { loading--; problem = e.message; drawSource(); }
+  }
+  /** All rows of a query (the API gives at most 1000 at a time). */
+  async function everyRow(query) {
+    const out = [];
+    for (let i = 0; ; i += 1000) { const page = App.must(await query().range(i, i + 999)); out.push(...page); if (page.length < 1000) return out; }
+  }
+  const loadPauses = async () => { pauseRows = await everyRow(() => sb.from("pause_weeks").select("id, week_start, teacher_id, student_id").order("week_start").order("id")); };
+  async function begin() {
+    loading++; drawSource();
+    const [people, first] = await Promise.all([
+      everyRow(() => sb.from("profiles").select("id, role, full_name, login_id, program, teacher_id, active").order("full_name").order("id")),
+      sb.from("game_results").select("finished_at").order("finished_at").limit(1), loadPauses()]);
+    roster = people.filter((p) => p.role === "student" && (p.active || !STAFF));
+    teachers = people.filter((p) => p.role !== "student");
+    const f = App.must(first)[0];
+    if (f) firstWeek = weekOf(f.finished_at);
+    if (addWeeks(firstWeek, 104) < weekOf(new Date())) firstWeek = addWeeks(weekOf(new Date()), -104);
+    loading--;
   }
 
   /** Results saved before the renames show the new names: 10X Smart Maths levels, M³ (the saved copy is not changed). */
@@ -89,14 +147,32 @@
   }
 
   // ---------- pause weeks (exams, holidays): not counted against a child ----------
-  const PAUSE_KEY = "tenx.dashboard.pauses";
-  const pauses = () => store.get(PAUSE_KEY, {});
-  const isPaused = (key, wk) => { const p = pauses(); return (p["*"] || []).includes(wk) || (p[key] || []).includes(wk); };
-  const togglePause = (key, wk) => {
-    const p = pauses(), list = new Set(p[key] || []);
-    list.has(wk) ? list.delete(wk) : list.add(wk);
-    p[key] = [...list]; store.set(PAUSE_KEY, p);
+  /** Which class "the class" is: a teacher's own, the teacher an admin has chosen, or (admin) the whole school = null. */
+  const classTeacher = () => (ME.role === "teacher" ? ME.id : state.teacher && state.teacher !== "none" ? state.teacher : null);
+  const pauseOf = (key, wk) => {
+    if (sampleOn) return [];
+    const inWeek = pauseRows.filter((p) => p.week_start === wk), school = inWeek.filter((p) => !p.teacher_id && !p.student_id);
+    if (key === "*") return [...school, ...inWeek.filter((p) => p.teacher_id && p.teacher_id === classTeacher())];
+    const id = key.replace(/^id:/, ""), s = roster.find((p) => p.id === id) || {};
+    return [...school, ...inWeek.filter((p) => p.student_id === id || (p.teacher_id && (p.teacher_id === s.teacher_id || !STAFF)))];
   };
+  const isPaused = (key, wk) => pauseOf(key, wk).length > 0;
+  /** The pause set exactly here (for this child, or this class), which this button can undo. */
+  const ownPause = (key, wk) => pauseOf(key, wk).find((p) => (key === "*" ? !p.student_id && p.teacher_id === classTeacher() : !!p.student_id));
+  const pauseButton = (id, key, wk, text) => {
+    const own = ownPause(key, wk), other = !own && isPaused(key, wk);
+    return `<button class="btn ghost small" id="${id}" type="button"${other ? " disabled" : ""}>${own ? "▶ Undo pause week" : other ? "⏸️ Pause week for the " + (pauseOf(key, wk).some((p) => p.teacher_id) ? "class" : "whole school") : text}</button>`;
+  };
+  async function togglePause(key, wk) {
+    if (sampleOn) return alert("Pause weeks can't be set on sample data.");
+    const own = ownPause(key, wk);
+    try {
+      App.must(own ? await sb.from("pause_weeks").delete().eq("id", own.id)
+        : await sb.from("pause_weeks").insert({ week_start: wk, ...(key === "*" ? { teacher_id: classTeacher() } : { student_id: key.replace(/^id:/, "") }) }));
+      await loadPauses();
+    } catch (e) { alert(e.message); }
+    refresh();
+  }
   const WELL = C.wellbeing || {}, ELIG = C.eligibility || {}, MISSION = C.weeklyMission || {};
   // Brain Games areas that have at least one game (only those are part of the weekly mission)
   const AVAIL = BRAIN.filter((c) => Object.values(C.games).some((g) => g.category === c));
@@ -111,27 +187,19 @@
   /** Builds per-student weekly rows. */
   function model(records) {
     const students = new Map();
-    // A result without a student ID joins the logged-in student with the same name (e.g. played before logging in).
-    const idByName = {};
-    records.forEach((r) => { if (r.studentId && r.player) idByName[r.player.trim().toLowerCase()] = r.studentId; });
+    if (!sampleOn) inClass().forEach((p) => students.set("id:" + p.id, { key: "id:" + p.id, id: p.id, name: p.full_name, loginId: p.login_id, own: p.program, records: [] }));
     for (const r of records) {
-      const nm = (r.player || "").trim().toLowerCase();
-      const sid = r.studentId || idByName[nm];
-      const key = sid ? "id:" + sid : "n:" + nm;
-      if (!students.has(key)) students.set(key, { key, name: r.player.trim() || r.studentId, records: [] });
+      const key = r.studentId ? "id:" + r.studentId : "n:" + r.player.toLowerCase();   // sample students have no ID
+      if (!students.has(key)) students.set(key, { key, name: r.player, records: [] });
       students.get(key).records.push(r);
     }
-    const allWeeks = records.map((r) => weekOf(r.finishedAt));
-    const thisWeek = weekOf(new Date());
-    let first = allWeeks.length ? allWeeks.reduce((a, b) => (a < b ? a : b)) : thisWeek;
-    let last = allWeeks.length ? allWeeks.reduce((a, b) => (a > b ? a : b)) : thisWeek;
-    if (last < thisWeek) last = thisWeek;
+    const last = weekOf(new Date());
+    const first = sampleOn ? records.map((r) => weekOf(r.finishedAt)).reduce((a, b) => (a < b ? a : b), last) : firstWeek;
     const weeks = [];
     for (let k = first; k <= last; k = addWeeks(k, 1)) weeks.push(k);
 
     for (const s of students.values()) {
       s.records.sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : 1));
-      s.name = s.records[s.records.length - 1].player.trim() || s.name;
       const byWeek = new Map();
       for (const r of s.records) { const k = weekOf(r.finishedAt); if (!byWeek.has(k)) byWeek.set(k, []); byWeek.get(k).push(r); }
       const lastFresh = {}; // cat → { ai, v }  (ai counts only non-paused weeks, so a pause does not use up the carry)
@@ -200,7 +268,7 @@
     for (const s of students.values()) {
       // current programme + programme changes over time
       const own = s.records.map((r) => ({ p: ownProg(r), at: r.finishedAt })).filter((x) => x.p);
-      s.program = own.length ? own[own.length - 1].p : null;
+      s.program = s.own || (own.length ? own[own.length - 1].p : null);
       s.switches = [];
       own.forEach((x, i) => { if (i && x.p !== own[i - 1].p) s.switches.push({ from: own[i - 1].p, to: x.p, at: x.at }); });
     }
@@ -258,7 +326,7 @@
   // ---------- state ----------
   /** Students shown under the Programme filter. */
   const visible = () => (M ? M.students.filter((s) => !state.program || s.program === state.program) : []);
-  const state = { week: null, student: "" };
+  const state = { week: null, student: "", teacher: "" };
   let M = null;
 
   function refresh() {
@@ -268,35 +336,25 @@
     if (!state.week || !M.weeks.includes(state.week)) state.week = weeks[0];
     wSel.innerHTML = weeks.map((k, i) => `<option value="${k}" ${k === state.week ? "selected" : ""}>${i === 0 ? "This week · " : ""}${esc(wkRange(k))}</option>`).join("");
     if (state.student && !M.students.some((s) => s.key === state.student)) state.student = "";
+    $("#fTeacher").innerHTML = `<option value="">All teachers</option>${teachers.map((x) => `<option value="${x.id}">${esc(x.full_name)}</option>`).join("")}<option value="none">No teacher yet</option>`;
+    $("#fTeacher").value = state.teacher;
     const pSel = $("#fProgram");
     if (pSel) pSel.value = state.program || "";
-    sSel.innerHTML = `<option value="">All students (${visible().length})</option>` + visible().map((s) => `<option value="${esc(s.key)}" ${s.key === state.student ? "selected" : ""}>${esc(s.name)}</option>`).join("");
+    sSel.innerHTML = `<option value="">All students (${visible().length})</option>` + visible().map((s) => `<option value="${esc(s.key)}" ${s.key === state.student ? "selected" : ""}>${esc(s.name)}${s.loginId ? ` (${esc(s.loginId)})` : ""}</option>`).join("");
     drawSource();
     render();
   }
 
   function drawSource() {
-    const n = allRecords().length;
-    const imported = store.get("tenx.dashboard.imported", []).length;
-    let html;
-    if (sampleOn) html = `<b class="db-badge">SAMPLE DATA</b> Made-up students so you can see how the dashboard works. Nothing here is real.`;
-    else {
-      const local = store.get("tenx.history", []).length;
-      const parts = [];
-      if (C.resultsUrl) parts.push(`${remote.length} from your website${remoteState ? " (" + remoteState + ")" : ""}`);
-      parts.push(`${local} played on this device`);
-      if (imported) parts.push(`${imported} imported`);
-      html = `ℹ️ ${n} game result${n === 1 ? "" : "s"}: ${parts.join(", ")}. ${C.resultsUrl ? "" : "Until the website collects everyone's results, import the files children export from their own devices (home page → Export results file)."}`;
-      if (imported) html += ` <button class="linkbtn" id="bClear" type="button">Remove imported results</button>`;
-    }
-    $("#source").innerHTML = html;
-    const clr = $("#bClear");
-    if (clr) clr.onclick = () => { if (confirm("Remove all imported results from this dashboard? (Results played on this device stay.)")) { store.set("tenx.dashboard.imported", []); refresh(); } };
+    $("#source").innerHTML = sampleOn ? `<b class="db-badge">SAMPLE DATA</b> Made-up students so you can see how the dashboard works. Nothing here is real.`
+      : problem ? `<span class="db-status bad">⚠ ${esc(problem)}</span> <button class="linkbtn" id="bRetry" type="button">Try again</button>`
+        : loading ? "Loading results…" : "";
+    const again = $("#bRetry"); if (again) again.onclick = () => (roster.length ? need() : open());
     $("#bSample").textContent = sampleOn ? "Hide sample data" : "Show sample data";
   }
 
   // ---------- rendering helpers ----------
-  const RAMP = [[0, "#eef5fe", "#1d2742"], [40, "#cce3fd", "#1d2742"], [55, "#9dc8f7", "#1d2742"], [70, "#6aabf1", "#1d2742"], [85, "#2370cd", "#ffffff"]];
+  const RAMP = [[0, "#eef8f2", "#123d30"], [40, "#cdebdb", "#123d30"], [55, "#9fdabb", "#123d30"], [70, "#63c494", "#123d30"], [85, "#0b7f4c", "#ffffff"]];
   function cellStyle(v) {
     let r = RAMP[0];
     for (const x of RAMP) if (v >= x[0]) r = x;
@@ -324,7 +382,7 @@
     const wk = state.week, prev = addWeeks(wk, -1);
     const rows = visible().map((s) => ({ s, w: s.weeks.get(wk), p: s.weeks.get(prev), waiting: waitingGames(s, wk) }));
     if (!rows.length) {
-      $("#view").innerHTML = `<section class="panel db-empty"><h2>No results yet</h2><p>Results appear here after children play the games on this device, or when you import their result files.</p><p>Want to see how it will look? Press <b>Show sample data</b>.</p></section>`;
+      $("#view").innerHTML = `<section class="panel db-empty">${loading ? "<h2>Loading…</h2>" : `<h2>No students here yet</h2><p>Add your students on the <a href="people.html">Students</a> page. Their results appear here as soon as they play.</p><p>Want to see how it will look? Press <b>Show sample data</b>.</p>`}</section>`;
       return;
     }
     const active = rows.filter((r) => r.w && r.w.plays);
@@ -339,8 +397,8 @@
     const lastPlayed = (s) => { const r = s.records.filter((x) => weekOf(x.finishedAt) <= wk).pop(); return r ? new Date(r.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "–"; };
 
     $("#view").innerHTML = `
-      <h2 class="db-h">Class overview <small>${esc(wkRange(wk))}${isPaused("*", wk) ? " · ⏸️ pause week for the whole class" : ""}</small></h2>
-      <div class="db-actions"><button class="btn ghost small" id="bPauseAll" type="button">${isPaused("*", wk) ? "▶ Undo pause for the class" : "⏸️ Make this a pause week for the class"}</button>
+      <h2 class="db-h">Class overview <small>${esc(wkRange(wk))}${isPaused("*", wk) ? " · ⏸️ pause week" : ""}</small></h2>
+      <div class="db-actions">${pauseButton("bPauseAll", "*", wk, `⏸️ Make this a pause week for ${classTeacher() ? "the class" : "the whole school"}`)}
         <span class="db-kpi-sub">For school exams or holidays: pause weeks don't count against anyone's average or carried scores.</span></div>
       <div class="db-kpis">
         <div class="db-kpi"><small>Average Whole Brain Score</small><b>${wbsNow == null ? "–" : round(wbsNow)}</b>${deltaHtml(wbsNow, wbsPrev)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games</span></div>
@@ -367,9 +425,9 @@
             <td>${lastPlayed(r.s)}${r.w && r.w.paused ? ` <span class="db-pause">⏸️ paused</span>` : ""}</td></tr>`).join("")}</tbody>
         </table></div>
       </section>`;
-    $("#view").querySelectorAll("[data-student]").forEach((b) => (b.onclick = () => { state.student = b.dataset.student; $("#fStudent").value = state.student; render(); window.scrollTo(0, 0); }));
+    $("#view").querySelectorAll("[data-student]").forEach((b) => (b.onclick = () => { openStudent(b.dataset.student); window.scrollTo(0, 0); }));
     $("#view").querySelectorAll("[data-sort]").forEach((b) => (b.onclick = () => { state.sort = b.dataset.sort; render(); }));
-    $("#bPauseAll").onclick = () => { if (sampleOn) return alert("Pause weeks can't be set on sample data."); togglePause("*", wk); refresh(); };
+    $("#bPauseAll").onclick = () => togglePause("*", wk);
   }
 
   // ---------- student view ----------
@@ -406,6 +464,50 @@
     return `<svg class="db-spark" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d}"/>${li >= 0 ? `<circle cx="${x(li)}" cy="${y(vals[li])}" r="3"/>` : ""}</svg>`;
   }
 
+  /** Exams of one student, and (for staff) opening the final exam. */
+  function examsHtml(s) {
+    const X = examsOf.get(s.id);
+    if (!X) return "";
+    const list = X.attempts.slice(0, 5).map((a) => `${esc(a.level)}${a.paper ? " " + esc(a.paper === "Model" ? "model" : a.paper.toLowerCase()) : " final"} <b>${Math.round(a.score_pct)}%</b>${a.grade ? " (" + esc(a.grade) + ")" : ""}${a.official || a.paper ? "" : " practice"}${+a.waiting_marks ? " · to mark" : ""}${STAFF && a.leaves && a.leaves.length ? " · left the exam " + a.leaves.length + "×" : ""}`);
+    const open = X.open.map((l) => `<span class="db-open">🔓 ${esc(l)} final exam is open${STAFF ? ` <button class="linkbtn" type="button" data-close="${esc(l)}">Close</button>` : ` <a href="exam.html?level=${encodeURIComponent(l)}">Start</a>`}</span>`).join(" ");
+    return `${list.length ? `<p class="db-kpi-sub">Exams: ${list.join(" · ")}</p>` : ""}${open ? `<p>${open}</p>` : ""}
+      ${STAFF && finals.length ? `<p class="db-actions"><select id="xLevel" aria-label="Level">${finals.filter((l) => !X.open.includes(l)).map((l) => `<option>${esc(l)}</option>`).join("")}</select>
+        <button class="btn small" id="bOpenExam" type="button">🔓 Open the final exam</button><span class="db-kpi-sub">It closes by itself when ${esc(s.name)} hands it in.</span></p>` : ""}`;
+  }
+  async function examAccess(s, level, on) {
+    try {
+      App.must(on ? await sb.from("exam_access").insert({ student_id: s.id, level }) : await sb.from("exam_access").delete().eq("student_id", s.id).eq("level", level));
+      examsOf.delete(s.id); await loadExams(s.id);
+    } catch (e) { alert(e.message); }
+    render();
+  }
+
+  const UI = window.TenXUI;
+  const areaIcon = (c) => `<span class="cat-ico" data-tint="${CATS[c].tint}">${UI(c)}</span>`;
+  /** What a child sees first: the whole score, then one card per part, which opens that part's games. The full report is folded below. */
+  function kidHtml(s, w) {
+    const X = examsOf.get(s.id), left = w.mission.total - w.mission.done;
+    const parts = [[FM, "FastMaths", w.fm], ...BRAIN.map((c) => [c, CATS[c].name, w.cats[c]])];
+    const top = parts.filter(([, , x]) => x).sort((a, b) => b[2].v - a[2].v)[0];
+    const card = ([c, name, x]) => {
+      const done = x && !x.carried, v = x ? round(x.v) : null;
+      return `<a class="kid-card${c === FM ? " wide" : ""}" href="${c === FM ? "games/fast-maths.html" : `index.html#${c}`}">
+        ${areaIcon(c)}<h3>${esc(name)}</h3><b class="kid-v">${v == null ? "–" : v}</b>
+        <span class="kid-bar"><i style="width:${v == null ? 0 : Math.max(4, v)}%"></i></span>
+        <span class="kid-say${done ? " done" : ""}">${done ? `${UI("tick")}Played this week` : `${UI("play")}${x ? "Play this week" : "Play your first game"}`}</span>
+        ${top && top[0] === c && parts.filter((p) => p[2]).length > 1 ? `<em>${UI("star")}Your best</em>` : ""}</a>`;
+    };
+    return `<section class="scene kid">
+        <div class="kid-words"><h2>My scores</h2>
+          <p>${w.wbs == null ? "Play FastMaths and one brain game to get your score." : left > 0 ? `${w.mission.done} of ${w.mission.total} parts played this week. Every game helps your score!` : "Every part played this week. Well done!"}</p>
+          <div class="kid-actions"><a class="btn green" href="index.html">${UI("play")}Play a game</a>${X ? X.open.map((l) => `<a class="btn" href="exam.html?level=${encodeURIComponent(l)}">${UI("exam")}Start my ${esc(l)} final exam</a>`).join("") : ""}</div></div>
+        <div class="kid-ring" style="--p:${w.wbs == null ? 0 : round(w.wbs)}"><div><b>${w.wbs == null ? "–" : round(w.wbs)}</b><span>Whole Brain Score</span></div></div>
+        ${TenXApp.tenex(left > 0 ? "wave" : "trophy")}
+      </section>
+      <div class="kid-cards">${parts.map(card).join("")}</div>
+      <details class="kid-report" ${state.report ? "open" : ""}><summary>${UI("score")}<span><b>Full report for parents</b><small>Week by week, exams, techniques and every game</small></span>${UI("down")}</summary>`;
+  }
+
   function renderStudent() {
     const s = M.students.find((x) => x.key === state.student);
     if (!s) { state.student = ""; return renderClass(); }
@@ -417,17 +519,17 @@
     const recent = s.records.filter((r) => weekOf(r.finishedAt) <= wk).slice(-15).reverse();
     const best = games[0];
 
-    $("#view").innerHTML = `
-      <div class="db-back"><button class="linkbtn" id="bBack">← All students</button></div>
+    $("#view").innerHTML = `${STAFF ? "" : kidHtml(s, w)}
+      ${STAFF ? `<div class="db-back"><button class="linkbtn" id="bBack">← All students</button></div>` : ""}
       <h2 class="db-h">${esc(s.name)} <small>${esc(wkRange(wk))}${s.program ? ` · Programme: ${esc(progLabel(s.program))}` : ""}</small></h2>
       ${s.switches.length ? `<p class="db-switch">🔀 ${s.switches.map((x) => `Changed from ${esc(progLabel(x.from))} to <b>${esc(progLabel(x.to))}</b> on ${new Date(x.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`).join(" · ")}. FastMaths scores after the change use the new programme.</p>` : ""}
       <div class="db-kpis">
-        <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games${w.incomplete ? ` · ⚠ ${w.fm ? "no Brain Games yet" : "no FastMaths yet"}` : ""}</span></div>
-        <div class="db-kpi"><small>Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
-        <div class="db-kpi"><small>Weekly mission</small><b>${w.mission.done}<span class="db-of"> / ${w.mission.total}</span></b>${w.mission.complete ? `<span class="db-status good">✓ complete</span>` : ""}<span class="db-kpi-sub">Practice: ${minutesHtml(w.minutes)} min${w.paused ? " · ⏸️ pause week" : ""}</span></div>
-        <div class="db-kpi"><small>Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
-        ${M.hasTurbo ? `<div class="db-kpi turbo"><small>Best Turbo ⚡ (FastMaths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No FastMaths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
-        <div class="db-kpi"><small>Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
+        <div class="db-kpi hero"><small>${UI("ready")}Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games${w.incomplete ? ` · ⚠ ${w.fm ? "no Brain Games yet" : "no FastMaths yet"}` : ""}</span></div>
+        <div class="db-kpi"><small>${UI("games")}Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
+        <div class="db-kpi"><small>${UI("calendar")}Weekly mission</small><b>${w.mission.done}<span class="db-of"> / ${w.mission.total}</span></b>${w.mission.complete ? `<span class="db-status good">✓ complete</span>` : ""}<span class="db-kpi-sub">Practice: ${minutesHtml(w.minutes)} min${w.paused ? " · ⏸️ pause week" : ""}</span></div>
+        <div class="db-kpi"><small>${UI("target")}Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
+        ${M.hasTurbo ? `<div class="db-kpi turbo"><small>${UI("turbo")}Best Turbo (FastMaths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No FastMaths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
+        <div class="db-kpi"><small>${UI("trophy")}Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
       </div>
 
       ${(() => {
@@ -438,15 +540,11 @@
           <ul class="db-checks">
             ${row(R.habitOk, `Weekly mission done in ${R.missionWeeks} of the last ${R.window} week${R.window === 1 ? "" : "s"}`, `Needs ${ELIG.missionWeeksRequired} of ${ELIG.missionWindowWeeks}. Pause weeks don't count.`)}
             ${row(R.wbsOk, `Whole Brain Score average ${R.wbsAvg == null ? "–" : round(R.wbsAvg)}${R.wbsWeeks < ELIG.wbsAverageWeeks ? ` (only ${R.wbsWeeks} week${R.wbsWeeks === 1 ? "" : "s"} so far)` : ""}`, `Needs ${ELIG.wbsMin} or more over the last ${ELIG.wbsAverageWeeks} weeks.`)}
-            <li class="later"><span class="db-chk"></span><div><b>Level revisions (2) and model exam</b><small>Practice papers on the Exams page (results below). Lesson revisions (10) come with the website.</small></div></li>
+            <li class="later"><span class="db-chk"></span><div><b>Level revisions (2) and model exam</b><small>Practice papers on the Exams page (results below).</small></div></li>
           </ul>
           <p class="db-kpi-sub">The teacher always decides and can enable the final exam for any child.</p>
-          ${(() => {   // final exams taken on this device (exam.html)
-            const ex = store.get("tenx.exams", []).filter((a) => (a.player || "").trim().toLowerCase() === String(s.name).trim().toLowerCase())
-              .sort((a, b) => b.finishedAt.localeCompare(a.finishedAt));
-            return ex.length ? `<p class="db-kpi-sub"><b>Exams:</b> ${ex.slice(0, 4).map((a) => `${esc(a.level)}${a.paper ? " " + esc(a.paper === "Model" ? "model" : a.paper.toLowerCase()) : ""} ${Math.round(a.scorePct)}%${a.grade ? " (" + esc(a.grade) + ")" : ""}${a.official || a.paper ? "" : " practice"}${a.waitingMarks ? " · to mark" : ""}${a.leaves && a.leaves.length ? " · left the exam " + a.leaves.length + "×" : ""}, ${new Date(a.finishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`).join(" · ")}</p>` : "";
-          })()}
-          <div class="db-actions"><a class="btn ghost small" href="exam.html?review=1">📝 Exam results</a><button class="btn ghost small" id="bPause" type="button">${isPaused(s.key, wk) ? "▶ Undo pause week" : "⏸️ Make this a pause week for " + esc(s.name)}</button></div>
+          ${examsHtml(s)}
+          ${STAFF ? `<div class="db-actions"><a class="btn ghost small" href="exam.html?review=1&student=${encodeURIComponent(s.loginId || "")}">📝 Exam results</a>${pauseButton("bPause", s.key, wk, `⏸️ Make this a pause week for ${esc(s.name)}`)}</div>` : ""}
         </section>`;
       })()}
 
@@ -460,11 +558,11 @@
       </section>
 
       <h3 class="db-h3">The two parts of the Whole Brain Score</h3>
-      <div class="db-parts">${[["fm", "FastMaths", W_FM, CATS[FM].color, "Abacus & Smart Maths practice"], ["brain", "Brain Games", W_BG, "#1fa39a", `average of the ${BRAIN.length} brain areas below`]].map(([k, name, wt, col, sub]) => {
+      <div class="db-parts">${[["fm", "FastMaths", W_FM, "Abacus & Smart Maths practice"], ["brain", "Brain Games", W_BG, `average of the ${BRAIN.length} brain areas below`]].map(([k, name, wt, sub]) => {
         const x = w[k], px = p && p[k];
         const series = trendWeeks.map((wk2) => { const v = s.weeks.get(wk2)[k]; return v ? v.v : null; });
         return `<div class="db-area db-part">
-          <div class="db-area-h"><i style="background:${col}"></i>${name}<span class="db-weight">${wt}%</span></div>
+          <div class="db-area-h">${k === "fm" ? areaIcon(FM) : `<span class="cat-ico" data-tint="mint">${UI("working")}</span>`}${name}<span class="db-weight">${wt}%</span></div>
           <div class="db-area-v"><b>${x ? round(x.v) : "–"}</b>${x ? deltaHtml(x.v, px && px.v) : ""}</div>
           <div class="db-kpi-sub">${!x ? "Not played yet" : x.carried ? "↺ not played this week" : sub}</div>
           ${sparkline(series)}</div>`;
@@ -491,7 +589,7 @@
         const x = w.cats[c], px = p && p.cats[c];
         const series = trendWeeks.map((k) => { const v = s.weeks.get(k).cats[c]; return v ? v.v : null; });
         return `<div class="db-area">
-          <div class="db-area-h"><i style="background:${CATS[c].color}"></i>${esc(CATS[c].name)}</div>
+          <div class="db-area-h">${areaIcon(c)}${esc(CATS[c].name)}</div>
           <div class="db-area-v"><b>${x ? round(x.v) : "–"}</b>${x ? deltaHtml(x.v, px && px.v) : ""}</div>
           <div class="db-kpi-sub">${!x ? "Not played yet" : x.carried ? "↺ not played this week" : "played this week"}</div>
           ${sparkline(series)}</div>`;
@@ -502,7 +600,7 @@
         ${games.length ? `<div class="db-tablewrap"><table class="db-table">
           <thead><tr><th>Game</th><th>Area</th><th class="num">Tries</th><th class="num">Week score</th><th class="num">Best</th>${games.some((g) => g.turbo != null) ? `<th class="num">Turbo ⚡</th>` : ""}<th class="num">vs last week</th><th>Target</th></tr></thead>
           <tbody>${games.map((g) => { const pg = p && p.games.get(g.id); return `<tr>
-            <td><b>${esc(g.title)}</b></td><td><span class="db-catdot" style="background:${(CATS[g.cat] || {}).color || "#999"}"></span>${esc((CATS[g.cat] || {}).name || g.cat || "")}</td>
+            <td><b>${esc(g.title)}</b></td><td>${esc((CATS[g.cat] || {}).name || g.cat || "")}</td>
             <td class="num">${g.tries.length}</td><td class="num"><b>${round(g.score)}%</b></td><td class="num">${round(g.best)}%</td>
             ${games.some((x) => x.turbo != null) ? `<td class="num">${g.turbo != null ? `<span class="db-turbo">⚡${g.turbo}</span>` : "–"}</td>` : ""}
             <td class="num">${deltaHtml(g.score, pg ? pg.score : null)}</td>
@@ -515,25 +613,33 @@
         return `<section class="panel db-card">
         <div class="db-card-h"><h3>Every game once a month</h3><span class="db-status ${wait.length ? "warn" : "good"}">${wait.length ? `${BRAIN_GAMES.length - wait.length} of ${BRAIN_GAMES.length} played in the last ${weeks} weeks` : `✓ all ${BRAIN_GAMES.length} games played in the last ${weeks} weeks`}</span></div>
         ${wait.length ? `<p class="muted">Not played in the last ${weeks} weeks. Encourage a try: a game skipped for a long time may feel too hard, too easy or boring.</p>
-        <div class="db-waitlist">${wait.map((g) => `<span class="db-wait"><span class="db-catdot" style="background:${(CATS[g.cat] || {}).color || "#999"}"></span><b>${esc(g.title)}</b> <small>${g.last ? `last played ${new Date(g.last).toLocaleDateString(undefined, { day: "numeric", month: "short" })} (${g.days} days)` : "never played"}</small></span>`).join("")}</div>` : ""}
+        <div class="db-waitlist">${wait.map((g) => `<span class="db-wait"><b>${esc(g.title)}</b> <small>${g.last ? `last played ${new Date(g.last).toLocaleDateString(undefined, { day: "numeric", month: "short" })} (${g.days} days)` : `not in the last ${STUDENT_WEEKS} weeks`}</small></span>`).join("")}</div>` : ""}
       </section>`;
       })()}
 
       <section class="panel db-card">
-        <div class="db-card-h"><h3>Recent games</h3><span class="db-kpi-sub">check codes match the result cards children send</span></div>
+        <div class="db-card-h"><h3>Recent games</h3></div>
         ${recent.length ? `<div class="db-tablewrap"><table class="db-table compact">
           <thead><tr><th>When</th><th>Game</th><th class="num">Score</th><th>Target</th><th>Check code</th></tr></thead>
           <tbody>${recent.map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
             <td>${esc(r.gameTitle)}${isCheck(r) ? ` <span class="db-pause">(${esc(progLabel(r.settings.program))} check)</span>` : gidOf(r) === FM && r.settings && r.settings.program === "vedic" ? ` <span class="db-pause">(Smart Maths)</span>` : ""}</td><td class="num"><b>${r.scorePct}%</b>${turboOf(r) != null ? ` <span class="db-turbo">⚡${turboOf(r)}</span>` : ""}</td>
             <td>${r.target == null ? "–" : r.targetMet ? `<span class="db-status good">✓ ${r.target}%</span>` : `<span class="db-status warn">○ ${r.target}%</span>`}</td>
             <td class="mono">${esc(r.code || "")}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">No games yet.</p>`}
-      </section>`;
-    $("#bBack").onclick = () => { state.student = ""; $("#fStudent").value = ""; render(); };
-    $("#bPause").onclick = () => { if (sampleOn) return alert("Pause weeks can't be set on sample data."); togglePause(s.key, wk); refresh(); };
+      </section>${STAFF ? "" : "</details>"}`;
+    if (STAFF) {
+      $("#bBack").onclick = () => openStudent("");
+      $("#bPause").onclick = () => togglePause(s.key, wk);
+      if ($("#bOpenExam")) $("#bOpenExam").onclick = () => $("#xLevel").value && examAccess(s, $("#xLevel").value, true);
+      document.querySelectorAll("[data-close]").forEach((b) => { b.onclick = () => examAccess(s, b.dataset.close, false); });
+    }
     // draw the chart at its real width so the axis text stays readable on phones
-    const box = $("#trend");
+    const box = $("#trend"), draw = () => {
     box.innerHTML = lineChart(pts, { w: Math.max(280, Math.round(box.clientWidth)), h: box.clientWidth < 500 ? 200 : 240, aria: `Whole Brain Score for ${s.name}, weekly` });
     bindLineHover($("#trend svg"), pts);
+    };
+    draw();
+    const report = $(".kid-report");
+    if (report) report.ontoggle = () => { state.report = report.open; if (report.open) draw(); };
   }
 
   function bindLineHover(svg, pts) {
@@ -566,46 +672,23 @@
   }
 
   // ---------- controls ----------
-  $("#fWeek").onchange = (e) => { state.week = e.target.value; render(); };
-  $("#fStudent").onchange = (e) => { state.student = e.target.value; render(); };
-  $("#fProgram").onchange = (e) => { state.program = e.target.value; state.student = ""; refresh(); };
+  function openStudent(key) { state.student = key; $("#fStudent").value = key; render(); need(); }
+  $("#fWeek").onchange = (e) => { state.week = e.target.value; render(); need(); };
+  $("#fStudent").onchange = (e) => openStudent(e.target.value);
+  $("#fProgram").onchange = (e) => { state.program = e.target.value; state.student = ""; refresh(); need(); };
+  $("#fTeacher").onchange = (e) => { state.teacher = e.target.value; state.student = ""; refresh(); need(); };
   $("#bPrint").onclick = () => window.print();
-  $("#bSample").onclick = () => { sampleOn = !sampleOn; state.week = null; state.student = ""; refresh(); };
-  $("#bImport").onclick = () => $("#fileIn").click();
-  $("#fileIn").onchange = async (e) => {
-    const files = [...e.target.files]; e.target.value = "";
-    const have = store.get("tenx.dashboard.imported", []);
-    const keys = new Set(have.map(recKey));
-    let added = 0, skipped = 0;
-    for (const f of files) {
-      try {
-        const data = JSON.parse(await f.text());
-        const list = Array.isArray(data) ? data : Array.isArray(data.results) ? data.results : [data];
-        for (const r of list) { if (!valid(r) || r.sample) { skipped++; continue; } const k = recKey(r); if (keys.has(k)) continue; keys.add(k); have.push(r); added++; }
-      } catch (err) { skipped++; }
-    }
-    store.set("tenx.dashboard.imported", have);
-    sampleOn = false;
-    refresh();
-    alert(`${added} new result${added === 1 ? "" : "s"} imported.${skipped ? ` ${skipped} item${skipped === 1 ? "" : "s"} could not be read.` : ""}`);
-  };
-
-  // Results from the website (when TENX_CONFIG.resultsUrl is set)
-  async function loadRemote() {
-    if (!C.resultsUrl) return;
-    remoteState = "loading…"; drawSource();
-    try {
-      const res = await fetch(C.resultsUrl, { credentials: "include" });
-      const data = await res.json();
-      remote = Array.isArray(data) ? data : data.results || [];
-      remoteState = "";
-    } catch (e) { remoteState = "could not load"; }
-    refresh();
-  }
+  $("#bSample").onclick = () => { sampleOn = !sampleOn; state.week = null; state.student = ""; refresh(); need(); };
 
   let rz = null, lastW = innerWidth;
   window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (Math.abs(innerWidth - lastW) > 40 && state.student) { lastW = innerWidth; render(); } }, 200); });
 
-  refresh();
-  loadRemote();
+  async function open() {
+    try { await begin(); } catch (e) { loading = 0; problem = e.message; }
+    const want = new URLSearchParams(location.search).get("student"), p = roster.find((x) => x.login_id === want);
+    state.student = STAFF ? (p ? "id:" + p.id : "") : "id:" + ME.id;   // a student only has their own page
+    refresh();
+    if (!problem) await need();
+  }
+  open();
 })();

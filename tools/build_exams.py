@@ -3,9 +3,10 @@
     python3 tools/build_exams.py
 
 Reads data/m3-final-exams-DRAFT.xlsx (one sheet per level: No., Section, Question, Answer type, Choices,
-Correct Answer, Also accept, To check, Marks) and writes js/data/exams-m3.js.
+Correct Answer, Also accept, To check, Marks) and writes supabase/functions/exams/bank-finals.js.
 Reads data/m3-practice-papers-DRAFT.xlsx (one sheet per model / revision paper, same columns; made by
-tools/forms_to_workbook.py) and writes js/data/practice-m3.js.
+tools/forms_to_workbook.py) and writes supabase/functions/exams/bank-practice.js.
+Both files belong to the exams Edge Function: after a change, run  supabase functions deploy exams
 
 Answer types in the workbook → in the app:
   Number            typed number (spaces, commas, $ / ₹ and units are ignored; remainders as 7 R 32)
@@ -19,8 +20,8 @@ Answer types in the workbook → in the app:
 Numbers can be fractions (31/24; the app also accepts 1 7/24).
 
 Marks (column I): empty = 1 (Grid: 1 per letter), 0 = not marked.
-The answer key is stored lightly scrambled so it is not readable in the page source at a glance.
-Real security (marking on the server) comes with the website.
+The answer key stays on the server: the Edge Function marks the papers and sends children the questions only.
+(In the bank files it is lightly scrambled, so it is not readable at a glance.)
 """
 import base64
 import hashlib
@@ -33,9 +34,9 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "m3-final-exams-DRAFT.xlsx"
-OUT = ROOT / "js" / "data" / "exams-m3.js"
+OUT = ROOT / "supabase" / "functions" / "exams" / "bank-finals.js"
 PRACTICE_SRC = ROOT / "data" / "m3-practice-papers-DRAFT.xlsx"
-PRACTICE_OUT = ROOT / "js" / "data" / "practice-m3.js"
+PRACTICE_OUT = ROOT / "supabase" / "functions" / "exams" / "bank-practice.js"
 PAPER_CODES = {"Model": "MO", "Revision 1": "R1", "Revision 2": "R2"}
 SALT = "10x-exam"
 
@@ -56,7 +57,7 @@ TYPES = {"Waiting for picture": None, "Number": "number", "Short answer": "short
 
 
 def scramble(obj):
-    """JSON → XOR with SALT → base64 (decoded by js/exam.js)."""
+    """JSON → XOR with SALT → base64 (decoded by supabase/functions/exams/marking.js)."""
     raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
     key = SALT.encode()
     return base64.b64encode(bytes(b ^ key[i % len(key)] for i, b in enumerate(raw))).decode()
@@ -202,8 +203,7 @@ def build_practice():
     PRACTICE_OUT.write_text(
         "// M3 Genius practice papers (model exams and revision tests). Made by tools/build_exams.py from\n"
         "// data/m3-practice-papers-DRAFT.xlsx: do not edit by hand.\n"
-        "window.TENX_EXAMS = window.TENX_EXAMS || {};\n"
-        f"window.TENX_EXAMS.m3practice = {{\"program\":\"m3\",\"version\":\"{version}\",\"salt\":\"{SALT}\",\"levels\":{body}}};\n",
+        f"export default {{\"program\":\"m3\",\"version\":\"{version}\",\"salt\":\"{SALT}\",\"levels\":{body}}};\n",
         encoding="utf-8")
     for level, papers in levels.items():
         for paper, p in papers.items():
@@ -228,8 +228,7 @@ def main():
     body = json.dumps(levels, ensure_ascii=False, separators=(",", ":"))
     version = hashlib.sha1(body.encode()).hexdigest()[:8]
     js = ("// M3 Genius final exams. Made by tools/build_exams.py from data/m3-final-exams-DRAFT.xlsx: do not edit by hand.\n"
-          "window.TENX_EXAMS = window.TENX_EXAMS || {};\n"
-          f"window.TENX_EXAMS.m3 = {{\"program\":\"m3\",\"version\":\"{version}\",\"salt\":\"{SALT}\",\"levels\":{body}}};\n")
+          f"export default {{\"program\":\"m3\",\"version\":\"{version}\",\"salt\":\"{SALT}\",\"levels\":{body}}};\n")
     OUT.write_text(js, encoding="utf-8")
     for n, lv in levels.items():
         total = sum(q["marks"] for q in lv["questions"])

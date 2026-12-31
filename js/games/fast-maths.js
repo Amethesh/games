@@ -63,7 +63,7 @@
     if (!window.TenexVideos || !window.TenexVideos.count) return "";
     const techs = [...new Set(((LBANK[p] || {})[lvl] || []).filter((it) => it[1] === lesson && it[3]).map((it) => it[3]))];
     const html = window.TenexVideos.forTechniques(techs, { program: p, level: lvl });
-    return html ? `<div class="qm-set qm-videos"><div class="qm-set-t">📺 Tenex explains this lesson's tricks</div><div>${html}</div></div>` : "";
+    return html ? `<div class="qm-set qm-videos"><div class="qm-set-t">Tenex explains this lesson's tricks</div><div>${html}</div></div>` : "";
   }
 
   function setup(box, params) {
@@ -131,20 +131,22 @@
       return TenX.siteBase("..") + "games/fast-maths.html?" + p.toString();
     };
 
-    const group = (key, title, opts, note) => {
-      const isLocked = (key === "program" && progLocked) || (key !== "program" && st.program === program && locked.includes(key));
-      if (isLocked) {
-        const o = opts.find(([v]) => String(v) === String(val(key)));
-        const why = key === "program" && ownProg && !urlProg ? "your programme" : "set by your teacher";
-        return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-locked">🔒 ${o ? o[1] : val(key)} <small>${why}</small></div>${note ? `<div class="qm-note">${note}</div>` : ""}</div>`;
-      }
-      return `<div class="qm-set"><div class="qm-set-t">${title}</div><div class="qm-seg" data-key="${key}">${opts.map(([v, l, sub, off]) =>
-        `<button type="button" data-v="${esc(v)}" class="${String(v) === String(val(key)) ? "on" : ""}" ${off ? "disabled" : ""}>${l}${sub ? `<small>${sub}</small>` : ""}</button>`).join("")}</div>${note ? `<div class="qm-note">${note}</div>` : ""}</div>`;
+    // What this child cannot change is one line of small facts; everything else is a slider or a switch.
+    const isLocked = (key) => (key === "program" && progLocked) || (key !== "program" && st.program === program && locked.includes(key));
+    let facts = [];
+    const group = (kind, key, title, icon, options, more = {}) => {
+      if (isLocked(key)) { const o = options.find(([v]) => String(v) === String(val(key))); facts.push([title, o ? o[1] : esc(val(key))]); return ""; }
+      return TenX[kind]({ key, title, icon, options: options.filter((o) => kind === "choice" || !o[3]), value: val(key), ...more });
     };
     const poolSize = () => { const c = cur(); const q = lessonPool(st.program, c.lvl, c.lesson, share.only); return q.cur.length + q.prev.length; };
 
+    /** How high the Turbo score can go at this speed. */
+    const turboMax = (v) => `<div class="turbo-max">${window.TenXUI("turbo")}<span>Turbo can reach <b>${v}</b> at this speed</span><i style="--v:${v}%"></i></div>`;
+
     const draw = () => {
       let body;
+      facts = [];
+      const prog = group("choice", "program", "Your programme", "fastMaths", [["m3", PC("m3").label || "M³ Genius Program"], ["vedic", PC("vedic").label || "10X Smart Maths"]]);
       if (lesson()) {
         const c = cur(), P = PC(st.program), size = poolSize();
         if (c.questions > size) c.questions = cfg.questionCounts.filter((n) => n <= size).pop() || cfg.questionCounts[0];
@@ -153,29 +155,30 @@
         const ages = (P.entryByAge || []).map(([a, l]) => `${a}: <b>${esc(l)}</b>`).join(" · ");
         const levelNote = ages ? `Starting level by age: ${ages}.${(P.optionalLevels || []).length ? ` ${esc(P.optionalLevels.join(", "))} is an optional advanced level.` : ""}` : "";
         const sl = Math.round(100 * speedLevel(c.seconds));
+        const soon = levelsOf(st.program).filter((l) => !available(st.program, l));
         body = `
-          ${group("lvl", "Your level", levelsOf(st.program).map((l) => [l, esc(l), available(st.program, l) ? "" : "soon", !available(st.program, l)]), levelNote)}
-          ${group("lesson", "Lesson you are on", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, `${i + 1}`]),
-            share.only ? "Only this lesson's questions." : c.lesson > 1 ? `Questions from lesson ${c.lesson}, with revision from lessons 1–${c.lesson - 1}.` : "")}
+          ${group("slider", "lvl", "Your level", "level", levelsOf(st.program).map((l) => [l, esc(l), "", !available(st.program, l)]), { note: levelNote && `<span class="for-staff">${levelNote}${soon.length ? ` Coming soon: ${esc(soon.join(", "))}.` : ""}</span>` })}
+          ${group("slider", "lesson", "Your lesson", "lesson", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, `${i + 1}`]),
+            { note: share.only ? "Only this lesson's questions." : c.lesson > 1 ? `With revision from lessons 1–${c.lesson - 1}.` : "" })}
           ${lessonVideos(st.program, c.lvl, c.lesson)}
-          ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`, "", n > size]))}
-          ${group("seconds", "Seconds for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]),
-            `Medium questions get ${c.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).`)}
-          <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any speed. ⚡ <b>Turbo</b> at ${c.seconds} s can reach <b>${sl}</b> (${esc(turboLevel(sl))}). Harder questions right and faster = higher Turbo!</div>`;
+          ${group("slider", "seconds", "Time per question", "clock", cfg.speeds.map((x) => [x.seconds, `${x.seconds} seconds`]), { lo: "Take my time", hi: "Super fast",
+            note: `<span class="for-staff">Medium questions get ${c.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).</span>` })}
+          ${group("choice", "questions", "How many questions", "list", cfg.questionCounts.filter((n) => n <= size).map((n) => [n, `${n}`]))}
+          ${turboMax(sl)}`;
       } else {
         const best = Math.round(100 * challenge(st.complexity, st.seconds));
         body = `
-          ${group("level", "Level you are learning", cfg.levels.map((l) => [l, `Level ${l}`]))}
-          ${group("complexity", "How hard", cfg.complexities.map((c) => [c.id, c.label, `×${c.weight}`]))}
-          ${group("questions", "Number of questions", cfg.questionCounts.map((n) => [n, `${n}`]))}
-          ${group("seconds", "Seconds for each question", cfg.speeds.map((x) => [x.seconds, `${x.seconds} s`, `×${x.weight}`]))}
-          <div class="qm-pts">🎯 <b>Accuracy</b> can reach 100% at any setting. ⚡ <b>Turbo</b> at these settings can reach <b>${best}</b> (${esc(turboLevel(best))}). Harder and faster = higher Turbo!</div>`;
+          ${group("slider", "level", "Your level", "level", cfg.levels.map((l) => [l, `Level ${l}`]))}
+          ${group("slider", "complexity", "How hard", "star", cfg.complexities.map((c) => [c.id, c.label]))}
+          ${group("slider", "seconds", "Time per question", "clock", cfg.speeds.map((x) => [x.seconds, `${x.seconds} seconds`]), { lo: "Take my time", hi: "Super fast" })}
+          ${group("choice", "questions", "How many questions", "list", cfg.questionCounts.map((n) => [n, `${n}`]))}
+          ${turboMax(best)}`;
       }
       box.innerHTML = `<div class="qm-setup">
-        ${group("program", "Your programme", [["m3", PC("m3").label || "M³ Genius Program"], ["vedic", PC("vedic").label || "10X Smart Maths"]])}
+        ${prog}
+        ${TenX.fixed(turboTarget != null ? [...facts, ["Turbo target", turboTarget]] : facts)}
         ${body}
-        ${turboTarget != null ? `<div class="qm-locked">⚡ Turbo target <b>${turboTarget}</b> <small>set by your teacher</small></div>` : ""}
-        ${locked.length || urlProg ? "" : `<details class="qm-share" ${share.open ? "open" : ""}><summary>👩‍🏫 Teachers: share a link with these settings</summary>
+        ${locked.length || urlProg ? "" : `<details class="qm-share for-staff" ${share.open ? "open" : ""}><summary>Teachers: share a link with these settings</summary>
           <div class="qm-share-row"><input id="qmTarget" type="number" min="0" max="100" placeholder="Accuracy target %" value="${esc(share.target)}"><input id="qmTurbo" type="number" min="0" max="100" placeholder="Turbo target" value="${esc(share.turbo)}"><button type="button" class="btn" id="qmCopy">Copy link</button></div>
           ${lesson() ? `<label class="qm-only"><input type="checkbox" id="qmOnly" ${share.only ? "checked" : ""}> Only this lesson's questions (no revision)</label>` : ""}
           <input id="qmLink" readonly aria-label="Link with these settings" value="${esc(linkFor())}">
@@ -196,15 +199,13 @@
           setTimeout(() => (e.target.textContent = "Copy link"), 2200);
         });
       }
-      box.querySelectorAll(".qm-seg button").forEach((b) => b.addEventListener("click", () => {
-        const key = b.parentElement.dataset.key;
-        setVal(key, ["complexity", "program", "lvl"].includes(key) ? b.dataset.v : +b.dataset.v);
-        if (key === "program") TenX.Store.set(SAVE_P, st.program);
-        TenX.Sound.tap();
-        draw();
-      }));
     };
     draw();
+    TenX.onChoice(box, (key, v) => {
+      setVal(key, ["complexity", "program", "lvl"].includes(key) ? v : +v);
+      if (key === "program") TenX.Store.set(SAVE_P, st.program);
+      draw();
+    });
     return {
       get() {
         if (lesson()) TenX.Store.set(SAVE_L(st.program), { ...cur() });
@@ -247,7 +248,7 @@
     targetLabel: "Accuracy target",
     rounds: "15, 20 or 30 questions.",
     howTo: [
-      "Choose your <b>programme</b> and <b>level</b> (10X Smart Maths: also your <b>lesson</b>), <b>how many questions</b> and <b>how many seconds</b> for each one.",
+      "Slide to your <b>level</b> and <b>lesson</b>, and choose how much time you want for each question.",
       "A sum appears. Work it out in your head. Use the quickest method you know!",
       "Tap the right answer from the choices (on a keyboard you can press <b>1</b>–<b>4</b>).",
       "You get two scores: <b>Accuracy</b> (how many you got right) and <b>Turbo ⚡</b> (rewards harder sums and more speed)."

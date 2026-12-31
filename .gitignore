@@ -1,2 +1,8 @@
 __pycache__/
 *.pyc
+node_modules/
+dist/
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+.DS_Store

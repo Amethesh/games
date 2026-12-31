@@ -8,7 +8,7 @@
     heart: { plural: "hearts", svg: `<path d="M20 35C8 26 3 19 3 13a8 8 0 0 1 17-3 8 8 0 0 1 17 3c0 6-5 13-17 22z"/>` },
     diamond: { plural: "diamonds", svg: `<path d="M20 3L36 20 20 37 4 20Z"/>` }
   };
-  const COLORS = { red: "#e53935", blue: "#1e88e5", green: "#43a047", yellow: "#fbc02d", purple: "#8e24aa", orange: "#fb8c00" };
+  const COLORS = { red: "#e0483a", blue: "#3a9bdc", green: "#35b274", yellow: "#ffc93c", purple: "#8f7ad6", orange: "#ff9540" };
 
   const shapeSvg = (shape, color, cls) =>
     `<svg viewBox="0 0 40 40" class="${cls || ""}" aria-hidden="true"><g fill="${COLORS[color]}" stroke="rgba(0,0,0,.12)" stroke-width="1.2">${SHAPES[shape].svg}</g></svg>`;

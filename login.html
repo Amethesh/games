@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Log in · The 10X School</title>
+<link rel="icon" href="assets/favicon.png" sizes="64x64">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/main.css?v=bc3a7662">
+</head>
+<body class="auth-page">
+<main class="auth"><div class="auth-in">
+<img class="tenex" id="tenex" src="assets/tenex/wave.svg" width="480" height="520" alt="">
+<section class="panel">
+  <img src="assets/brand/logo-tagline.svg" alt="The 10X School. Empowering Minds, Transforming Futures">
+  <h1>Hello!</h1>
+  <p class="sub">Type the ID and password your teacher gave you.</p>
+  <form id="form" data-page="login" novalidate>
+    <p class="form-msg" id="msg" role="alert" hidden></p>
+    <div class="field"><label for="loginId">Your ID</label><input id="loginId" autocomplete="username" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="e.g. S1001" maxlength="60" autofocus></div>
+    <div class="field"><label for="password">Password</label><input id="password" data-pw type="password" autocomplete="current-password" maxlength="72"></div>
+    <label class="show"><input type="checkbox" id="show"> Show password</label>
+    <button class="btn green" id="go">Let me in</button>
+  </form>
+  <p class="foot">Forgot your password? Your teacher can give you a new one.<br>New to the school? <a href="https://www.the10xschool.com/application">Apply here</a>.</p>
+</section></div></main>
+<script src="js/config.js?v=82304c7c"></script>
+<script src="js/vendor/supabase.js?v=57ae09c6"></script>
+<script src="js/login.js?v=58258684"></script>
+</body>
+</html>

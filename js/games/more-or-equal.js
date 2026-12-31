@@ -2,7 +2,7 @@
  * Both sides have the same number of shapes; which side has MORE of the main shape: Left, Right or Equal? */
 (function () {
   const LEVEL = { easy: "Easy", medium: "Medium", hard: "Hard", super: "Super hard" };
-  const COLORS = ["#8e24aa", "#e91e63", "#1e63c8", "#2e9d4b", "#f57c00", "#00897b"];
+  const COLORS = ["#2c88c4", "#17915a", "#dd741c", "#d9503a"];
   // Shapes drawn in a 40×40 box. `c` = fill colour. Original drawings.
   const D = {
     circle: (c) => `<circle cx="20" cy="20" r="16" fill="${c}"/>`,
@@ -62,7 +62,7 @@
       "The shapes hide after a few seconds.",
       "Which side had <b>more</b> of that shape? Tap <b>← Left</b>, <b>= Equal</b> or <b>Right →</b>. (On a keyboard: ← = →)"
     ],
-    preview: `<div class="me-preview">${svg("hourglass", "#1e63c8")}${svg("diamond", "#1e63c8")}${svg("hourglass", "#1e63c8")}<span></span>${svg("hourglass", "#1e63c8")}${svg("diamond", "#1e63c8")}${svg("diamond", "#1e63c8")}</div>`,
+    preview: `<div class="me-preview">${svg("hourglass", "#2c88c4")}${svg("diamond", "#2c88c4")}${svg("hourglass", "#2c88c4")}<span></span>${svg("hourglass", "#2c88c4")}${svg("diamond", "#2c88c4")}${svg("diamond", "#2c88c4")}</div>`,
     async play(ctx) {
       const cfg = ctx.cfg;
       const rounds = ctx.practice ? [cfg.practice] : cfg.rounds;

@@ -1,112 +1,27 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="gated">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brain Games · The 10X School</title>
-<link rel="icon" href="assets/favicon.png">
-<link rel="stylesheet" href="css/main.css?v=d160f941">
-<style>
-  .hero { display: flex; align-items: center; gap: 20px; padding: 8px 0 18px; }
-  .hero img { width: 120px; height: auto; flex: none; }
-  .hero h1 { margin: 0; color: var(--blue); font-size: 2.3rem; line-height: 1.05; }
-  .hero p { margin: 6px 0 0; color: var(--ink-soft); font-size: 1.1rem; max-width: 640px; }
-  @media (max-width: 560px) { .hero img { width: 76px; } .hero h1 { font-size: 1.7rem; } }
-  .cat { margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; }
-  .cat[hidden] { display: none; }
-  .cat h2 { margin: 0; font-size: 1.35rem; }
-  .cat .dot { width: 14px; height: 14px; border-radius: 50%; }
-  .games { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
-  .gcard {
-    background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: 16px; text-decoration: none; color: inherit;
-    display: flex; gap: 14px; align-items: center; border-top: 6px solid var(--c); transition: transform .12s, box-shadow .12s;
-  }
-  a.gcard:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
-  .gcard .gi { width: 58px; height: 58px; border-radius: 16px; background: color-mix(in srgb, var(--c) 14%, white); display: grid; place-items: center; flex: none; }
-  .gcard .gi svg { width: 42px; height: 42px; }
-  .gcard b { display: block; font-size: 1.2rem; }
-  .gcard small { color: var(--ink-soft); font-weight: 600; }
-  .gcard.soon { opacity: .55; }
-  .gcard .recent { display: block; margin-top: 4px; font-size: .9rem; font-weight: 600; color: var(--ink); }
-  .gcard .recent b, .gcard.featured .recent b { display: inline; font-size: inherit; color: var(--blue); }
-  .gcard .recent.none { color: var(--ink-soft); font-weight: 600; }
-  .gcard .wait { display: inline-block; margin-top: 5px; padding: 2px 9px; border-radius: 999px; font-size: .8rem; font-weight: 700; }
-  .gcard .wait.amber { background: #fff4dc; color: #8a5a00; }
-  .gcard .wait.red { background: #fdecec; color: #b3261e; }
-  .mission .m-month { margin: 14px 0 0; padding-top: 12px; border-top: 1px dashed rgba(11,77,162,.18); }
-  .mission .m-month h3 { margin: 0 0 4px; font-size: 1.05rem; color: var(--ink); }
-  .mission .m-month .m-sub { margin: 0 0 8px; }
-  .mission .m-wait { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; background: #fff; border: 2px solid var(--c, #ccc); color: var(--ink); text-decoration: none; font-weight: 700; font-size: .92rem; }
-  .mission .m-wait small { color: var(--ink-soft); font-weight: 600; }
-  .mission .m-more { align-self: center; color: var(--ink-soft); font-weight: 600; }
-  .gcard.featured .recent { margin-top: 8px; font-size: 1rem; }
-  .mission { margin: 4px 0 8px; }
-  .mission h2 { margin: 0; color: var(--blue); font-size: 1.4rem; }
-  .mission .m-sub { color: var(--ink-soft); margin: 2px 0 10px; }
-  .mission .m-bar { height: 12px; border-radius: 999px; background: var(--bg-1); overflow: hidden; margin: 6px 0 12px; }
-  .mission .m-bar i { display: block; height: 100%; background: var(--ok); border-radius: 999px; transition: width .4s; }
-  .mission .m-items { display: flex; flex-wrap: wrap; gap: 8px; }
-  .mission .m-item { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 2px solid rgba(11,77,162,.18); background: #fff; color: var(--ink); text-decoration: none; font-weight: 700; }
-  .mission .m-item .tick { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c, #999); display: inline-grid; place-items: center; font-size: .75rem; color: #fff; }
-  .mission .m-item.done { background: #effaf2; border-color: rgba(47,168,79,.35); }
-  .mission .m-item.done .tick { background: var(--ok); border-color: var(--ok); }
-  .mission .m-item.soon { opacity: .55; }
-  .mission .m-done { margin: 12px 0 0; padding: 10px 14px; border-radius: 14px; background: #effaf2; font-weight: 700; color: #1f7a37; }
-  .mission .m-foot { margin: 10px 0 0; color: var(--ink-soft); font-size: .95rem; }
-  .gcard.featured { grid-column: 1 / -1; padding: 20px; border-top-width: 8px; }
-  .gcard.featured .gi { width: 76px; height: 76px; }
-  .gcard.featured .gi svg { width: 56px; height: 56px; }
-  .gcard.featured b { font-size: 1.6rem; color: var(--c); }
-  .gcard.featured small { display: block; }
-  .gcard .wnote b { display: inline; font-size: inherit; color: inherit; }
-  .gcard .wnote { display: inline-block; margin-top: 6px; background: #fff4d6; color: #6b4a00; border-radius: 999px; padding: 2px 12px; font-weight: 700; font-size: .95rem; }
-  .wbs-note { margin-top: 10px !important; background: #fff; border-radius: 14px; padding: 8px 14px; box-shadow: var(--shadow); color: var(--ink) !important; font-size: 1rem !important; }
-  .bg-head h2 { margin: 30px 0 0; font-size: 1.6rem; color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-  .bg-head h2 span { font-size: 1rem; color: var(--ink-soft); font-weight: 700; }
-  .gcard .play { margin-left: auto; font-weight: 800; color: var(--c); font-size: 1.4rem; }
-  .teacher { margin-top: 30px; }
-  .teacher h2 { margin: 0 0 4px; color: var(--blue); }
-  .tgrid { display: grid; gap: 12px; grid-template-columns: 1.2fr 1fr .6fr; margin-top: 12px; }
-  .tgrid.qmrow { grid-template-columns: repeat(4, 1fr); }
-  .tgrid [hidden] { display: none; }
-  .tonly { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-  .tgrid[hidden] { display: none; }
-  @media (max-width: 720px) { .tgrid, .tgrid.qmrow { grid-template-columns: 1fr; } }
-  .tgrid select, .tgrid input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border-radius: 12px; border: 2px solid rgba(11,77,162,.2); width: 100%; background: #fff; }
-  .linkbox { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-  .linkbox input { flex: 1; min-width: 200px; font: inherit; font-size: .95rem; padding: 10px 12px; border-radius: 12px; border: 2px dashed rgba(11,77,162,.3); background: var(--bg-1); color: var(--ink); }
-  .hist { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem; }
-  .hist th, .hist td { text-align: left; padding: 7px 6px; border-bottom: 1px solid rgba(11,77,162,.1); }
-  .hist th { color: var(--ink-soft); }
-  .tablewrap { overflow-x: auto; }
-</style>
+<link rel="icon" href="assets/favicon.png" sizes="64x64">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/main.css?v=bc3a7662">
+<link rel="stylesheet" href="css/hub.css?v=40ec2074">
 </head>
 <body>
 <header class="topbar">
-  <div class="title"><h1>Brain Games</h1><small>Memory · Focus · Logic · Speed</small></div>
-  <a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="assets/logo-line.png" alt="The 10X School — Empowering Minds, Transforming Futures"><img class="logo-mark" src="assets/logo-mark.png" alt="The 10X School"></a>
+  <div class="title"><h1>Games</h1></div>
 </header>
 
-<main class="wrap">
-  <section class="hero">
-    <img src="assets/logo-mark.png" alt="">
-    <div>
-      <h1>Train your whole brain!</h1>
-      <p>Short, fun games that grow memory, focus, observation, logic and speed. Pick a game, beat your teacher's target, and watch your Whole Brain Score climb.</p>
-      <p class="wbs-note"><b>Whole Brain Score</b> = <b id="wFm">65</b>% FastMaths (Abacus &amp; Smart Maths) + <b id="wBg">35</b>% Brain Games, worked out every week.</p>
-    </div>
-  </section>
-
-  <section class="panel mission" id="mission" aria-live="polite"></section>
-
-  <div id="cats"></div>
-
-  <section class="panel teacher">
-    <h2>👩‍🏫 For teachers: make a game link</h2>
-    <div class="muted">Pick a game, add the student's name and target. Share the link in Google Meet chat.</div>
+<main class="wrap hub">
+  <section class="hello scene" id="mission"></section>
+  <section class="panel old-games for-student" id="oldGames" hidden></section>
+  <section class="panel maker for-staff">
+    <h2>Make a game link</h2>
+    <div class="muted">Pick a game and a target, and share the link in Google Meet chat. Students log in, and their score is saved under their own name.</div>
     <div class="tgrid">
       <select id="tGame" aria-label="Game"></select>
-      <input id="tName" placeholder="Student name (optional)" aria-label="Student name">
       <input id="tTarget" type="number" min="0" max="100" placeholder="Target %" aria-label="Target %">
       <select id="tVer" aria-label="Version" hidden><option value="">Version: child chooses</option><option value="junior">Junior (about 4½–9)</option><option value="standard">Standard (9+)</option></select>
     </div>
@@ -126,63 +41,56 @@
     </div>
     <p class="muted" id="tPreview" hidden style="margin:10px 0 0">ℹ️ This is the private preview: links made here open only for you. Once the games are on your website, the same links work for every student.</p>
   </section>
-
-  <section class="panel teacher">
-    <h2>📈 Results on this device</h2>
-    <div class="muted">Saved in this browser only. Once connected to the10xschool.com, results will go to the student's dashboard automatically.</div>
-    <div class="linkbox">
-      <a class="btn" href="dashboard.html">📊 Weekly progress dashboard</a>
-      <a class="btn ghost" href="exam.html">📝 Exams &amp; practice</a>
-      <a class="btn ghost" href="exam.html?review=1">📝 Exam results</a>
-      <a class="btn ghost" href="certificate.html">🎓 Level certificate</a>
-      <a class="btn ghost" href="https://www.the10xschool.com/application" target="_blank" rel="noopener">🧾 New student application</a>
-      <button class="btn ghost" id="hExport" type="button">Export results file</button>
-    </div>
-    <div class="tablewrap"><table class="hist" id="hist"></table></div>
+  <div id="cats"></div>
+  <div class="after">
+  <section class="panel for-staff">
+    <h2>New to the school?</h2>
+    <div class="muted">Families apply on the school website. Then add the student on the Students page.</div>
+    <div class="linkbox"><a class="btn ghost" href="https://www.the10xschool.com/application" target="_blank" rel="noopener">Open the application form</a></div>
   </section>
-</main>
-<div class="footer-note">© The 10X School · Empowering Minds, Transforming Futures</div>
 
-<script src="js/scoring-config.js?v=51346068"></script>
-<script src="js/icons.js?v=a14be825"></script>
-<script>
+  <section class="panel for-student" id="certBox" hidden><h2>My certificates</h2><div class="linkbox" id="certs"></div></section>
+  <section class="panel for-student"><h2>My latest games</h2><ul class="latest" id="hist"></ul></section>
+  </div>
+</main>
+<script src="js/config.js?v=82304c7c"></script>
+<script src="js/vendor/supabase.js?v=57ae09c6"></script>
+<script src="js/ui-icons.js?v=8cd2f0d8"></script>
+<script src="js/app.js?v=d58f7300" data-root="." data-menu></script>
+<script type="tenx/app" src="js/scoring-config.js?v=267b33a7"></script>
+<script type="tenx/app" src="js/game-art.js?v=8a4f5274"></script>
+<script type="tenx/app">
 (function () {
-  const C = window.TENX_CONFIG, icon = window.TenXIcons.icon;
-  document.getElementById("wFm").textContent = C.wholeBrain.fastMathsWeight;
-  document.getElementById("wBg").textContent = C.wholeBrain.brainGamesWeight;
+  const C = window.TENX_CONFIG, art = window.TenXArt, sun = window.TenXSun;
   // Game catalogue. "page" = playable now; others are planned.
   const GAMES = [
-    { cat: "fastMaths", title: "FastMaths", id: "fastMaths", page: "games/fast-maths.html", icon: "abacus", featured: true },
-    { cat: "memory", title: "FlipCard", id: "flipcard", page: "games/flipcard.html", icon: "star" },
-    { cat: "memory", title: "Hide & Seek", id: "hideSeek", page: "games/hide-and-seek.html", icon: "backpack" },
-    { cat: "memory", title: "Swap & Spot", id: "swapSpot", page: "games/swap-and-spot.html", icon: "cat" },
-    { cat: "working", title: "Mind Hold", id: "mindHold", page: "games/mind-hold.html", icon: "book" },
-    { cat: "working", title: "Code Echo", id: "codeEcho", page: "games/code-echo.html", icon: "abacus" },
-    { cat: "working", title: "Shape Squad", id: "shapeSquad", page: "games/shape-squad.html", icon: "kite" },
-    { cat: "focus", title: "Catch Me", id: "catchMe", page: "games/catch-me.html", icon: "ball" },
-    { cat: "focus", title: "Follow Me", id: "followMe", page: "games/follow-me.html", icon: "globe" },
-    { cat: "focus", title: "Spot the Target", id: "spotTarget", page: "games/spot-target.html", icon: "owl" },
-    { cat: "observe", title: "Face Match", id: "faceMatch", page: "games/face-match.html", icon: "sun" },
-    { cat: "logic", title: "Odd One Out", id: "oddOneOut", page: "games/odd-one-out.html", icon: "apple" },
-    { cat: "observe", title: "Spot the Difference", id: "spotDiff", page: "games/spot-diff.html", icon: "flower" },
-    { cat: "observe", title: "More or Equal", id: "moreOrEqual", page: "games/more-or-equal.html", icon: "ruler" },
-    { cat: "logic", title: "Pattern Builder", id: "patternBuilder", page: "games/pattern-builder.html", icon: "crayon" },
-    { cat: "logic", title: "Number Logic", id: "numberLogic", page: "games/number-logic.html", icon: "trophy" },
-    { cat: "speed", title: "Rapid Order", id: "rapidOrder", page: "games/rapid-order.html", icon: "rocket" },
-    { cat: "speed", title: "Alphanumeric", id: "alphanumeric", page: "games/alphanumeric.html", icon: "pencil" },
-    { cat: "speed", title: "Catch the Balloons", id: "catchBalloons", page: "games/catch-balloons.html", icon: "butterfly" }
+    { cat: "fastMaths", title: "FastMaths", id: "fastMaths", page: "games/fast-maths.html" },
+    { cat: "memory", title: "FlipCard", id: "flipcard", page: "games/flipcard.html" },
+    { cat: "memory", title: "Hide & Seek", id: "hideSeek", page: "games/hide-and-seek.html" },
+    { cat: "memory", title: "Swap & Spot", id: "swapSpot", page: "games/swap-and-spot.html" },
+    { cat: "working", title: "Mind Hold", id: "mindHold", page: "games/mind-hold.html" },
+    { cat: "working", title: "Code Echo", id: "codeEcho", page: "games/code-echo.html" },
+    { cat: "working", title: "Shape Squad", id: "shapeSquad", page: "games/shape-squad.html" },
+    { cat: "focus", title: "Catch Me", id: "catchMe", page: "games/catch-me.html" },
+    { cat: "focus", title: "Follow Me", id: "followMe", page: "games/follow-me.html" },
+    { cat: "focus", title: "Spot the Target", id: "spotTarget", page: "games/spot-target.html" },
+    { cat: "observe", title: "Face Match", id: "faceMatch", page: "games/face-match.html" },
+    { cat: "logic", title: "Odd One Out", id: "oddOneOut", page: "games/odd-one-out.html" },
+    { cat: "observe", title: "Spot the Difference", id: "spotDiff", page: "games/spot-diff.html" },
+    { cat: "observe", title: "More or Equal", id: "moreOrEqual", page: "games/more-or-equal.html" },
+    { cat: "logic", title: "Pattern Builder", id: "patternBuilder", page: "games/pattern-builder.html" },
+    { cat: "logic", title: "Number Logic", id: "numberLogic", page: "games/number-logic.html" },
+    { cat: "speed", title: "Rapid Order", id: "rapidOrder", page: "games/rapid-order.html" },
+    { cat: "speed", title: "Alphanumeric", id: "alphanumeric", page: "games/alphanumeric.html" },
+    { cat: "speed", title: "Catch the Balloons", id: "catchBalloons", page: "games/catch-balloons.html" }
   ];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const qs = location.search; // keep ?name=&target= when a student comes back to the hub
 
-  // ---- this child's recent results (average of the last 4 per game, shown on each card) ----
+  // ---- this child's recent results (average of the last 4 per game, shown under each picture) ----
   const ME = (() => {
-    let who = new URLSearchParams(location.search).get("name") || "";
-    if (!who) { try { who = JSON.parse(localStorage.getItem("tenx.player") || '""'); } catch (e) { who = ""; } }
-    let h = [];
-    try { h = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
-    who = (who || "").trim();
-    return { who, hist: who ? h.filter((r) => (r.player || "").toLowerCase() === who.toLowerCase()) : [] };
+    const who = (window.TENX_STUDENT || {}).name || "";
+    return { who, hist: who ? TenXApp.store.get("tenx.history", []) : [] };   // this student's games (js/app.js)
   })();
   // ---- monthly reminders: when did this child last play each game? ----
   const REM = Object.assign({ badgeDays: 14, everyDays: 28 }, C.reminders || {});
@@ -191,95 +99,61 @@
   const LAST = {};
   ME.hist.forEach((r) => { const id = gidOf(r), t = new Date(r.finishedAt).getTime(); if (!(LAST[id] >= t)) LAST[id] = t; });
   const daysSince = (id) => (LAST[id] ? Math.floor((Date.now() - LAST[id]) / DAY) : null);
-  function waitHtml(gameId) {
-    if (!ME.who || gameId === "fastMaths") return "";
-    const d = daysSince(gameId);
-    if (d == null) return "";
-    if (d >= REM.everyDays) return `<span class="wait red">Not played for ${Math.floor(d / 7)} weeks</span>`;
-    if (d >= REM.badgeDays) return `<span class="wait amber">Last played ${Math.floor(d / 7)} weeks ago</span>`;
-    return "";
-  }
-  function recentHtml(gameId) {
-    if (!ME.who) return "";
-    const mine = ME.hist.filter((r) => (r.gameId === "quickMaths" ? "fastMaths" : r.gameId) === gameId)
-      .sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : 1)).slice(-4);
-    if (!mine.length) return `<span class="recent none">Not played yet</span>`;
-    const avg = (xs) => Math.round(xs.reduce((a, x) => a + x, 0) / xs.length);
-    const label = mine.length === 1 ? "Last game" : `Last ${mine.length} avg`;
-    const acc = avg(mine.map((r) => r.scorePct));
-    const tb = mine.filter((r) => r.turbo && typeof r.turbo.score === "number").map((r) => r.turbo.score);
-    return `<span class="recent" title="${esc(ME.who)}'s ${mine.length === 4 ? "last 4 games" : "games so far"}">${label}: <b>${acc}%</b>${gameId === "fastMaths" ? " accuracy" : ""}${tb.length ? ` · ⚡ Turbo <b>${avg(tb)}</b>` : ""}</span>`;
+  const week = new Date(); week.setHours(0, 0, 0, 0); week.setDate(week.getDate() - ((week.getDay() + 6) % 7));
+  const thisWeek = (id) => LAST[id] >= week.getTime();
+  /** "Last 4 games: 82%": the average of this child's latest games. */
+  function recent(id) {
+    const mine = ME.hist.filter((r) => gidOf(r) === id).sort((a, b) => (a.finishedAt < b.finishedAt ? -1 : 1)).slice(-4);
+    return mine.length ? Math.round(mine.reduce((a, r) => a + r.scorePct, 0) / mine.length) : null;
   }
 
-  const cats = document.getElementById("cats");
-  Object.entries(C.categories).forEach(([key, cat]) => {
-    const list = GAMES.filter((g) => g.cat === key);
-    const sec = document.createElement("section");
-    sec.innerHTML = `<div class="cat"${key === "fastMaths" ? " hidden" : ""}><span class="dot" style="background:${cat.color}"></span><h2 style="color:${cat.color}">${cat.name}</h2></div>
-      <div class="games">${list.map((g) => {
-        const m = g.id && C.games[g.id] ? C.games[g.id].measures : "Coming soon";
-        if (g.featured) return `<a class="gcard featured" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m} · Abacus &amp; Smart Maths sums, your level, your speed</small><span class="wnote">⭐ Counts for <b>${C.wholeBrain.fastMathsWeight}%</b> of your Whole Brain Score</span>${recentHtml(g.id)}</div><span class="play">▶</span></a>`;
-        return g.page
-          ? `<a class="gcard" style="--c:${cat.color}" href="${g.page}${qs}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>${m}</small>${recentHtml(g.id)}${waitHtml(g.id)}</div><span class="play">▶</span></a>`
-          : `<div class="gcard soon" style="--c:${cat.color}"><div class="gi">${icon(g.icon)}</div><div><b>${g.title}</b><small>Coming soon</small></div></div>`;
-      }).join("")}</div>`;
-    cats.appendChild(sec);
-    if (key === "fastMaths") {
-      const bg = document.createElement("div");
-      bg.className = "bg-head";
-      bg.innerHTML = `<h2>🧠 Brain Games <span>${C.wholeBrain.brainGamesWeight}% of your Whole Brain Score</span></h2>`;
-      cats.appendChild(bg);
-    }
-  });
+  // ---- the games: FastMaths, then three pictures for each skill. A sun = played this week. ----
+  const seenKey = "tenx.suns", weekKey = week.toDateString(), seen = TenXApp.store.get(seenKey, {});
+  const before = seen.week === weekKey && seen.id === (window.TENX_STUDENT || {}).id ? seen.up : [];
+  const up = ME.who ? GAMES.filter((g) => thisWeek(g.id)).map((g) => g.id) : [];
+  if (ME.who) TenXApp.store.set(seenKey, { week: weekKey, id: window.TENX_STUDENT.id, up });
+  function gameHtml(g) {
+    const d = daysSince(g.id), pct = recent(g.id), done = up.includes(g.id), weeks = d == null ? 0 : Math.floor(d / 7);
+    const flag = ME.who && d == null ? "New" : "", wait = ME.who && !done && d >= REM.badgeDays ? `${weeks} weeks ago` : "";
+    const say = `${g.title}. ${C.games[g.id].measures}.${done ? " Played this week." : flag ? " Not played yet." : wait ? ` Last played ${wait}.` : ""}${pct == null ? "" : ` Your latest games: ${pct}%.`}`;
+    return `<a class="game" href="${g.page}${qs}" aria-label="${esc(say)}" title="${esc(C.games[g.id].measures)}"><span class="pic">${art(g.id)}${done ? sun(true) : flag ? `<span class="flag">${flag}</span>` : ""}</span><b>${esc(g.title)}</b>${wait || pct != null ? `<small>${wait || `${pct}%`}</small>` : ""}</a>`;
+  }
+  const fm = GAMES[0], fmPct = recent(fm.id);
+  const AREAS = Object.keys(C.categories).filter((k) => k !== "fastMaths").map((k) => ({ k, cat: C.categories[k], list: GAMES.filter((g) => g.cat === k) }));
+  document.getElementById("cats").innerHTML = `<a class="fm" href="${fm.page}${qs}">${art(fm.id)}<div><h2>FastMaths${up.includes(fm.id) ? sun(true) : ""}</h2><p>${fmPct == null ? "Abacus and Smart Maths" : `${fmPct}% in your latest games`}</p></div><span class="btn ghost">Play</span></a>
+    <div class="areas">${AREAS.map(({ k, cat, list }) => `<section class="area" id="${k}" data-tint="${cat.tint}"><h2><span class="cat-ico">${TenXUI(k)}</span>${esc(cat.name)}</h2><div class="games">${list.map(gameHtml).join("")}</div></section>`).join("")}</div>`;
 
-  // ---- weekly mission (one FastMaths + one game per Brain Games area; extra play is just for fun) ----
-  (function mission() {
-    const box = document.getElementById("mission"), MI = C.weeklyMission || {};
-    let who = new URLSearchParams(location.search).get("name") || "";
-    if (!who) { try { who = JSON.parse(localStorage.getItem("tenx.player") || '""'); } catch (e) { who = ""; } }
-    who = (who || "").trim();
-    let hist = [];
-    try { hist = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
-    const now = new Date(), wk = new Date(now); wk.setHours(0, 0, 0, 0); wk.setDate(wk.getDate() - ((wk.getDay() + 6) % 7));
-    const mine = hist.filter((r) => who && (r.player || "").toLowerCase() === who.toLowerCase() && new Date(r.finishedAt) >= wk);
-    const gid = (r) => (r.gameId === "quickMaths" ? "fastMaths" : r.gameId);
-    const catOf = (r) => (C.games[gid(r)] || {}).category || r.category;
-    const playable = (cat) => GAMES.filter((g) => g.cat === cat && g.page);
-    const items = [];
-    if (MI.fastMaths) items.push({ label: "FastMaths", color: C.categories.fastMaths.color, done: mine.some((r) => gid(r) === "fastMaths"), href: "games/fast-maths.html" });
-    if (MI.oneGamePerArea) Object.keys(C.categories).filter((k) => k !== "fastMaths").forEach((k) => {
-      const list = playable(k);
-      if (!list.length) return; // areas without games yet are not part of the mission
-      const done = mine.some((r) => catOf(r) === k);
-      // point to the game in this area that has waited longest (never played first)
-      const next = list.slice().sort((a, b) => (LAST[a.id] || 0) - (LAST[b.id] || 0))[0];
-      items.push({ label: C.categories[k].name.replace(" Games", ""), color: C.categories[k].color, done, href: next.page });
-    });
-    if (MI.revisionTest) items.push({ label: "Revision test", color: "#0b4da2", done: false, soon: true });
-    // every Brain Game at least once in the last 4 weeks
-    function monthHtml() {
-      const brain = GAMES.filter((g) => g.page && g.cat !== "fastMaths");
-      const waiting = brain.filter((g) => { const d = daysSince(g.id); return d == null || d >= REM.everyDays; })
-        .sort((a, b) => (LAST[a.id] || 0) - (LAST[b.id] || 0));
-      const played = brain.length - waiting.length, weeks = Math.round(REM.everyDays / 7);
-      if (!waiting.length) return `<div class="m-month"><h3>🌈 Every game played in the last ${weeks} weeks</h3><p class="m-sub">Brilliant! You have tried all ${brain.length} Brain Games this month.</p></div>`;
-      const SHOW = 6;
-      return `<div class="m-month"><h3>🎯 Games waiting for you</h3>
-        <p class="m-sub">${played} of ${brain.length} Brain Games played in the last ${weeks} weeks. Try each game at least once a month.</p>
-        <div class="m-items">${waiting.slice(0, SHOW).map((g) => { const d = daysSince(g.id); return `<a class="m-wait" style="--c:${C.categories[g.cat].color}" href="${g.page}${qs}">${esc(g.title)} <small>${d == null ? "new" : `${Math.floor(d / 7)} wk`}</small></a>`; }).join("")}${waiting.length > SHOW ? `<span class="m-more">+ ${waiting.length - SHOW} more below</span>` : ""}</div></div>`;
+  if (location.hash && document.getElementById(location.hash.slice(1))) requestAnimationFrame(() => document.getElementById(location.hash.slice(1)).scrollIntoView({ block: "start" }));   // from My scores
+
+  // ---- hello, and the one game to play next (weekly mission: FastMaths + one game per brain area) ----
+  (function hello() {
+    const box = document.getElementById("mission");
+    const tenex = `<button class="meet" type="button" aria-label="Say hello to Tenex">${TenXApp.tenex("wave")}</button>`;
+    if (!ME.who) {
+      box.innerHTML = `<div class="say"><div class="words"><h1>Games</h1><p>This is what students see. Games you play here are not saved.</p></div></div>${tenex}`;
+    } else {
+      const oldest = (list) => list.slice().sort((a, b) => (LAST[a.id] || 0) - (LAST[b.id] || 0))[0];   // never played first, then the longest ago
+      const part = (name, list) => ({ name, done: list.some((g) => up.includes(g.id)), just: list.some((g) => up.includes(g.id)) && !list.some((g) => before.includes(g.id)), next: oldest(list) });
+      const jobs = [part("FastMaths", [fm]), ...AREAS.map(({ cat, list }) => part(cat.name, list))];
+      const left = jobs.filter((j) => !j.done).length, next = left ? jobs.find((j) => !j.done).next : oldest(GAMES.slice(1));
+      box.dataset.left = left;
+      const line = left === jobs.length ? `Light up ${left} suns this week. Start with this one!`
+        : left ? `${jobs.length - left} of ${jobs.length} suns are lit this week. ${left === 1 ? "Just one more!" : "Keep going!"}`
+          : "All your suns are lit this week! Rest now, or play just for fun.";
+      box.innerHTML = `<div class="say"><div class="words"><h1>Hi ${esc(ME.who.split(/\s+/)[0])}!</h1><p>${line}</p></div>
+        <ul class="suns" aria-label="This week">${jobs.map((j, i) => `<li class="${j.just ? "just" : ""}" style="--i:${i}" title="${esc(j.name)}">${sun(j.done)}<span class="sr">${esc(j.name)}: ${j.done ? "done" : "to do"}</span></li>`).join("")}</ul>
+        <a class="btn green" href="${next.page}${qs}">Play ${esc(next.title)}</a></div>${tenex}`;
     }
-    const n = items.filter((i) => i.done).length, total = items.length;
-    const mins = Math.round(mine.reduce((a, r) => a + (r.durationSec || 0), 0) / 60);
-    box.innerHTML = `<h2>⭐ ${who ? esc(who) + "'s" : "Your"} mission this week</h2>
-      <p class="m-sub">${who ? `${n} of ${total} done · ${mins} minute${mins === 1 ? "" : "s"} of practice so far` : "Play any game and type your name to start tracking your mission."}</p>
-      <div class="m-bar" aria-hidden="true"><i style="width:${total ? Math.round((n / total) * 100) : 0}%"></i></div>
-      <div class="m-items">${items.map((i) => `<a class="m-item${i.done ? " done" : ""}${i.soon ? " soon" : ""}" style="--c:${i.color}" ${i.href && !i.soon ? `href="${i.href}${qs}"` : ""}><span class="tick">${i.done ? "✓" : ""}</span>${esc(i.label)}</a>`).join("")}</div>
-      ${who ? monthHtml() : ""}
-      ${who && n === total && total ? `<p class="m-done">🎉 Mission complete! That's all you need this week. Any extra games are just for fun.</p>` : `<p class="m-foot">About 45 minutes a week is all it takes. A few minutes a day is perfect, and resting is part of training too. 🌙</p>`}`;
+    // tap Tenex and he cheers
+    const img = box.querySelector(".meet img"), pose = (p) => { img.src = `${TenXApp.root}/assets/tenex/${p}.svg`; img.classList.toggle("flip", p === "point"); };
+    // first he waves; then he points at the game to play next (on a computer, where the button is beside him), or naps when the week is done
+    const rest = () => pose(!ME.who ? "wave" : box.dataset.left === "0" ? "sleep" : matchMedia("(min-width: 821px)").matches ? "point" : "wave");
+    let t = setTimeout(rest, 3600);
+    box.querySelector(".meet").onclick = () => { clearTimeout(t); pose("cheer"); t = setTimeout(rest, 3300); };
   })();
 
   // ---- teacher link builder ----
-  const sel = document.getElementById("tGame"), nm = document.getElementById("tName"), tg = document.getElementById("tTarget"), out = document.getElementById("tLink");
+  const sel = document.getElementById("tGame"), tg = document.getElementById("tTarget"), out = document.getElementById("tLink");
   GAMES.filter((g) => g.page).forEach((g) => { const o = document.createElement("option"); o.value = g.page; o.textContent = g.title; sel.appendChild(o); });
   // Links use the public website address when TENX_CONFIG.siteUrl is set.
   const base = (C.siteUrl || "").trim() ? C.siteUrl.trim().replace(/\/?$/, "/") : location.href.replace(/[?#].*$/, "").replace(/index\.html$/, "");
@@ -311,7 +185,6 @@
   tTurbo.addEventListener("input", build);
   function build() {
     const p = new URLSearchParams();
-    if (nm.value.trim()) p.set("name", nm.value.trim());
     if (tg.value !== "") p.set("target", Math.max(0, Math.min(100, Math.round(+tg.value))));
     const isQm = sel.value.includes("fast-maths");
     // games with a Junior / Standard version
@@ -323,7 +196,7 @@
     if (isQm && tTurbo.value !== "") p.set("turbo", Math.max(0, Math.min(100, Math.round(+tTurbo.value))));
     out.value = base + sel.value + (p.toString() ? "?" + p.toString() : "");
   }
-  [sel, nm, tg, tVer].forEach((e) => e.addEventListener("input", build));
+  [sel, tg, tVer].forEach((e) => e.addEventListener("input", build));
   build();
   document.getElementById("tCopy").addEventListener("click", async (e) => {
     let ok = false;
@@ -334,30 +207,41 @@
     e.target.textContent = ok ? "Copied ✓" : "Press Ctrl+C"; setTimeout(() => (e.target.textContent = "Copy link"), 2200);
   });
 
-  // ---- export this device's results (a teacher can import the file into the dashboard) ----
-  document.getElementById("hExport").addEventListener("click", () => {
-    let h = [];
-    try { h = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
-    if (!h.length) { alert("No results on this device yet."); return; }
-    if (inFrame && !(C.siteUrl || "").trim()) { alert("Saving a results file is blocked in this private preview. It will work once the games are on your website."); return; }
-    const who = (h[h.length - 1].player || "results").replace(/[^a-z0-9]+/gi, "-").toLowerCase();
-    const blob = new Blob([JSON.stringify(h, null, 1)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `10x-brain-games-${who}-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  if (!ME.who) return;   // the rest is for students
+
+  // ---- my latest games ----
+  const t = document.getElementById("hist");
+  if (!ME.hist.length) t.innerHTML = `<li>No games yet. Pick a picture and play!</li>`;
+  else t.innerHTML = ME.hist.slice().sort((a, b) => (a.finishedAt < b.finishedAt ? 1 : -1)).slice(0, 8).map((r) => `<li data-tint="${(C.categories[(C.games[gidOf(r)] || {}).category] || {}).tint || "mint"}"><i>${art(gidOf(r))}</i><span><b>${esc(r.gameTitle)}</b><br><small>${new Date(r.finishedAt).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</small></span>
+      <span class="score">${r.scorePct}%${r.target == null ? "" : `<br><small>${r.targetMet ? "Target reached" : `Target ${r.target}%`}</small>`}</span></li>`).join("");
+
+  // ---- my certificates ----
+  TenXApp.sb.from("certificates").select("no, program, level").order("issued_on", { ascending: false }).then(({ data }) => {
+    if (!data || !data.length) return;
+    const box = document.getElementById("certs");
+    box.innerHTML = data.map((c) => `<a class="btn" href="certificate.html?cert=${encodeURIComponent(c.no)}">${esc(c.level)} certificate</a>`).join("");
+    document.getElementById("certBox").hidden = false;
   });
 
-  // ---- local results ----
-  let hist = [];
-  try { hist = JSON.parse(localStorage.getItem("tenx.history") || "[]"); } catch (e) {}
-  const t = document.getElementById("hist");
-  if (!hist.length) t.innerHTML = `<tr><td class="muted">No games played on this device yet.</td></tr>`;
-  else t.innerHTML = `<thead><tr><th>When</th><th>Student</th><th>Game</th><th>Score</th><th>Target</th><th>Code</th></tr></thead><tbody>` +
-    hist.slice(-30).reverse().map((r) => `<tr><td>${new Date(r.finishedAt).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</td>
-      <td>${esc(r.player)}</td><td>${esc(r.gameTitle)}</td><td><b>${r.scorePct}%</b>${r.turbo ? ` · ⚡${r.turbo.score}` : ""}</td>
-      <td>${r.target == null ? "–" : (r.targetMet ? "✅ " : "") + r.target + "%"}</td><td style="font-family:monospace">${r.code}</td></tr>`).join("") + `</tbody>`;
+  // ---- games played on this device before there were logins: whose are they? ----
+  (function oldGames() {
+    const box = document.getElementById("oldGames"), KEY = "tenx.before-login", all = TenXApp.store.get(KEY, []);
+    const low = (s) => String(s || "").trim().toLowerCase(), me = low(ME.who), first = me.split(" ")[0];
+    const names = [...new Set(all.map((r) => low(r.player)))].filter((n) => n && (n === me || n === first || n.split(" ")[0] === first));
+    const mine = all.filter((r) => names.includes(low(r.player)));
+    if (!mine.length || TenXApp.offline) return;
+    box.innerHTML = `<h2>Are these games yours?</h2>
+      <p class="muted">${mine.length} game${mine.length > 1 ? "s were" : " was"} played on this device as <b>${esc([...new Set(mine.map((r) => r.player.trim()))].join(", "))}</b> before you had a login.</p>
+      <div class="linkbox"><button class="btn green" id="ogYes">Yes, add them to my results</button><button class="btn ghost" id="ogNo">No, not mine</button></div>`;
+    box.hidden = false;
+    document.getElementById("ogNo").onclick = () => { box.hidden = true; };
+    document.getElementById("ogYes").onclick = async (e) => {
+      e.target.disabled = true; e.target.textContent = "Adding…";
+      TenXApp.store.set(KEY, all.filter((r) => !mine.includes(r)));
+      await TenXApp.save(mine);   // through the outbox, so a lost connection loses nothing
+      location.reload();
+    };
+  })();
 })();
 </script>
 </body>

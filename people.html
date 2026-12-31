@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" class="gated">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Students · The 10X School</title>
+<link rel="icon" href="assets/favicon.png" sizes="64x64">
+<link rel="icon" href="assets/brand/mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/main.css?v=bc3a7662">
+<link rel="stylesheet" href="css/people.css?v=51c91caf">
+</head>
+<body>
+<header class="topbar">
+  <div class="title"><h1>Students</h1><small>Logins and details</small></div>
+</header>
+
+<main class="wrap pp">
+  <div class="pp-tabs for-admin" role="tablist">
+    <button type="button" role="tab" data-tab="student">Students</button>
+    <button type="button" role="tab" data-tab="staff">Teachers and admins</button>
+  </div>
+  <div class="pp-bar">
+    <input id="q" type="search" placeholder="Find a name or ID" aria-label="Find a name or ID">
+    <select id="fTeacher" class="for-admin" aria-label="Teacher"></select>
+    <select id="fProgram" aria-label="Programme"><option value="">All programmes</option></select>
+    <label class="pp-off"><input type="checkbox" id="fOff"> Switched off</label>
+    <span class="pp-space"></span>
+    <button class="btn ghost" id="bMany" type="button">Add many</button>
+    <button class="btn green" id="bAdd" type="button">Add student</button>
+  </div>
+  <section class="panel"><div id="list" aria-live="polite"></div></section>
+</main>
+<dialog id="dlg" class="pp-dlg"></dialog>
+<div class="footer-note">© The 10X School · Empowering Minds, Transforming Futures</div>
+
+<script src="js/config.js?v=82304c7c"></script>
+<script src="js/vendor/supabase.js?v=57ae09c6"></script>
+<script src="js/ui-icons.js?v=8cd2f0d8"></script>
+<script src="js/app.js?v=d58f7300" data-root="." data-need="staff" data-menu></script>
+<script type="tenx/app" src="js/scoring-config.js?v=267b33a7"></script>
+<script type="tenx/app" src="js/people.js?v=b3bf0cba"></script>
+</body>
+</html>

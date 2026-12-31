@@ -5,7 +5,7 @@
 (function () {
   const cfg = window.TENX_CONFIG.games.catchBalloons;
   const LEVEL = { easy: "Easy", medium: "Medium", hard: "Hard", super: "Super hard" };
-  const COLORS = ["#e5484d", "#1e88e5", "#2fa84f", "#8e24aa", "#fb8c00", "#d81b60", "#00897b", "#3949ab"];
+  const COLORS = ["#d9503a", "#2c88c4", "#17915a", "#dd741c"];
   const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const rnd = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -196,7 +196,7 @@
         const pct = Math.max(0, T.right - T.wrong) / total * 100;
         results.push({ label: `Round ${ri + 1}`, detail: `${LEVEL[R.level]} · caught ${T.right} / ${total} · wrong ${T.wrong} · missed ${T.missed}`, pct });
         raw.push({ level: R.level, balloons: total, right: T.right, wrong: T.wrong, missed: T.missed });
-        hudTime.textContent = "⏱ –";
+        hudTime.textContent = "–";
         await ctx.overlay(`<div class="cb-intro"><div>${T.right === total && !T.wrong ? "Perfect! 🌟" : "Round done!"}</div><div class="cb-sum">✔ ${T.right} caught · ✖ ${T.wrong} wrong · 💧 ${T.missed} missed</div></div>`, 2000);
       }
       const score = results.reduce((s, r) => s + r.pct, 0) / results.length;

@@ -1,0 +1,7 @@
+@font-face{font-family:Baloo;font-weight:700;src:url(font/baloo-2-latin-700-normal.woff2)}
+@font-face{font-family:Baloo;font-weight:800;src:url(font/baloo-2-latin-800-normal.woff2)}
+@font-face{font-family:Nun;font-weight:800;src:url(font/nunito-latin-800-normal.woff2)}
+:root{--ink:#14204a;--blue:#0b45b5;--yel:#ffc61a;--grn:#0c7a3c;--pink:#d6336c;--pur:#7a3dd8;--sky:#cdeaff}
+*{box-sizing:border-box;margin:0}
+body{font-family:Baloo;font-weight:800;color:var(--ink);font-variant-numeric:lining-nums}
+.a{position:absolute}
