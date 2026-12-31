@@ -21,7 +21,7 @@
   "use strict";
 
   const C = window.TENX_CONFIG, CERT = C.certificate || {};
-  const { Store, Sound } = window.TenX;
+  const { Store, Sound } = window.TenX, TenX = window.TenX, UI = window.TenXUI;
   const App = window.TenXApp, sb = App.sb;
   // From the server: every paper's facts, what is open for this child, what they have in progress and have done.
   let PAPERS = {}, OPEN = [], DRAFTS = [], DONE = [];
@@ -75,53 +75,58 @@
     if (!papersOf(level).includes(paper)) paper = papersOf(level)[0];
   }
 
+  /** The title in the top bar (seen while a paper is open; read aloud by screen readers on the other screens). */
+  function heading(title, small) {
+    document.querySelector(".topbar .title h1").textContent = title;
+    document.getElementById("subTitle").textContent = small;
+  }
+
   function showStart() {
-    stopClock();
-    document.getElementById("subTitle").textContent = PROGRAM_NAME;
+    stopClock(); TenX.bar();
+    heading("Exams", PROGRAM_NAME);
     app.innerHTML = `
-      <div class="ex-start">
+      <div class="intro">
         <section class="panel">
-          <span class="tag" id="exTag" style="background:var(--blue)">Final exam</span>
-          <h2 class="ex-h2">${esc(PROGRAM_NAME)}</h2>
-          <div class="field"><label>Your level</label>
-            <div class="ex-levels" id="exLevels">${Object.keys(PAPERS).map((l) => `<button type="button" class="ex-level${l === level ? " on" : ""}" data-l="${esc(l)}">${esc(l)}</button>`).join("")}</div></div>
-          <div class="field"><label>Paper</label><div class="ex-levels ex-papers" id="exPapers"></div></div>
-          <div id="exInfo"></div>
-          <div class="actions" id="exGo"></div>
+          <div class="scene band"><div><span class="tag" id="exTag">Final exam</span><h2 class="ex-h2">${esc(PROGRAM_NAME)}</h2></div>${TenXApp.tenex("think")}</div>
+          <div id="exLevels">${TenX.slider({ key: "level", title: "Your level", icon: "level", options: Object.keys(PAPERS).map((l) => [l, esc(l)]), value: level })}</div>
+          <div class="set"><div class="set-h">${UI("exam")}<span>Which paper</span></div><div class="ex-papers" id="exPapers"></div></div>
         </section>
-        <section class="panel ex-rules">
-          <h3>How the exam works</h3>
-          <ul>
-            <li><b>No time limit.</b> Take your time. The clock only shows how long you've taken.</li>
-            <li><b>One question at a time.</b> Use <b>Next</b> and <b>Back</b>, or tap a number to jump.</li>
-            <li><b>Not sure?</b> Tap 🚩 to come back to it later.</li>
-            <li><b>Your answers save by themselves.</b> If you close the page, you can carry on later.</li>
-            <li>Before you hand in, you can check every answer.</li>
-            <li><b>Memory questions:</b> remember the list from your workbook, using the technique from class.</li>
-            <li><b>Revision tests and the model exam</b> are for practice: take them as often as you like, and see the right answers at the end.</li>
-            <li><b>The final exam</b> opens when your teacher says you are ready. Your <b>first</b> one is your real score.</li>
-          </ul>
-        </section>
+        <div class="side">
+          <section class="panel go"><div class="actions" id="exGo"></div><div id="exInfo"></div></section>
+          <section class="panel ex-rules">
+            <h3>How the exam works</h3>
+            <ul>
+              <li>${UI("clock")}<span><b>No time limit.</b> The clock only shows how long you've taken.</span></li>
+              <li>${UI("tick")}<span><b>Your answers save by themselves.</b> If you close the page, you can carry on later.</span></li>
+              <li>${UI("target")}<span><b>Not sure?</b> Tap “Check later” and come back to it before you hand in.</span></li>
+              <li>${UI("again")}<span><b>Revision and model papers are practice.</b> Take them as often as you like, and see the right answers at the end.</span></li>
+              <li>${UI("ready")}<span><b>The final exam</b> opens when your teacher says you are ready. Your <b>first</b> one is your real score.</span></li>
+              <li>${UI("working")}<span><b>Memory questions:</b> remember the list from your workbook, using the technique from class.</span></li>
+            </ul>
+          </section>
+        </div>
       </div>
       ${DONE.length ? `<section class="panel ex-mine"><h3 class="ex-h3">Papers you have done</h3><div class="ex-chips">${DONE.slice(0, 12).map((a) => `<button type="button" data-id="${a.id}">${esc(a.level)} · ${esc(paperName(a.paper))} · <b>${Math.round(a.scorePct)}%</b></button>`).join("")}</div></section>` : ""}`;
     $$(".ex-mine button").forEach((b) => b.addEventListener("click", () => openDone(b.dataset.id)));
-    $$("#exLevels .ex-level").forEach((b) => b.addEventListener("click", () => {
-      level = b.dataset.l; Store.set("tenx.exam.level", level); Sound.tap();
-      $$("#exLevels .ex-level").forEach((x) => x.classList.toggle("on", x === b));
+    TenX.onChoice($("#exLevels"), (key, v) => {
+      level = v; Store.set("tenx.exam.level", level);
       if (!papersOf(level).includes(paper)) paper = papersOf(level)[0];
       paperButtons(); info();
-    }));
+    });
     paperButtons(); info();
   }
   function paperButtons() {
     const box = $("#exPapers");
-    box.innerHTML = papersOf(level).map((p) => `<button type="button" class="ex-level${p === paper ? " on" : ""}${p ? "" : " final"}" data-p="${esc(p)}">${esc(paperName(p))}</button>`).join("");
+    box.innerHTML = papersOf(level).map((p) => {
+      const done = DONE.filter((a) => a.level === level && a.paper === p), best = done.length ? Math.round(Math.max(...done.map((a) => a.scorePct))) : null;
+      const say = !p && !OPEN.includes(level) && !done.length ? "Not open yet" : best != null ? `${p ? "Best" : "Your score"} ${best}%` : p ? "Practice" : "Ready for you";
+      return `<button type="button" class="ex-paper" aria-pressed="${p === paper}" data-p="${esc(p)}">${UI(!p ? (say === "Not open yet" ? "lock" : "ready") : p === "Model" ? "exam" : "again")}<b>${esc(paperName(p))}</b><small>${say}</small></button>`;
+    }).join("");
     $$("button", box).forEach((b) => b.addEventListener("click", () => {
       paper = b.dataset.p; Store.set("tenx.exam.paper", paper); Sound.tap(); paperButtons(); info();
     }));
     const tag = $("#exTag");
     tag.textContent = paper ? "Practice paper" : "Final exam";
-    tag.style.background = paper ? "var(--ok)" : "var(--blue)";
   }
 
   function info() {
@@ -131,19 +136,15 @@
     const done = paper ? DONE.filter((a) => a.level === level && a.paper === paper) : [];
     const best = done.length ? Math.max(...done.map((a) => a.scorePct)) : null;
     $("#exInfo").innerHTML = `
-      <div class="ex-facts">
-        <div><small>Questions</small><b>${lv.questions}</b></div>
-        <div><small>Marks</small><b>${lv.marks}</b></div>
-        <div><small>Suggested time</small><b>${lv.minutes} min</b></div>
-      </div>
+      <div class="facts">${TenX.fact("list", "Questions", lv.questions)}${TenX.fact("star", "Marks", lv.marks)}${TenX.fact("clock", "About", `${lv.minutes} min`)}</div>
       <p class="ex-sections">${lv.sections.map((s) => `<span>${esc(s)}</span>`).join("")}</p>
       ${off ? `<p class="ex-note">You took this exam on <b>${fmtDate(off.finishedAt)}</b>. That is your real score${open ? ", so this time is <b>practice</b>" : ""}.</p>` : ""}
-      ${open ? "" : `<p class="ex-note">🔒 Your teacher opens the final exam when you are ready. Until then, practise with the revision tests and the model exam.</p>`}
+      ${open ? "" : `<p class="ex-note">Your teacher opens the final exam when you are ready. Until then, practise with the revision tests and the model exam.</p>`}
       ${paper ? `<p class="ex-note ok">Practice paper: it doesn't count as your exam result, and you'll see the right answers at the end.${done.length ? ` You've taken it <b>${done.length}</b> time${done.length > 1 ? "s" : ""} (best <b>${Math.round(best)}%</b>).` : ""}</p>` : ""}
       ${d ? `<p class="ex-note ok">You have ${paper ? "this paper" : "an exam"} in progress: <b>${d.answered} of ${lv.questions}</b> answered, ${fmtMins(d.active_sec)} so far.</p>` : ""}`;
-    $("#exGo").innerHTML = !open ? `<button class="btn green" disabled>🔒 Not open yet</button>` : d
-      ? `<button class="btn ghost" id="exRestart">Start again</button><button class="btn green" id="exStart">Carry on</button>`
-      : `<button class="btn green" id="exStart">${paper ? "Start the practice paper" : "Start the exam"}</button>`;
+    $("#exGo").innerHTML = !open ? `<button class="btn green" disabled>${UI("lock")}Not open yet</button>` : d
+      ? `<button class="btn green" id="exStart">${UI("play")}Carry on</button><button class="btn ghost" id="exRestart">Start again</button>`
+      : `<button class="btn green" id="exStart">${UI("play")}${paper ? "Start this paper" : "Start the exam"}</button>`;
     if (!open) return;
     $("#exStart").onclick = () => begin(false);
     if (d) $("#exRestart").onclick = () => confirmBox("Start again from question 1? Your answers so far will be cleared.", "Start again", () => begin(true));
@@ -235,7 +236,7 @@
     const old = document.querySelector(".ex-away"); if (old) old.remove();
     const o = document.createElement("div");
     o.className = "rest-modal ex-away"; o.setAttribute("role", "alertdialog"); o.setAttribute("aria-modal", "true");
-    o.innerHTML = `<div class="rest-card pop"><div class="ex-away-ico">👀</div>
+    o.innerHTML = `<div class="rest-card pop"><div class="ex-away-ico">${TenXApp.tenex("oops")}</div>
       <p class="ex-confirm">${closed ? "You closed the exam and came back." : "You left the exam."} Your teacher can see this.</p>
       <p class="muted">Stay on this page until you hand in.</p>
       <div class="actions"><button class="btn green">OK, back to my exam</button></div></div>`;
@@ -266,21 +267,32 @@
     D = { answers: {}, flags: [], leaves: [], ...from, id: a.id, level: a.level, paper: a.paper, activeSec: from.activeSec || 0 };
     P = questions; QS = P.questions;
     D.current = Math.min(Math.max(0, D.current || 0), QS.length - 1);
-    document.getElementById("subTitle").textContent = `${PROGRAM_NAME} · ${D.level}${D.paper ? " · " + paperName(D.paper) : ""}`;
+    heading(paperName(D.paper), D.level);
     app.innerHTML = `
       <div class="ex-hud">
         <span class="pill" id="exWhere"></span>
-        <span class="pill ex-clock" title="Time taken (no time limit)">⏱ <b id="exClock">${fmtTime(D.activeSec)}</b> <small>· about ${P.minutes} min</small></span>
+        <span class="pill ex-clock" title="Time taken (no time limit)">${UI("clock")}<b id="exClock">${fmtTime(D.activeSec)}</b> <small>· about ${P.minutes} min</small></span>
         <span class="ex-saved on" id="exSaved">Saved ✓</span>
       </div>
       <div class="ex-main">
         <section class="panel ex-q" id="exQ"></section>
         <aside class="panel ex-nav" id="exNav"></aside>
       </div>`;
+    TenX.bar({ back: () => leave("exam.html"), playing: true });
     startClock();
     showQ();
     if (D.away && !D.paper) cameBack(true);
   }
+
+  /** Back or Home during a paper: ask first. The paper carries on from the same place later. */
+  function leave(to) {
+    confirmBox(`Stop for now? Your answers are saved, and you can carry on later.${D.paper ? "" : " Your teacher can see that you left the exam."}`, "Stop for now", async () => {
+      saveDraft("send");
+      await Promise.race([sendDraft(), new Promise((r) => setTimeout(r, 2500))]);
+      location.href = to;
+    });
+  }
+  document.querySelector(".topbar").addEventListener("click", (e) => { const a = e.target.closest("a"); if (a && examOpen()) { e.preventDefault(); leave(a.href); } });
 
   function navHtml() {
     return P.sections.map((s) => `<div class="ex-nav-sec"><small>${esc(s)}</small><div>${QS.map((q, i) => q.section !== s ? "" :
@@ -311,9 +323,9 @@
         <span class="ex-marks">${q.marks ? q.marks + (q.marks === 1 ? " mark" : " marks") : "not marked"}</span></div>
       <div class="ex-body">${bodyHtml(q, a)}</div>
       <div class="ex-foot">
-        <button type="button" class="ex-flag${D.flags.includes(q.id) ? " on" : ""}" id="exFlag">🚩 ${D.flags.includes(q.id) ? "Marked to check" : "Check later"}</button>
+        <button type="button" class="ex-flag${D.flags.includes(q.id) ? " on" : ""}" id="exFlag">${UI("target")}${D.flags.includes(q.id) ? "Marked to check" : "Check later"}</button>
         <div class="ex-move">
-          <button class="btn ghost" id="exPrev" ${D.current === 0 ? "disabled" : ""}>Back</button>
+          <button class="btn ghost" id="exPrev" ${D.current === 0 ? "disabled" : ""}>Previous</button>
           ${D.current === QS.length - 1 ? `<button class="btn green" id="exNext">Finish ✓</button>` : `<button class="btn" id="exNext">Next</button>`}
         </div>
       </div>`;
@@ -435,7 +447,7 @@
         <div><small>Time so far</small><b>${fmtTime(D.activeSec)}</b></div>
       </div>
       ${todo.length ? `<div class="ex-list"><h4>Not answered yet</h4><div class="ex-chips">${todo.map(chip).join("")}</div></div>` : `<p class="ex-note ok">Every question has an answer. 👏</p>`}
-      ${flagged.length ? `<div class="ex-list"><h4>🚩 You wanted to check these</h4><div class="ex-chips flag">${flagged.map(chip).join("")}</div></div>` : ""}
+      ${flagged.length ? `<div class="ex-list"><h4>You wanted to check these</h4><div class="ex-chips flag">${flagged.map(chip).join("")}</div></div>` : ""}
       <p class="muted">Tap a number to go back to that question. When you hand in, you can't change your answers.</p>
       <div class="actions"><button class="btn ghost" id="exBack">Back to the questions</button><button class="btn green" id="exSubmit">Hand in my exam ✓</button></div>`;
     $$(".ex-chips button", $("#exQ")).forEach((b) => b.addEventListener("click", () => go(+b.dataset.i)));
@@ -453,10 +465,11 @@
     clearTimeout(sendTimer);
     const btn = $("#exSubmit"); if (btn) { btn.disabled = true; btn.textContent = "Handing in…"; }
     D.savedAt = Date.now(); Store.set(COPY, D);
+    const whole = QS.every((q) => answered(q, D.answers[q.id]));   // every question has an answer
     try {
       const r = await App.call("exams", { action: "submit", attempt_id: D.id, draft: D });
       D = null; App.store.del(COPY);
-      showResult(toAtt(r.attempt), r);
+      showResult(toAtt(r.attempt), r, { whole });
       overview().catch(() => {});
     } catch (e) {
       startClock();
@@ -467,17 +480,24 @@
   }
 
   /** `more`: for practice papers the questions, the right answers (keys) and the marks per question (res). */
-  function showResult(att, more) {
-    document.getElementById("subTitle").textContent = `${PROGRAM_NAME} · ${att.level}${att.paper ? " · " + paperName(att.paper) : ""}`;
-    const col = att.scorePct >= 80 ? "var(--ok)" : att.scorePct >= PASS ? "var(--warn)" : "var(--bad)";
+  /** fresh = { whole } when just handed in (whole: nothing left out): Tenex says something. */
+  function showResult(att, more, fresh) {
+    const papers = async () => { level = att.level; paper = att.paper || ""; try { await overview(); showStart(); } catch (e) { trouble(e, () => location.reload()); } };
+    TenX.bar({ back: papers }); scrollTo(0, 0);
+    heading(paperName(att.paper), att.level);
+    const col = att.scorePct >= PASS ? "var(--leaf)" : "var(--sun)";
     const off = att.official || att.paper ? null : officialOf(att.level);
+    const passed = att.scorePct >= PASS, official = att.official && att.complete && passed,
+      kind = !fresh ? "" : official ? "passed" : fresh.whole ? "paper" : att.official ? "" : passed ? "great" : "keep",
+      line = kind ? TenX.lineFor(kind) : null;
     app.innerHTML = `
       <div class="ex-result">
         <section class="panel ex-card">
           <div class="ex-badge ${att.official ? "off" : "prac"}">${att.official ? "Official result" : att.paper ? "Practice paper" : "Practice"}</div>
           <h2>${esc(att.player)}</h2>
           <p class="muted">${esc(PROGRAM_NAME)} · <b>${esc(att.level)}</b> ${att.paper ? esc(paperName(att.paper).toLowerCase()) : "final exam"}</p>
-          <div class="ex-ring" style="--p:${att.scorePct};--c:${col}"><div><b>${Math.round(att.scorePct)}<small>%</small></b><span>${att.marks} / ${att.maxMarks} marks</span></div></div>
+          <div class="score-row">${TenXApp.tenex(passed ? (official ? "trophy" : "clap") : "thumbs")}<div class="ex-ring" style="--p:${att.scorePct};--c:${col}"><div><b>${Math.round(att.scorePct)}<small>%</small></b><span>${att.marks} / ${att.maxMarks} marks</span></div></div></div>
+          ${line ? TenX.bubble(line) : ""}
           ${att.waitingMarks ? `<p class="ex-note">Your teacher will mark <b>${att.waitingMarks}</b> more mark${att.waitingMarks > 1 ? "s" : ""} of written answers, so your score can still go up.</p>` : ""}
           ${att.official && att.complete ? (att.scorePct >= PASS
             ? `<p class="ex-note ok">🎓 Well done! Grade <b>${esc(att.grade || "")}</b>. Your teacher will send you your certificate.</p>`
@@ -485,32 +505,32 @@
           ${!att.official && off ? `<p class="ex-note">This was practice. Your real score is from ${fmtDate(off.finishedAt)}.</p>` : ""}
           <div class="ex-meta"><span>Time taken</span><b>${fmtMins(att.activeSec)}</b><span>Date</span><b>${fmtDate(att.finishedAt)}</b><span>Check code</span><b class="code">${att.code}</b></div>
         </section>
-        <section class="panel">
-          <h3 class="ex-h3">How you did in each part</h3>
-          <table class="ex-table"><thead><tr><th>Part</th><th>Right</th><th>Marks</th></tr></thead><tbody>
-            ${att.sections.filter((s) => s.max).map((s) => `<tr><td>${esc(s.section)}</td><td>${s.right} of ${s.count}${s.waiting ? ` <small class="muted">(${s.waiting} for the teacher)</small>` : ""}</td><td>${s.marks} / ${s.max}</td></tr>`).join("")}
-          </tbody><tfoot><tr><td>Total</td><td></td><td>${att.marks} / ${att.maxMarks}</td></tr></tfoot></table>
-          <p class="muted">✓ Saved. Your teacher can see it.</p>
-          <div class="actions"><a class="btn ghost" href="index.html">All games</a><button class="btn" id="exAgain">All papers</button></div>
+        <section class="panel next">
+          <div class="actions"><button class="btn green" id="exAgain">${UI("exam")}All papers</button><a class="btn ghost" href="index.html">${UI("home")}All games</a></div>
+          <h3>How you did in each part</h3>
+          <ul class="parts">${att.sections.filter((x) => x.max).map((x) => `<li><span>${esc(x.section)}</span><b>${x.marks} / ${x.max}</b><i style="--v:${Math.round((x.marks / x.max) * 100)}%"></i>${x.waiting ? `<small>${x.waiting} for your teacher to mark</small>` : ""}</li>`).join("")}</ul>
+          <p class="save-note ok">✓ Saved. Your teacher can see it.</p>
         </section>
         ${more && more.keys ? answersHtml(att, more) : ""}
       </div>`;
-    $("#exAgain").onclick = async () => { level = att.level; paper = att.paper || ""; try { await overview(); showStart(); } catch (e) { trouble(e, () => location.reload()); } };
+    $("#exAgain").onclick = papers;
     if (att.official && att.complete && att.scorePct >= PASS) Sound.win(); else Sound.ok();
+    if (line) Sound.say(line.id, 0.6);
   }
 
   /** Practice papers: every question with the child's answer and the right answer. */
   function answersHtml(att, { paper: P, keys, res }) {
-    return `<section class="panel ex-answers"><h3 class="ex-h3">The right answers</h3>
-      <p class="muted">Look at the ones you got wrong and try them again. ✍️ = your teacher checks it.</p>
-      ${P.sections.map((sec) => `<h4 class="ex-ans-sec">${esc(sec)}</h4>${P.questions.filter((q) => q.section === sec).map((q) => {
-        const m = res[q.id], a = att.answers[q.id];
-        const state = !m.max ? "info" : m.unmarked ? "todo" : m.ok ? "ok" : "bad";
-        return `<div class="ex-rv-q ${state}"><span class="ex-rv-no">${q.no}</span>
+    const rows = P.questions.map((q) => {
+      const m = res[q.id], a = att.answers[q.id];
+      const state = !m.max ? "info" : m.unmarked ? "todo" : m.ok ? "ok" : "bad";
+      return `<li class="ex-rv-q ${state}"><span class="ex-rv-no">${q.no}</span>
           <div class="ex-rv-txt"><div class="ex-rv-prompt">${promptHtml(q)}</div>
             <div class="ex-rv-ans"><span>You</span><b>${answerText(q, a)}</b><span>Answer</span><b>${keyText(q, keys[q.id])}</b></div></div>
-          <div class="ex-rv-mark">${m.unmarked ? "✍️" : m.ok ? "✓" : m.max ? "✗" : ""}</div></div>`;
-      }).join("")}`).join("")}</section>`;
+          <div class="ex-rv-mark">${m.unmarked ? "✍️" : m.ok ? UI("tick") : m.max ? UI("cancel") : ""}</div></li>`;
+    });
+    return `<section class="panel ex-answers"><h3 class="ex-h3">The right answers</h3>
+      <p class="muted">Look at the ones you got wrong and try them again.${P.questions.some((q) => res[q.id].unmarked) ? " ✍️ = your teacher checks it." : ""}</p>
+      ${TenX.folded(rows, "answers")}</section>`;
   }
   /** Peg sums: the arrow (1) and hanger (2) pegs are the school's pictures (⬆️ and [hanger] in the question text). */
   const PEG_IMG = { "⬆️": "assets/exams/peg-arrow.png", "⬆": "assets/exams/peg-arrow.png", "[hanger]": "assets/exams/peg-hanger.png" };
@@ -535,7 +555,7 @@
   const PAGE = 50;
   const RV = { name: "", todo: false, page: 0, student: null };
   async function showReviewList() {
-    document.getElementById("subTitle").textContent = "Teacher review";
+    heading("Exams", "Teacher review");
     let q = sb.from("exam_attempts").select("id, student_id, player, level, paper, exam_version, official, attempt, finished_at, active_sec, leaves, marks, max_marks, score_pct, waiting_marks, grade, code", { count: "exact" })
       .eq("status", "handed_in").order("finished_at", { ascending: false }).range(RV.page * PAGE, RV.page * PAGE + PAGE - 1);
     if (RV.student) q = q.eq("student_id", RV.student.id);

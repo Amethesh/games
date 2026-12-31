@@ -4,7 +4,7 @@
   const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const LEVEL = { easy: "Easy", medium: "Medium", hard: "Hard", super: "Super hard" };
   const rint = (a, b) => a + Math.floor(Math.random() * (b - a + 1)); // a..b inclusive
-  const logo = () => (window.TENX_ASSETS && window.TENX_ASSETS["logo-mark.png"]) || "../assets/logo-mark.png";
+  const logo = () => (window.TENX_ASSETS && window.TENX_ASSETS["brand/mark.svg"]) || "../assets/brand/mark.svg";
 
   /** The letters for a round, in alphabetical order. */
   function makeLetters(kind, n) {

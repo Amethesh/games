@@ -1,7 +1,7 @@
 /* Follow Me — sustained attention / multiple-object tracking.
    Some balls are coloured; they turn white and everything moves. Keep your eyes on them! */
 (function () {
-  const COL = { blue: "#1e88e5", red: "#e53935", green: "#43a047" };
+  const COL = { blue: "#3a9bdc", red: "#e0483a", green: "#35b274" };
   const LEVEL_NAME = { easy: "Easy", medium: "Medium", hard: "Hard", super: "Super hard", extreme: "Extremely difficult" };
 
   function ballBg(color) {

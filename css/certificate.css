@@ -7,9 +7,9 @@
 .ct-form label { display: grid; gap: 4px; font-weight: 700; font-size: 1rem; color: var(--ink-soft); }
 .ct-form input, .ct-form select, .ct-form output {
   font: inherit; font-size: 1rem; text-transform: none; letter-spacing: 0; color: var(--ink);
-  padding: 9px 12px; border-radius: 12px; border: 3px solid var(--bg-2); background: #fff; min-width: 0; width: 100%;
+  padding: 9px 12px; border-radius: 12px; border: 2px solid var(--bg-2); background: #fff; min-width: 0; width: 100%;
 }
-.ct-form output { background: var(--bg-1); border-color: transparent; font-weight: 800; color: var(--blue); }
+.ct-form output { background: var(--bg-1); border-color: transparent; font-weight: 800; color: var(--brand); }
 .ct-form .wide { grid-column: span 2; }
 .ct-actions { display: flex; gap: 10px; }
 .ct-note { grid-column: 1 / -1; margin: 0; color: var(--ink-soft); font-weight: 600; }
@@ -20,11 +20,11 @@
 body.view-only .ct-view { display: flex; }
 .ct-given { margin-top: 18px; }
 .ct-given[hidden] { display: none; }
-.ct-given h2 { margin-top: 0; color: var(--blue); }
+.ct-given h2 { margin-top: 0; color: var(--brand); }
 .ct-scroll { overflow-x: auto; }
 .ct-given table { width: 100%; border-collapse: collapse; }
-.ct-given th, .ct-given td { text-align: left; padding: 9px 8px; border-bottom: 1px solid rgba(11,77,162,.1); white-space: nowrap; }
-.ct-given .linkbtn { font: inherit; font-weight: 700; border: 0; background: none; color: #b3261e; padding: 0; cursor: pointer; }
+.ct-given th, .ct-given td { text-align: left; padding: 9px 8px; border-bottom: 1px solid rgba(11,127,76,.1); white-space: nowrap; }
+.ct-given .linkbtn { font: inherit; font-weight: 700; border: 0; background: none; color: var(--bad); padding: 0; cursor: pointer; }
 @media (max-width: 520px) { .ct-form .wide { grid-column: auto; } }
 
 .ct-frame { position: relative; width: 100%; aspect-ratio: 2000 / 1414; overflow: hidden; border-radius: 10px; box-shadow: var(--shadow-lg); background: #fff; }

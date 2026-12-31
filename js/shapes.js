@@ -44,7 +44,7 @@
     arrow: ["trapezoid", "triangle"]
   };
   // Six colours that are easy to tell apart (also for most colour-blind children, thanks to the yellow and blue).
-  const COLORS = { red: "#e53935", blue: "#1e88e5", green: "#43a047", yellow: "#fbc02d", purple: "#8e24aa", orange: "#fb8c00" };
+  const COLORS = { red: "#e0483a", blue: "#3a9bdc", green: "#35b274", yellow: "#ffc93c", purple: "#8f7ad6", orange: "#ff9540" };
 
   const svg = (shape, color, cls) =>
     `<svg viewBox="0 0 40 40" class="${cls || ""}" aria-hidden="true"><g fill="${COLORS[color] || color}" stroke="rgba(0,0,0,.18)" stroke-width="1.2" stroke-linejoin="round">${SHAPES[shape].svg}</g></svg>`;

@@ -15,6 +15,7 @@
     if (!c) return say("We have no certificate with this number. Check it for typing mistakes.");
     if (c.withdrawn) return say("This certificate has been withdrawn by the school.");
     say("✓ This is a real certificate from the school.", true);
+    $("tenex").src = "assets/tenex/cheer.svg";
     const brand = (C.brands || {})[c.brand] || {};
     $("cert").innerHTML = [["Name", c.name], ["Programme", (C.programs[c.program] || {}).name || c.program], ["Level", c.level], ["Grade", c.grade],
       ["Date", new Date(c.issued_on + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" })], ["School", brand.school || brand.name || ""], ["Number", c.no]]

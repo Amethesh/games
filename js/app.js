@@ -7,11 +7,12 @@
  *   window.TENX_STUDENT   { id, name, program } for a student, null for teachers and admins
  *   TenXApp.me            { id, role, login_id, full_name, program, … }
  *   TenXApp.staff         true for teachers and admins
+ *   TenXApp.bar(header)   fills the top bar (pages with data-menu get it by themselves; js/core.js calls it for the games)
  *   TenXApp.sb            the Supabase client          TenXApp.call("exams", {…})  an Edge Function
  *   localStorage "tenx.history"   this student's games from the database (what the games and the hub read)
  *
  * <script src="js/app.js" data-root="." data-need="staff" data-menu> : root = folder of the site,
- * need = "staff" keeps students out, menu = show the name and Log out in the top bar.
+ * need = "staff" keeps students out, menu = the page has a <header class="topbar"> to fill.
  *
  * This decides what is SHOWN. What a login can read or change is decided by the database (supabase/migrations).
  *
@@ -28,12 +29,14 @@
     del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } }
   };
   const App = window.TenXApp = { sb: null, me: null, staff: false, offline: false, root: ROOT, esc, store };
+  /** The mascot. Poses = the files in assets/tenex/: idle, wave, think, cheer, oops, fly, point, clap, thumbs, flex, trophy, sleep. */
+  App.tenex = (pose) => `<img class="tenex" src="${ROOT}/assets/tenex/${pose}.svg" width="480" height="520" alt="">`;
 
   // ---------- small screens before the page itself ----------
-  function gate(html) {
+  function gate(html, pose = "oops") {
     let g = document.querySelector(".tenx-gate");
     if (!g) { g = document.createElement("div"); g.className = "tenx-gate"; g.setAttribute("role", "status"); document.body.appendChild(g); }
-    g.innerHTML = `<div class="panel">${html}</div>`;
+    g.innerHTML = `<div class="panel">${App.tenex(pose)}${html}</div>`;
     return g;
   }
   const here = () => location.pathname + location.search;
@@ -143,39 +146,35 @@
   /** Result of a Supabase query, or an Error with a message that can be shown. */
   App.must = ({ data, error }) => { if (error) { console.error(error); throw new Error(error.message && !/fetch/i.test(error.message) ? error.message : "No connection to the school's server. Check the internet and try again."); } return data; };
 
-  // ---------- tabs: the main pages, always in reach ----------
-  const ICONS = {
-    play: '<path d="M4 4v16M20 4v16M4 8h16M9 8v12M15 8v12"/><path fill="currentColor" d="M7 11h4v3H7zM13 15h4v3h-4z"/>',
-    score: '<path d="M5 20v-6M12 20V9M19 20V4"/>', exam: '<path d="M6 3h9l4 4v14H6zM9.5 13l2 2 4-4.5"/>',
-    people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3-6 6.500-6s6 2 6.500 6M16 4.800a3.500 3.500 0 010 6.400M18 14.500c2 .8 3.200 2.700 3.500 5.500"/>',
-    cert: '<circle cx="12" cy="9" r="6"/><path d="M8.500 14L7 22l5-3 5 3-1.500-8"/>'
-  };
-  function tabs(bar) {
+  // ---------- the top bar: the same on every page ----------
+  // Left: logo (home), Back when there is somewhere to go back to. Middle: tabs, or while playing the name of the game.
+  // Right: sound and account. On a phone the tabs sit along the bottom. Back and "playing" are set with TenX.bar (js/core.js).
+  const UI = window.TenXUI;
+  App.bar = (bar) => {
     const list = App.staff
-      ? [["index.html", "Games", "play"], ["dashboard.html", "Progress", "score"], ["people.html", "Students", "people"], ["exam.html?review=1", "Exams", "exam"], ["certificate.html", "Certificates", "cert"]]
-      : [["index.html", "Play", "play"], ["dashboard.html", "My scores", "score"], ["exam.html", "My exams", "exam"]];
-    const page = location.pathname.split("/").pop() || "index.html", nav = document.createElement("nav");
-    nav.className = "tabs"; nav.setAttribute("aria-label", "Main pages");
-    nav.innerHTML = list.map(([href, name, icon]) => `<a href="${ROOT}/${href}"${href.split("?")[0] === page ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[icon]}</svg>${name}</a>`).join("");
-    if (!App.staff && page === "dashboard.html") bar.querySelector(".title").innerHTML = "<h1>My scores</h1>";
-    bar.insertBefore(nav, bar.querySelector(".brand"));
+      ? [["index.html", "Games", "games"], ["dashboard.html", "Progress", "score"], ["people.html", "Students", "people"], ["exam.html?review=1", "Exams", "exam"], ["certificate.html", "Certificates", "cert"]]
+      : [["index.html", "Home", "home"], ["dashboard.html", "My scores", "score"], ["exam.html", "My exams", "exam"]];
+    const file = location.pathname.split("/").pop() || "index.html", page = /\/games\//.test(location.pathname) ? "index.html" : file;
+    const me = App.me, muted = () => !!store.get("tenx.muted", false), title = bar.querySelector(".title");
+    const el = document.createElement("div");
+    el.innerHTML = `<div class="bar-l"><a class="brand" href="${ROOT}/index.html"><img src="${ROOT}/assets/brand/logo.svg" alt="The 10X School, home"></a>
+        <button class="bar-btn" id="barBack" type="button" aria-label="Back" hidden>${UI("back")}<span>Back</span></button>
+        <a class="bar-btn bar-home" href="${ROOT}/index.html" aria-label="Home" title="Home">${UI(App.staff ? "games" : "home")}</a></div>
+      <nav class="tabs" aria-label="Main pages">${list.map(([href, name, icon]) => `<a href="${ROOT}/${href}"${href.split("?")[0] === page ? ' aria-current="page"' : ""}>${UI(icon)}<span>${name}</span></a>`).join("")}</nav>
+      <div class="bar-r"><button class="bar-btn" id="muteBtn" type="button" aria-label="Sound"></button>
+        <details class="who"><summary aria-label="Your account"><span class="who-dot">${esc((me.full_name.trim()[0] || "?").toUpperCase())}</span><span class="who-name">${esc(me.full_name)}</span></summary>
+          <div class="who-menu"><b>${esc(me.full_name)}</b><small>${esc(me.login_id)}${App.staff ? ` · ${me.role === "admin" ? "Admin" : "Teacher"}` : ""}</small>
+            <a href="${ROOT}/password.html">${UI("password")}Change password</a><button type="button">${UI("logout")}Log out</button></div></details></div>`;
+    bar.replaceChildren(...el.children);
+    if (title) bar.querySelector(".tabs").before(title);
     document.body.classList.add("has-tabs");
-  }
-
-  // ---------- top bar: who is logged in ----------
-  function menu() {
-    const bar = document.querySelector(".topbar");
-    if (!bar || !MENU) return;
-    tabs(bar);
-    const me = App.me, box = document.createElement("details");
-    box.className = "who";
-    box.innerHTML = `<summary aria-label="Your account"><span class="who-dot">${esc((me.full_name.trim()[0] || "?").toUpperCase())}</span><span class="who-name">${esc(me.full_name)}</span></summary>
-      <div class="who-menu"><b>${esc(me.full_name)}</b><small>${esc(me.login_id)}${App.staff ? ` · ${me.role === "admin" ? "Admin" : "Teacher"}` : ""}</small>
-        <a href="${ROOT}/password.html">Change password</a><button type="button">Log out</button></div>`;
+    const snd = bar.querySelector("#muteBtn"), show = () => { snd.innerHTML = UI(muted() ? "mute" : "sound"); snd.setAttribute("aria-pressed", String(!muted())); snd.title = muted() ? "Sound is off" : "Sound is on"; };
+    snd.onclick = () => { store.set("tenx.muted", !muted()); if (window.TenX) { window.TenX.Sound.muted = muted(); if (muted()) window.TenX.Sound.hush(); else window.TenX.Sound.tap(); } show(); };
+    show();
+    const box = bar.querySelector(".who");
     box.querySelector("button").onclick = App.signOut;
     document.addEventListener("click", (e) => { if (!box.contains(e.target)) box.open = false; });
-    bar.insertBefore(box, bar.querySelector(".brand"));
-  }
+  };
 
   // ---------- run the page's own scripts, in order ----------
   async function runPage() {
@@ -197,7 +196,7 @@
       gate(`<h2>The site is not connected yet</h2><p>The database address and key are missing in <code>js/config.js</code>. See “Setting up” in the README.</p>`);
       return;
     }
-    const slow = setTimeout(() => gate(`<p>Loading…</p>`), 700);
+    const slow = setTimeout(() => gate(`<p>Loading…</p>`, "idle"), 700);
     const sb = App.sb = window.supabase.createClient(B.url, B.key, { auth: { storageKey: "tenx.auth", detectSessionInUrl: false } });
     const { data: { session }, error: sErr } = await sb.auth.getSession();
     const cached = store.get("tenx.me", null);
@@ -229,7 +228,7 @@
     sb.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT" && navigator.onLine !== false) location.href = `${ROOT}/login.html`; });   // e.g. logged out in another tab
     document.documentElement.dataset.role = App.staff ? "staff" : "student";
     document.documentElement.dataset.admin = me.role === "admin" ? "yes" : "no";
-    menu();
+    if (MENU) App.bar(document.querySelector(".topbar"));
     await runPage();
     clearTimeout(slow);
     const g = document.querySelector(".tenx-gate"); if (g) g.remove();

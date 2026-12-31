@@ -3,7 +3,7 @@
   "use strict";
   const B = window.TENX_BACKEND || {}, $ = (id) => document.getElementById(id);
   const params = new URLSearchParams(location.search), form = $("form"), msg = $("msg"), go = $("go");
-  const say = (text, ok) => { msg.textContent = text; msg.hidden = !text; msg.classList.toggle("ok", !!ok); };
+  const say = (text, ok) => { msg.textContent = text; msg.hidden = !text; msg.classList.toggle("ok", !!ok); if (text) $("tenex").src = "assets/tenex/oops.svg"; };
   /** Where to go afterwards: only pages of this site. */
   function next() {
     const home = new URL("index.html", location.href);

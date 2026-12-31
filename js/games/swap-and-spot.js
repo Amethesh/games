@@ -1,6 +1,6 @@
 /* Swap & Spot — visual tracking. Remember the order, watch the cards swap, tap them back in order. */
 (function () {
-  const BG = ["#ffe0b2", "#c8e6c9", "#bbdefb", "#f8bbd0", "#d1c4e9", "#fff9c4", "#b2ebf2"];
+  const BG = ["#ffe6d5", "#d3f2e1", "#d5eefa", "#ffefb8", "#ffd9d0"];
 
   TenX.game({
     id: "swapSpot",

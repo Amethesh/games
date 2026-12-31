@@ -2,7 +2,7 @@
    Every puzzle is generated fresh. Four choices; the wrong ones are near-misses (one rule broken, one square changed). */
 (function () {
   const cfg = window.TENX_CONFIG.games.patternBuilder;
-  const COL = { R: "#e5484d", B: "#1e88e5", G: "#2fa84f", Y: "#fbc02d", P: "#8e24aa", K: "#1d2742" };
+  const COL = { R: "#e0483a", B: "#3a9bdc", G: "#35b274", Y: "#ffc93c", P: "#8f7ad6", K: "#123d30" };
   const rnd = (n) => Math.floor(Math.random() * n);
   const pickOne = (a) => a[rnd(a.length)];
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -40,10 +40,10 @@
     let s = `<svg viewBox="-2 -2 ${w + 4} ${h + 4}" width="${w + 4}" height="${h + 4}" aria-hidden="true">`;
     for (let r = 0; r < n; r++) for (let c = 0; c < m; c++) {
       const ch = g[r][c], x = c * cell, y = r * cell;
-      s += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${COL[ch] || "#fff"}" stroke="#c5cde0" stroke-width="1.5"/>`;
+      s += `<rect x="${x}" y="${y}" width="${cell}" height="${cell}" fill="${COL[ch] || "#fff"}" stroke="#c4dcd0" stroke-width="1.5"/>`;
       if (/[<>^v]/.test(ch)) {
         const rot = { ">": 0, v: 90, "<": 180, "^": 270 }[ch], k = cell * 0.32;
-        s += `<path transform="translate(${x + cell / 2} ${y + cell / 2}) rotate(${rot})" d="M${-k} ${-k * 0.45} H${k * 0.15} V${-k} L${k} 0 L${k * 0.15} ${k} V${k * 0.45} H${-k} Z" fill="#1d2742"/>`;
+        s += `<path transform="translate(${x + cell / 2} ${y + cell / 2}) rotate(${rot})" d="M${-k} ${-k * 0.45} H${k * 0.15} V${-k} L${k} 0 L${k * 0.15} ${k} V${k * 0.45} H${-k} Z" fill="#123d30"/>`;
       }
     }
     return { s, w, h };
@@ -129,14 +129,14 @@
 
   // shape patterns: tiles {shape, rot, dots, color}
   const SHAPES = { arrow: "M-16 -6 H4 V-15 L18 0 L4 15 V6 H-16 Z", tri: "M0 -17 L16 12 L-16 12 Z", flag: "M-12 -16 V16 M-12 -16 L14 -8 L-12 0", key: "M-15 -6 H8 L15 0 L8 6 H-15 Z" };
-  const COLS = ["#1e88e5", "#e5484d", "#2fa84f", "#fbc02d", "#8e24aa"];
+  const COLS = ["#3a9bdc", "#e0483a", "#35b274", "#ffc93c", "#8f7ad6"];
   const tileKey = (t) => [t.shape, ((t.rot % 360) + 360) % 360, t.dots, t.color].join("|");
   function tileSvg(t, size = 54) {
     const pos = [[34, 34], [34, 10], [10, 34], [10, 10], [22, 34], [34, 22], [22, 10], [10, 22], [22, 22]];
     let s = `<svg viewBox="0 0 88 44" width="${size * 2}" height="${size}" aria-hidden="true"><g transform="translate(22 22) rotate(${t.rot})">`;
     s += t.shape === "flag" ? `<path d="${SHAPES.flag}" fill="${t.color}" stroke="${t.color}" stroke-width="3" stroke-linejoin="round"/>` : `<path d="${SHAPES[t.shape]}" fill="${t.color}"/>`;
     s += `</g><g transform="translate(44 0)">`;
-    for (let i = 0; i < t.dots; i++) s += `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="4.2" fill="#8e24aa"/>`;
+    for (let i = 0; i < t.dots; i++) s += `<circle cx="${pos[i][0]}" cy="${pos[i][1]}" r="4.2" fill="#8f7ad6"/>`;
     return s + "</g></svg>";
   }
   function makeShapes(level) {
@@ -223,7 +223,7 @@
         const short = innerHeight < 860; // phones: keep the question and all 4 choices on one screen
         const qSize = narrow ? (short ? 96 : 120) : 150, oSize = narrow ? (short ? 66 : 86) : 104;
         const render = (v, size, mirror) => (P.kind === "grid" ? gridHtml(v, size, mirror) : tileSvg(v, narrow ? 32 : 42));
-        const question = P.kind === "grid" ? (P.q.turn ? `<div class="pb-turn">${gridHtml(P.q.grid, qSize)}<svg class="pb-turn-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 28a15 15 0 1 1 6 11" fill="none" stroke="#e5484d" stroke-width="5" stroke-linecap="round"/><path d="M4 20l7 10 9-8z" fill="#e5484d"/></svg></div>` : gridHtml(P.q.grid, qSize, P.q.mirror))
+        const question = P.kind === "grid" ? (P.q.turn ? `<div class="pb-turn">${gridHtml(P.q.grid, qSize)}<svg class="pb-turn-ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 28a15 15 0 1 1 6 11" fill="none" stroke="#e0483a" stroke-width="5" stroke-linecap="round"/><path d="M4 20l7 10 9-8z" fill="#e0483a"/></svg></div>` : gridHtml(P.q.grid, qSize, P.q.mirror))
           : `<div class="pb-seq">${P.q.tiles.map((t) => `<span class="pb-box pb-tile">${tileSvg(t, narrow ? 24 : 40)}</span>`).join("")}<span class="pb-box pb-tile pb-qm">?</span></div>`;
         ctx.stage.innerHTML = `<div class="pb-wrap">
           <div class="pb-head"><span class="oo-level ${R.level}">${R.level === "super" ? "super hard" : R.level}</span><b>${esc(P.title)}</b></div>

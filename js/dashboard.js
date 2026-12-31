@@ -354,7 +354,7 @@
   }
 
   // ---------- rendering helpers ----------
-  const RAMP = [[0, "#eef5fe", "#1d2742"], [40, "#cce3fd", "#1d2742"], [55, "#9dc8f7", "#1d2742"], [70, "#6aabf1", "#1d2742"], [85, "#2370cd", "#ffffff"]];
+  const RAMP = [[0, "#eef8f2", "#123d30"], [40, "#cdebdb", "#123d30"], [55, "#9fdabb", "#123d30"], [70, "#63c494", "#123d30"], [85, "#0b7f4c", "#ffffff"]];
   function cellStyle(v) {
     let r = RAMP[0];
     for (const x of RAMP) if (v >= x[0]) r = x;
@@ -482,18 +482,30 @@
     render();
   }
 
-  /** What a child sees first: one big number and one bar per brain area. The full report is folded below it. */
+  const UI = window.TenXUI;
+  const areaIcon = (c) => `<span class="cat-ico" data-tint="${CATS[c].tint}">${UI(c)}</span>`;
+  /** What a child sees first: the whole score, then one card per part, which opens that part's games. The full report is folded below. */
   function kidHtml(s, w) {
     const X = examsOf.get(s.id), left = w.mission.total - w.mission.done;
-    const row = (name, color, x) => `<li style="--c:${color}"><span>${esc(name)}</span><div class="kid-bar"><i style="width:${x ? Math.max(3, round(x.v)) : 0}%"></i></div><b>${x ? round(x.v) : "–"}</b></li>`;
-    return `<section class="panel kid">
-        <h2>My scores</h2>
-        <div class="kid-big"><b>${w.wbs == null ? "–" : round(w.wbs)}</b><div><strong>My Whole Brain Score</strong>
-          <p>${w.wbs == null ? "Play FastMaths and one brain game to get your score." : left > 0 ? `${w.mission.done} of ${w.mission.total} done this week. Every game helps your score!` : "All done for this week. Well done!"}</p></div></div>
-        <ul class="kid-bars">${row("FastMaths", CATS[FM].color, w.fm)}${BRAIN.map((c) => row(CATS[c].name, CATS[c].color, w.cats[c])).join("")}</ul>
-        <div class="kid-actions"><a class="btn green" href="index.html">Play a game</a>${X ? X.open.map((l) => `<a class="btn" href="exam.html?level=${encodeURIComponent(l)}">Start my ${esc(l)} final exam</a>`).join("") : ""}</div>
+    const parts = [[FM, "FastMaths", w.fm], ...BRAIN.map((c) => [c, CATS[c].name, w.cats[c]])];
+    const top = parts.filter(([, , x]) => x).sort((a, b) => b[2].v - a[2].v)[0];
+    const card = ([c, name, x]) => {
+      const done = x && !x.carried, v = x ? round(x.v) : null;
+      return `<a class="kid-card${c === FM ? " wide" : ""}" href="${c === FM ? "games/fast-maths.html" : `index.html#${c}`}">
+        ${areaIcon(c)}<h3>${esc(name)}</h3><b class="kid-v">${v == null ? "–" : v}</b>
+        <span class="kid-bar"><i style="width:${v == null ? 0 : Math.max(4, v)}%"></i></span>
+        <span class="kid-say${done ? " done" : ""}">${done ? `${UI("tick")}Played this week` : `${UI("play")}${x ? "Play this week" : "Play your first game"}`}</span>
+        ${top && top[0] === c && parts.filter((p) => p[2]).length > 1 ? `<em>${UI("star")}Your best</em>` : ""}</a>`;
+    };
+    return `<section class="scene kid">
+        <div class="kid-words"><h2>My scores</h2>
+          <p>${w.wbs == null ? "Play FastMaths and one brain game to get your score." : left > 0 ? `${w.mission.done} of ${w.mission.total} parts played this week. Every game helps your score!` : "Every part played this week. Well done!"}</p>
+          <div class="kid-actions"><a class="btn green" href="index.html">${UI("play")}Play a game</a>${X ? X.open.map((l) => `<a class="btn" href="exam.html?level=${encodeURIComponent(l)}">${UI("exam")}Start my ${esc(l)} final exam</a>`).join("") : ""}</div></div>
+        <div class="kid-ring" style="--p:${w.wbs == null ? 0 : round(w.wbs)}"><div><b>${w.wbs == null ? "–" : round(w.wbs)}</b><span>Whole Brain Score</span></div></div>
+        ${TenXApp.tenex(left > 0 ? "wave" : "trophy")}
       </section>
-      <details class="kid-report" ${state.report ? "open" : ""}><summary>Full report for parents</summary>`;
+      <div class="kid-cards">${parts.map(card).join("")}</div>
+      <details class="kid-report" ${state.report ? "open" : ""}><summary>${UI("score")}<span><b>Full report for parents</b><small>Week by week, exams, techniques and every game</small></span>${UI("down")}</summary>`;
   }
 
   function renderStudent() {
@@ -512,12 +524,12 @@
       <h2 class="db-h">${esc(s.name)} <small>${esc(wkRange(wk))}${s.program ? ` · Programme: ${esc(progLabel(s.program))}` : ""}</small></h2>
       ${s.switches.length ? `<p class="db-switch">🔀 ${s.switches.map((x) => `Changed from ${esc(progLabel(x.from))} to <b>${esc(progLabel(x.to))}</b> on ${new Date(x.at).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`).join(" · ")}. FastMaths scores after the change use the new programme.</p>` : ""}
       <div class="db-kpis">
-        <div class="db-kpi hero"><small>Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games${w.incomplete ? ` · ⚠ ${w.fm ? "no Brain Games yet" : "no FastMaths yet"}` : ""}</span></div>
-        <div class="db-kpi"><small>Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
-        <div class="db-kpi"><small>Weekly mission</small><b>${w.mission.done}<span class="db-of"> / ${w.mission.total}</span></b>${w.mission.complete ? `<span class="db-status good">✓ complete</span>` : ""}<span class="db-kpi-sub">Practice: ${minutesHtml(w.minutes)} min${w.paused ? " · ⏸️ pause week" : ""}</span></div>
-        <div class="db-kpi"><small>Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
-        ${M.hasTurbo ? `<div class="db-kpi turbo"><small>Best Turbo ⚡ (FastMaths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No FastMaths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
-        <div class="db-kpi"><small>Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
+        <div class="db-kpi hero"><small>${UI("ready")}Whole Brain Score</small><b>${w.wbs == null ? "–" : round(w.wbs)}</b>${deltaHtml(w.wbs, p && p.wbs)}<span class="db-kpi-sub">vs last week · ${W_FM}% FastMaths + ${W_BG}% Brain Games${w.incomplete ? ` · ⚠ ${w.fm ? "no Brain Games yet" : "no FastMaths yet"}` : ""}</span></div>
+        <div class="db-kpi"><small>${UI("games")}Games played</small><b>${w.plays}</b>${deltaHtml(w.plays, p ? p.plays : null)}<span class="db-kpi-sub">vs last week</span></div>
+        <div class="db-kpi"><small>${UI("calendar")}Weekly mission</small><b>${w.mission.done}<span class="db-of"> / ${w.mission.total}</span></b>${w.mission.complete ? `<span class="db-status good">✓ complete</span>` : ""}<span class="db-kpi-sub">Practice: ${minutesHtml(w.minutes)} min${w.paused ? " · ⏸️ pause week" : ""}</span></div>
+        <div class="db-kpi"><small>${UI("target")}Teacher targets reached</small><b>${w.targetsSet ? `${w.targetsMet}<span class="db-of"> / ${w.targetsSet}</span>` : "–"}</b></div>
+        ${M.hasTurbo ? `<div class="db-kpi turbo"><small>${UI("turbo")}Best Turbo (FastMaths)</small><b>${w.turbo == null ? "–" : w.turbo}</b>${w.turbo == null ? "" : deltaHtml(w.turbo, p ? p.turbo : null)}<span class="db-kpi-sub">${w.turbo == null ? "No FastMaths this week" : esc(turboLevel(w.turbo))}</span></div>` : ""}
+        <div class="db-kpi"><small>${UI("trophy")}Best game this week</small><b class="db-kpi-text">${best ? esc(best.title) : "–"}</b>${best ? `<span class="db-kpi-sub">${round(best.score)}%</span>` : ""}</div>
       </div>
 
       ${(() => {
@@ -546,11 +558,11 @@
       </section>
 
       <h3 class="db-h3">The two parts of the Whole Brain Score</h3>
-      <div class="db-parts">${[["fm", "FastMaths", W_FM, CATS[FM].color, "Abacus & Smart Maths practice"], ["brain", "Brain Games", W_BG, "#1fa39a", `average of the ${BRAIN.length} brain areas below`]].map(([k, name, wt, col, sub]) => {
+      <div class="db-parts">${[["fm", "FastMaths", W_FM, "Abacus & Smart Maths practice"], ["brain", "Brain Games", W_BG, `average of the ${BRAIN.length} brain areas below`]].map(([k, name, wt, sub]) => {
         const x = w[k], px = p && p[k];
         const series = trendWeeks.map((wk2) => { const v = s.weeks.get(wk2)[k]; return v ? v.v : null; });
         return `<div class="db-area db-part">
-          <div class="db-area-h"><i style="background:${col}"></i>${name}<span class="db-weight">${wt}%</span></div>
+          <div class="db-area-h">${k === "fm" ? areaIcon(FM) : `<span class="cat-ico" data-tint="mint">${UI("working")}</span>`}${name}<span class="db-weight">${wt}%</span></div>
           <div class="db-area-v"><b>${x ? round(x.v) : "–"}</b>${x ? deltaHtml(x.v, px && px.v) : ""}</div>
           <div class="db-kpi-sub">${!x ? "Not played yet" : x.carried ? "↺ not played this week" : sub}</div>
           ${sparkline(series)}</div>`;
@@ -577,7 +589,7 @@
         const x = w.cats[c], px = p && p.cats[c];
         const series = trendWeeks.map((k) => { const v = s.weeks.get(k).cats[c]; return v ? v.v : null; });
         return `<div class="db-area">
-          <div class="db-area-h"><i style="background:${CATS[c].color}"></i>${esc(CATS[c].name)}</div>
+          <div class="db-area-h">${areaIcon(c)}${esc(CATS[c].name)}</div>
           <div class="db-area-v"><b>${x ? round(x.v) : "–"}</b>${x ? deltaHtml(x.v, px && px.v) : ""}</div>
           <div class="db-kpi-sub">${!x ? "Not played yet" : x.carried ? "↺ not played this week" : "played this week"}</div>
           ${sparkline(series)}</div>`;
@@ -588,7 +600,7 @@
         ${games.length ? `<div class="db-tablewrap"><table class="db-table">
           <thead><tr><th>Game</th><th>Area</th><th class="num">Tries</th><th class="num">Week score</th><th class="num">Best</th>${games.some((g) => g.turbo != null) ? `<th class="num">Turbo ⚡</th>` : ""}<th class="num">vs last week</th><th>Target</th></tr></thead>
           <tbody>${games.map((g) => { const pg = p && p.games.get(g.id); return `<tr>
-            <td><b>${esc(g.title)}</b></td><td><span class="db-catdot" style="background:${(CATS[g.cat] || {}).color || "#999"}"></span>${esc((CATS[g.cat] || {}).name || g.cat || "")}</td>
+            <td><b>${esc(g.title)}</b></td><td>${esc((CATS[g.cat] || {}).name || g.cat || "")}</td>
             <td class="num">${g.tries.length}</td><td class="num"><b>${round(g.score)}%</b></td><td class="num">${round(g.best)}%</td>
             ${games.some((x) => x.turbo != null) ? `<td class="num">${g.turbo != null ? `<span class="db-turbo">⚡${g.turbo}</span>` : "–"}</td>` : ""}
             <td class="num">${deltaHtml(g.score, pg ? pg.score : null)}</td>
@@ -601,7 +613,7 @@
         return `<section class="panel db-card">
         <div class="db-card-h"><h3>Every game once a month</h3><span class="db-status ${wait.length ? "warn" : "good"}">${wait.length ? `${BRAIN_GAMES.length - wait.length} of ${BRAIN_GAMES.length} played in the last ${weeks} weeks` : `✓ all ${BRAIN_GAMES.length} games played in the last ${weeks} weeks`}</span></div>
         ${wait.length ? `<p class="muted">Not played in the last ${weeks} weeks. Encourage a try: a game skipped for a long time may feel too hard, too easy or boring.</p>
-        <div class="db-waitlist">${wait.map((g) => `<span class="db-wait"><span class="db-catdot" style="background:${(CATS[g.cat] || {}).color || "#999"}"></span><b>${esc(g.title)}</b> <small>${g.last ? `last played ${new Date(g.last).toLocaleDateString(undefined, { day: "numeric", month: "short" })} (${g.days} days)` : `not in the last ${STUDENT_WEEKS} weeks`}</small></span>`).join("")}</div>` : ""}
+        <div class="db-waitlist">${wait.map((g) => `<span class="db-wait"><b>${esc(g.title)}</b> <small>${g.last ? `last played ${new Date(g.last).toLocaleDateString(undefined, { day: "numeric", month: "short" })} (${g.days} days)` : `not in the last ${STUDENT_WEEKS} weeks`}</small></span>`).join("")}</div>` : ""}
       </section>`;
       })()}
 
