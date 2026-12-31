@@ -131,11 +131,11 @@
       return TenX.siteBase("..") + "games/fast-maths.html?" + p.toString();
     };
 
-    // What this child cannot change is one line of small facts; everything else is a slider or a switch.
+    // What this child cannot change is one line of small facts; everything else is a path of milestones or a switch.
     const isLocked = (key) => (key === "program" && progLocked) || (key !== "program" && st.program === program && locked.includes(key));
     let facts = [];
     const group = (kind, key, title, icon, options, more = {}) => {
-      if (isLocked(key)) { const o = options.find(([v]) => String(v) === String(val(key))); facts.push([title, o ? o[1] : esc(val(key))]); return ""; }
+      if (isLocked(key)) { const o = options.find(([v]) => String(v) === String(val(key))); facts.push([title, !o ? esc(val(key)) : o[2] == null ? o[1] : key === "seconds" ? `${o[2]} seconds` : o[2]]); return ""; }
       return TenX[kind]({ key, title, icon, options: options.filter((o) => kind === "choice" || !o[3]), value: val(key), ...more });
     };
     const poolSize = () => { const c = cur(); const q = lessonPool(st.program, c.lvl, c.lesson, share.only); return q.cur.length + q.prev.length; };
@@ -157,21 +157,21 @@
         const sl = Math.round(100 * speedLevel(c.seconds));
         const soon = levelsOf(st.program).filter((l) => !available(st.program, l));
         body = `
-          ${group("slider", "lvl", "Your level", "level", levelsOf(st.program).map((l) => [l, esc(l), "", !available(st.program, l)]), { note: levelNote && `<span class="for-staff">${levelNote}${soon.length ? ` Coming soon: ${esc(soon.join(", "))}.` : ""}</span>` })}
-          ${group("slider", "lesson", "Your lesson", "lesson", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, `${i + 1}`]),
+          ${group("milestones", "lvl", "Your level", "level", levelsOf(st.program).map((l) => [l, esc(l), undefined, !available(st.program, l)]), { note: levelNote && `<span class="for-staff">${levelNote}${soon.length ? ` Coming soon: ${esc(soon.join(", "))}.` : ""}</span>` })}
+          ${group("milestones", "lesson", "Your lesson", "lesson", Array.from({ length: lessonsOf(st.program) }, (_, i) => [i + 1, "Lesson", i + 1]),
             { note: share.only ? "Only this lesson's questions." : c.lesson > 1 ? `With revision from lessons 1–${c.lesson - 1}.` : "" })}
           ${lessonVideos(st.program, c.lvl, c.lesson)}
-          ${group("slider", "seconds", "Time per question", "clock", cfg.speeds.map((x) => [x.seconds, `${x.seconds} seconds`]), { lo: "Take my time", hi: "Super fast",
+          ${group("milestones", "seconds", "Time per question", "clock", cfg.speeds.map((x) => [x.seconds, "seconds", x.seconds]), { lo: "Take my time", hi: "Super fast",
             note: `<span class="for-staff">Medium questions get ${c.seconds} s; easier ones less (Super Easy ${secs("superEasy")} s), harder ones more (Super Hard ${secs("superHard")} s).</span>` })}
-          ${group("choice", "questions", "How many questions", "list", cfg.questionCounts.filter((n) => n <= size).map((n) => [n, `${n}`]))}
+          ${group("milestones", "questions", "How many questions", "list", cfg.questionCounts.filter((n) => n <= size).map((n) => [n, "questions", n]))}
           ${turboMax(sl)}`;
       } else {
         const best = Math.round(100 * challenge(st.complexity, st.seconds));
         body = `
-          ${group("slider", "level", "Your level", "level", cfg.levels.map((l) => [l, `Level ${l}`]))}
-          ${group("slider", "complexity", "How hard", "star", cfg.complexities.map((c) => [c.id, c.label]))}
-          ${group("slider", "seconds", "Time per question", "clock", cfg.speeds.map((x) => [x.seconds, `${x.seconds} seconds`]), { lo: "Take my time", hi: "Super fast" })}
-          ${group("choice", "questions", "How many questions", "list", cfg.questionCounts.map((n) => [n, `${n}`]))}
+          ${group("milestones", "level", "Your level", "level", cfg.levels.map((l) => [l, "Level", l]))}
+          ${group("milestones", "complexity", "How hard", "star", cfg.complexities.map((c) => [c.id, c.label]))}
+          ${group("milestones", "seconds", "Time per question", "clock", cfg.speeds.map((x) => [x.seconds, "seconds", x.seconds]), { lo: "Take my time", hi: "Super fast" })}
+          ${group("milestones", "questions", "How many questions", "list", cfg.questionCounts.map((n) => [n, "questions", n]))}
           ${turboMax(best)}`;
       }
       box.innerHTML = `<div class="qm-setup">
@@ -248,7 +248,7 @@
     targetLabel: "Accuracy target",
     rounds: "15, 20 or 30 questions.",
     howTo: [
-      "Slide to your <b>level</b> and <b>lesson</b>, and choose how much time you want for each question.",
+      "Tap your <b>level</b> and <b>lesson</b>, and choose how much time you want for each question.",
       "A sum appears. Work it out in your head. Use the quickest method you know!",
       "Tap the right answer from the choices (on a keyboard you can press <b>1</b>–<b>4</b>).",
       "You get two scores: <b>Accuracy</b> (how many you got right) and <b>Turbo ⚡</b> (rewards harder sums and more speed)."

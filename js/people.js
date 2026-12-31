@@ -129,7 +129,7 @@
     $("form", dlg).onsubmit = (e) => { e.preventDefault(); const fields = values(); busy(async () => { await call("update", { id: p.id, fields }); dlg.close(); if (!student) await loadStaff(); load(); }); };
     if (self) return;
     $("#ePw").onclick = () => confirm(`Make a new password for ${p.full_name}? The old one stops working.`) && busy(async () => { slips([await call("reset_password", { id: p.id })], `New password for ${p.full_name}`); load(); });
-    $("#eId").onclick = () => confirm(`Give ${p.full_name} a new, short ID instead of ${p.login_id}? They keep their password, but ${p.login_id} stops working, on the old website too.`)
+    $("#eId").onclick = () => confirm(`Give ${p.full_name} a new, short ID instead of ${p.login_id}? They keep their password, but ${p.login_id} stops working.`)
       && busy(async () => { const r = await call("new_id", { id: p.id }); await load(); dlg.close(); alert(`${p.full_name} now logs in with ${r.login_id}.`); });
     $("#eOff").onclick = () => (!p.active || confirm(`Switch off ${p.full_name}'s login? They can't log in any more, but their results are kept.`))
       && busy(async () => { await call("set_active", { id: p.id, active: !p.active }); dlg.close(); if (!student) await loadStaff(); load(); });

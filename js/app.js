@@ -157,7 +157,7 @@
     const file = location.pathname.split("/").pop() || "index.html", page = /\/games\//.test(location.pathname) ? "index.html" : file;
     const me = App.me, muted = () => !!store.get("tenx.muted", false), title = bar.querySelector(".title");
     const el = document.createElement("div");
-    el.innerHTML = `<div class="bar-l"><a class="brand" href="${ROOT}/index.html"><img src="${ROOT}/assets/brand/logo.svg" alt="The 10X School, home"></a>
+    el.innerHTML = `<div class="bar-l"><a class="brand" href="${ROOT}/index.html"><img class="logo-full" src="${ROOT}/assets/logo-line.png" alt="The 10X School, home"><img class="logo-mark" src="${ROOT}/assets/logo-mark.png" alt="The 10X School, home"></a>
         <button class="bar-btn" id="barBack" type="button" aria-label="Back" hidden>${UI("back")}<span>Back</span></button>
         <a class="bar-btn bar-home" href="${ROOT}/index.html" aria-label="Home" title="Home">${UI(App.staff ? "games" : "home")}</a></div>
       <nav class="tabs" aria-label="Main pages">${list.map(([href, name, icon]) => `<a href="${ROOT}/${href}"${href.split("?")[0] === page ? ' aria-current="page"' : ""}>${UI(icon)}<span>${name}</span></a>`).join("")}</nav>

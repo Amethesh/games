@@ -88,7 +88,7 @@
       <div class="intro">
         <section class="panel">
           <div class="scene band"><div><span class="tag" id="exTag">Final exam</span><h2 class="ex-h2">${esc(PROGRAM_NAME)}</h2></div>${TenXApp.tenex("think")}</div>
-          <div id="exLevels">${TenX.slider({ key: "level", title: "Your level", icon: "level", options: Object.keys(PAPERS).map((l) => [l, esc(l)]), value: level })}</div>
+          <div id="exLevels">${TenX.milestones({ key: "level", title: "Your level", icon: "level", options: Object.keys(PAPERS).map((l) => [l, esc(l)]), value: level })}</div>
           <div class="set"><div class="set-h">${UI("exam")}<span>Which paper</span></div><div class="ex-papers" id="exPapers"></div></div>
         </section>
         <div class="side">

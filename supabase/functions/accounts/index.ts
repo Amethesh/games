@@ -9,7 +9,6 @@
 import { admin, ApiError, fail, type Me, must, serve, throwaway } from "../_shared/api.ts";
 
 // The ID a child types is the first part of a login address nobody ever sees, e.g. S1001 -> s1001@10xschool.com.
-// The old website uses the same addresses, which is why its students can log in here with the ID they know.
 const DOMAIN = Deno.env.get("LOGIN_DOMAIN") || "10xschool.com";
 const emailOf = (loginId: string) => `${loginId.toLowerCase()}@${DOMAIN}`;
 
@@ -80,7 +79,7 @@ async function createOne(me: Me, b: Any) {
   const d = await details({ full_name: "", ...b }, me, role);
   if (role === "student" && me.role === "teacher") d.teacher_id = me.id;
   const password = firstPassword();
-  for (let i = 0; i < 25; i++) {   // the old website may already use an ID: take the next one
+  for (let i = 0; i < 25; i++) {   // an ID may be taken already: take the next one
     const login_id = must(await admin.rpc("next_login_id", { p_role: role })) as string;
     const { data, error } = await admin.auth.admin.createUser({ email: emailOf(login_id), password, email_confirm: true });
     if (error) { if (isTaken(error)) continue; throw error; }

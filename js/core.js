@@ -142,15 +142,16 @@
     Sound.hush();
   }
 
-  // ---------- easy choices: a slider for steps in an order, a switch for two to four options ----------
-  /** options = [[value, label], …]; lo / hi = the words under the two ends. Read the changes with onChoice(). */
-  function slider({ key, title, icon, options, value, lo, hi, note }) {
-    const n = options.length, at = Math.max(0, options.findIndex(([v]) => String(v) === String(value)));
+  // ---------- easy choices: milestones for steps in an order, a switch for two to four options ----------
+  /** options = [[value, name, number], …]: a path of numbered stops, the name under each (number: 1, 2, 3 … when left out).
+   *  lo / hi = words under the two ends. Read the changes with onChoice(). */
+  function milestones({ key, title, icon, options, value, lo, hi, note }) {
+    const n = options.length, at = options.findIndex(([v]) => String(v) === String(value));
     if (n < 2) return choice({ key, title, icon, options, value, note });
-    return `<div class="set"><div class="set-h">${UI(icon)}<label for="set-${key}">${title}</label><output for="set-${key}">${options[at][1]}</output></div>
-      <div class="rail" style="--at:${at / (n - 1)}"><span class="rail-dots" aria-hidden="true">${options.map((o, k) => `<i class="${k <= at ? "on" : ""}"></i>`).join("")}</span>
-        <input type="range" id="set-${key}" data-key="${key}" min="0" max="${n - 1}" step="1" value="${at}" aria-valuetext="${esc(options[at][1])}" data-options="${esc(JSON.stringify(options))}"></div>
-      <div class="rail-ends" aria-hidden="true"><span>${lo || options[0][1]}</span><span>${hi || options[n - 1][1]}</span></div>${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
+    const wide = Math.min(n, 10), phone = n <= 5 ? n : n === 6 ? 3 : n <= 8 ? 4 : 5;   // stops in a row
+    return `<div class="set"><div class="set-h">${UI(icon)}<span>${title}</span></div>
+      <div class="path" role="group" aria-label="${esc(title)}" style="--wide:${wide};--phone:${phone}">${options.map(([v, name, num], k) => `<button type="button" class="${k < at ? "done" : ""}${k % wide ? "" : " row"}${k % phone ? "" : " row-s"}" data-key="${key}" data-v="${esc(v)}" aria-pressed="${k === at}"><b>${num ?? k + 1}</b><span>${name}</span></button>`).join("")}</div>
+      ${lo ? `<div class="path-ends"><span>${lo}</span><span>${hi}</span></div>` : ""}${note ? `<div class="set-note">${note}</div>` : ""}</div>`;
   }
   /** options = [[value, label, small text, off], …] */
   function choice({ key, title, icon, options, value, note }) {
@@ -159,26 +160,15 @@
   }
   /** Settings the child cannot change (a teacher's link, or their own programme). */
   const fixed = (list) => (list.length ? `<div class="set-fixed">${list.map(([title, value]) => `<span>${UI("lock")}<small>${title}</small><b>${value}</b></span>`).join("")}</div>` : "");
-  /** fn(key, value) after each choice; the slider under the finger keeps the focus when fn draws the settings again. */
+  /** fn(key, value) after each choice; the button just pressed keeps the focus when fn draws the settings again. */
   function onChoice(box, fn) {
-    const read = (r) => JSON.parse(r.dataset.options)[+r.value];
-    box.addEventListener("input", (e) => {
-      const r = e.target; if (r.type !== "range") return;
-      const [, label] = read(r), set = r.closest(".set");
-      set.querySelector("output").innerHTML = label; r.setAttribute("aria-valuetext", label);
-      set.querySelector(".rail").style.setProperty("--at", r.value / r.max);
-      set.querySelectorAll(".rail-dots i").forEach((d, k) => d.classList.toggle("on", k <= +r.value));
-      Sound.tap();
-    });
-    box.addEventListener("change", (e) => {
-      const r = e.target; if (r.type !== "range") return;
-      const id = r.id; fn(r.dataset.key, String(read(r)[0]));
-      const again = document.getElementById(id); if (again && again !== r) again.focus({ preventScroll: true });
-    });
+    const all = ".seg button, .path button";
     box.addEventListener("click", (e) => {
-      const b = e.target.closest(".seg button"); if (!b) return;
-      const { key, v } = b.dataset; Sound.tap(); fn(key, v);
-      const again = [...box.querySelectorAll(".seg button")].find((x) => x.dataset.key === key && x.dataset.v === v); if (again) again.focus({ preventScroll: true });
+      const b = e.target.closest(all); if (!b) return;
+      const { key, v } = b.dataset, row = [...b.parentNode.children], at = row.indexOf(b); Sound.tap();
+      row.forEach((x, k) => { x.setAttribute("aria-pressed", String(k === at)); x.classList.toggle("done", k < at); });
+      fn(key, v);
+      const again = [...box.querySelectorAll(all)].find((x) => x.dataset.key === key && x.dataset.v === v); if (again) again.focus({ preventScroll: true });
     });
   }
   /** A long list shows its first rows and a button for the rest. rows = array of HTML <li>. */
@@ -222,7 +212,7 @@
     const title = `<div class="title"><h1>${esc(def.title)}</h1>${cat.name === def.title ? "" : `<small>${esc(cat.name)}</small>`}</div>`;
     document.body.prepend(top);
     if (window.TenXApp) { top.innerHTML = title; window.TenXApp.bar(top); } else {
-      top.innerHTML = `<div class="bar-l"><a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img src="${asset("brand/logo.svg")}" alt="The 10X School"></a>
+      top.innerHTML = `<div class="bar-l"><a class="brand" href="https://www.the10xschool.com" target="_blank" rel="noopener"><img class="logo-full" src="${asset("logo-line.png")}" alt="The 10X School"><img class="logo-mark" src="${asset("logo-mark.png")}" alt="The 10X School"></a>
         <button class="bar-btn" id="barBack" type="button" aria-label="Back" hidden>${UI("back")}<span>Back</span></button></div>${title}<div class="bar-r"><button class="bar-btn" id="muteBtn" type="button" aria-label="Sound"></button></div>`;
       const snd = $("#muteBtn"), show = () => { snd.innerHTML = UI(Sound.muted ? "mute" : "sound"); };
       snd.onclick = () => { Sound.muted = !Sound.muted; Store.set("tenx.muted", Sound.muted); show(); if (Sound.muted) Sound.hush(); else Sound.tap(); };
@@ -505,7 +495,7 @@
       wrap.innerHTML = `
         <div class="result">
           <section class="panel result-card" id="resultCard">
-            ${window.TenXApp ? "" : `<div class="brandline"><img src="${asset("brand/logo.svg")}" alt="The 10X School"></div>`}
+            ${window.TenXApp ? "" : `<div class="brandline"><img src="${asset("logo-line.png")}" alt="The 10X School"></div>`}
             <h2>${esc(def.title)}</h2>
             <div class="result-who">${esc(r.player)}</div>
             <div class="stars" role="img" aria-label="${stars} of 3 stars">${[1, 2, 3].map((n) => `<svg viewBox="0 0 24 24" class="${n <= stars ? "on" : ""}" style="--i:${n}"><path d="M12 1.8l3.1 6.5 7.1.9-5.2 4.9 1.3 7L12 17.7 5.7 21.1l1.3-7L1.8 9.2l7.1-.9z"/></svg>`).join("")}</div>
@@ -615,5 +605,5 @@ ${window.TenXApp ? "" : meta}
     return false;
   }
 
-  window.TenX = { game, bar: topBar, slider, choice, fixed, onChoice, folded, fact, lineFor, bubble, reporters: [], fromWrongTable, makeCode, Store, Sound, shuffle, pick, recentlyUsed, rememberUsed, siteBase, isPreview, copyText };
+  window.TenX = { game, bar: topBar, milestones, choice, fixed, onChoice, folded, fact, lineFor, bubble, reporters: [], fromWrongTable, makeCode, Store, Sound, shuffle, pick, recentlyUsed, rememberUsed, siteBase, isPreview, copyText };
 })();

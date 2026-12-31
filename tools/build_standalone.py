@@ -42,7 +42,8 @@ def build(name, spec):
     styles = [inline_css((page.parent / h).resolve()) for h in re.findall(r'<link rel="stylesheet" href="([^"?]+)(?:\?v=[0-9a-f]*)?">', html)]
     scripts = [(page.parent / s).resolve() for s in re.findall(r'<script type="tenx/app" src="([^"?]+)(?:\?v=[0-9a-f]*)?"></script>', html)]
     scripts.insert(0, ROOT / "js/ui-icons.js")   # the page loads it before the login
-    assets = {f: data_uri(ROOT / "assets" / f, "image/svg+xml") for f in ["brand/logo.svg", *(f"tenex/{p}.svg" for p in ["wave", "point", "cheer", "clap", "thumbs", "flex", "trophy", "sleep"])]}
+    assets = {f: data_uri(ROOT / "assets" / f, "image/svg+xml") for f in [*(f"tenex/{p}.svg" for p in ["wave", "point", "cheer", "clap", "thumbs", "flex", "trophy", "sleep"])]}
+    assets |= {f: data_uri(ROOT / "assets" / f, "image/png") for f in ["logo-line.png", "logo-mark.png"]}
     assets |= {f"voice/{v.name}": data_uri(v, "audio/mp4") for v in sorted((ROOT / "assets/voice").glob("*.m4a")) if not v.name.startswith(("passed", "paper"))}
     js = []
     for s in scripts:

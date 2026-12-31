@@ -57,8 +57,8 @@ def main():
         text = re.sub(r'\bkey: "[^"]*"', f'key: "{key}"', text)
         config.write_text(text, encoding="utf-8")
     key = re.search(r'\bkey: "([^"]*)"', text).group(1)
-    if not key:
-        print('NOTE: "key" in js/config.js is empty, so nobody can log in yet (see "Setting up" in README.md).')
+    if not key or not re.search(r'\burl: "https?://[^"]+"', text):
+        print('NOTE: "url" or "key" in js/config.js is empty, so nobody can log in yet (see "Setting up" in README.md).')
     if key.startswith("sb_secret_") or legacy_role(key) == "service_role":
         shutil.rmtree(DIST)
         sys.exit("STOP: js/config.js holds the SECRET key. Use the publishable key, and replace the secret one in Supabase.")

@@ -1,8 +1,6 @@
 -- The 10X School games site: accounts, results, exams, pause weeks, certificates.
 --
--- Runs in the same Supabase project as the old website (Amethesh/10xSchool). It only ADDS tables and
--- functions: students, teachers, admins, quiz_attempts and the other old tables are not touched.
--- Everything is created without "or replace" / "if not exists", so if a name were ever taken already the
+-- Run it once in a new Supabase project. Everything is created without "or replace" / "if not exists", so if a name were ever taken already the
 -- migration stops and changes nothing.
 --
 -- Who can do what is decided here, by row level security, not by the pages:

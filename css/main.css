@@ -64,7 +64,10 @@ a { color: var(--brand); }
 .bar-l, .bar-r { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bar-r { justify-content: flex-end; grid-column: 3; }
 .brand { display: block; flex: none; border-radius: 12px; }
-.brand img { display: block; height: 46px; width: auto; }
+.brand img { display: block; height: 44px; width: auto; }
+.brand .logo-mark { display: none; }   /* the head alone, where the whole logo does not fit */
+@media (max-width: 640px), (min-width: 981px) and (max-width: 1200px) { .brand .logo-full { display: none; } .brand .logo-mark { display: block; } }
+@media (min-width: 981px) and (max-width: 1500px) { [data-role="staff"] .brand .logo-full { display: none; } [data-role="staff"] .brand .logo-mark { display: block; } }
 .bar-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 48px; height: 48px; padding: 0 12px; border: 0; border-radius: var(--r-sm); cursor: pointer;
   background: var(--bg-1); color: var(--brand); text-decoration: none; font: 700 1.05rem/1 var(--font-brand);
@@ -138,27 +141,25 @@ a { color: var(--brand); }
 .btn.ghost:not(:disabled):active { box-shadow: inset 0 0 0 2px var(--bg-2), 0 1px 0 var(--e); }
 .btn:disabled { opacity: .5; cursor: default; }
 
-/* ---------- Choices: sliders and switches (TenX.slider, TenX.choice in js/core.js) ---------- */
+/* ---------- Choices: milestones and switches (TenX.milestones, TenX.choice in js/core.js) ---------- */
 .set { padding: 16px 0 14px; }
 .set + .set, .set-fixed + .set { border-top: 2px solid var(--bg-1); }
 .set-h { display: flex; align-items: center; gap: 10px; font: 700 1.2rem/1.2 var(--font-brand); margin-bottom: 8px; }
 .set-h .ico { color: var(--brand); }
-.set-h output { margin-left: auto; font-size: 1.35rem; font-weight: 800; color: var(--brand); white-space: nowrap; }
-.rail { --t: 40px; position: relative; height: 46px; display: grid; align-items: center; }
-.rail input {
-  -webkit-appearance: none; appearance: none; width: 100%; height: 46px; margin: 0; background: none; cursor: pointer; position: relative; z-index: 1; border-radius: var(--r-sm);
-}
-.rail::before { content: ""; position: absolute; inset: 14px 0; border-radius: 9px; background: linear-gradient(var(--leaf), var(--leaf)) 0 0 / calc(var(--t) / 2 + var(--at) * (100% - var(--t))) 100% no-repeat var(--bg-2); }
-.rail-dots { position: absolute; inset: 0 calc(var(--t) / 2); display: flex; align-items: center; justify-content: space-between; }
-.rail-dots i { width: 0; display: grid; place-items: center; }
-.rail-dots i::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; }
-.rail-dots i.on::before { opacity: .75; }
-.rail input::-webkit-slider-runnable-track { height: 46px; background: none; }
-.rail input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--t); height: 40px; margin-top: 1px; border: 0; border-radius: 14px; background: var(--sun); box-shadow: 0 4px 0 var(--sun-dark); cursor: grab; }
-.rail input::-moz-range-track { background: none; }
-.rail input::-moz-range-thumb { width: 40px; height: 38px; border: 0; border-radius: 14px; background: var(--sun); box-shadow: 0 4px 0 var(--sun-dark); cursor: grab; }
-.rail input:active::-webkit-slider-thumb { cursor: grabbing; }
-.rail-ends { display: flex; justify-content: space-between; color: var(--ink-soft); font-weight: 700; font-size: .95rem; margin-top: 2px; }
+.path { isolation: isolate; display: grid; grid-template-columns: repeat(var(--wide), minmax(0, 1fr)); gap: 8px 0; }
+.path button { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; min-width: 0; padding: 4px 0; border: 0; background: none; color: var(--ink-soft); font: 700 .92rem/1.1 var(--font); cursor: pointer; }
+.path button::before { content: ""; position: absolute; top: 22px; left: -50%; width: 100%; height: 8px; background: var(--bg-2); }   /* the road from the stop before */
+.path .row::before { display: none; }
+.path b { position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 15px; background: var(--bg-2); color: var(--ink); font: 800 1.2rem/1 var(--font-brand); }
+.path .done::before, .path [aria-pressed="true"]::before { background: var(--leaf); }
+.path .done b { background: var(--leaf); }
+.path [aria-pressed="true"] { color: var(--ink); font-weight: 800; }
+.path [aria-pressed="true"] b { background: var(--sun); box-shadow: 0 4px 0 var(--sun-dark); transform: scale(1.1); }
+.path button:focus-visible { outline: 0; } .path button:focus-visible b { outline: 3px solid var(--ink); outline-offset: 3px; }
+.path span { max-width: 100%; overflow-wrap: anywhere; }
+@media (hover: hover) { .path button:hover b { filter: brightness(.96); } }
+@media (max-width: 560px) { .path { grid-template-columns: repeat(var(--phone), minmax(0, 1fr)); } .path .row-s::before { display: none; } }
+.path-ends { display: flex; justify-content: space-between; color: var(--ink-soft); font-weight: 700; font-size: .95rem; margin-top: 6px; }
 .set-note { margin-top: 6px; color: var(--ink-soft); font-size: .95rem; }
 .seg { display: flex; gap: 5px; padding: 5px; border-radius: var(--r-btn); background: var(--bg-1); }
 .seg button { flex: 1; min-height: 46px; padding: 6px 12px; border: 0; border-radius: 13px; background: none; color: var(--ink); font: 700 1.1rem/1.1 var(--font-brand); cursor: pointer; }
@@ -193,7 +194,7 @@ a { color: var(--brand); }
 .band > div { align-self: center; padding-bottom: 14px; }
 .band h2 { margin: 2px 0 0 !important; }
 .band .tag { background: none; padding: 0; line-height: 1.2; }
-@media (max-width: 520px) { .scene.band { grid-template-columns: minmax(0, 1fr) 124px; min-height: 140px; padding-left: 16px; } }
+@media (max-width: 520px) { .scene.band { grid-template-columns: minmax(0, 1fr) 108px; min-height: 140px; padding-left: 16px; padding-right: 6px; gap: 2px; } .band h2 { font-size: clamp(1.3rem, 7vw, 2.4rem) !important; } }
 
 /* ---------- Start screen of a game or exam: settings on the left, the big button always in sight on the right ---------- */
 .intro { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr); align-items: start; }
@@ -237,8 +238,7 @@ a { color: var(--brand); }
   body:has(.go) { padding-bottom: calc(166px + env(safe-area-inset-bottom)); }
   .go .small { margin-top: 0; }
   body:has(.go) .tabs { border-radius: 0; box-shadow: none; }
-  .set-h { font-size: 1.12rem; } .set-h output { font-size: 1.25rem; }
-}
+  .set-h { font-size: 1.12rem; } }
 
 /* ---------- Play screen ---------- */
 .hud {
