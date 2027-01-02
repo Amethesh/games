@@ -10,6 +10,7 @@ TITLE = ("Repeated 9s: fewer 9s", ["split: as many digits on the right as 9s",
 TAG = "Repeated 9s (fewer)"
 SHORT = "Fewer 9s"
 QUICK = "[speaking quickly]"
+VOICE_TWEAK = None   # original ElevenLabs voices for this lesson (no A3)
 
 SUMS = [N9(358, 99), N9(507, 99), N9(7383, 999), N9(8382, 99), N9(10913, 999)]
 assert [s.type for s in SUMS] == [3] * 5

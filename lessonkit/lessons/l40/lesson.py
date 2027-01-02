@@ -10,6 +10,7 @@ TAG = "Base 100 (above)"
 SHORT = "Above 100"
 HEAD = "BASE 100 · ABOVE"
 QUICK = "[speaking quickly]"
+VOICE_TWEAK = None   # original ElevenLabs voices for this lesson (no A3)
 
 SUMS = [B100(103, 102), B100(108, 112), B100(115, 114), B100(117, 119)]
 assert [s.ans for s in SUMS] == [10506, 12096, 13110, 13923]

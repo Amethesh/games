@@ -27,6 +27,11 @@ def a3(src, dst):
          "-af", A3_FILTER + ",aresample=48000"] + (["-b:a", "192k"] if dst.endswith(".mp3") else []) + [dst])
 
 
+def plain(src, dst):
+    """The ElevenLabs take as it is (no tweak), as 48 kHz mono, the same shape a3() writes."""
+    run(["ffmpeg", "-v", "error", "-y", "-i", src, "-ar", "44100", "-ac", "1", "-af", "aresample=48000", dst])
+
+
 SAIRA_CLEAN = ("aresample=48000,highpass=f=90,arnndn=m={model}:mix=0.85,afftdn=nr=14:nf=-48:tn=1,"
                "deesser=i=0.5,lowpass=f=9000,adeclick")
 

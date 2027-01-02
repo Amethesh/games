@@ -10,6 +10,7 @@ TITLE = ("Repeated 9s: equal digits", ["as many 9s as digits", "one less: the le
 TAG = "Repeated 9s (equal)"
 SHORT = "Equal 9s"
 QUICK = "[speaking quickly]"
+VOICE_TWEAK = None   # original ElevenLabs voices for this lesson (no A3)
 
 SUMS = [N9(75, 99), N9(524, 999), N9(8493, 9999), N9(58032, 99999)]
 assert [s.type for s in SUMS] == [1] * 4
