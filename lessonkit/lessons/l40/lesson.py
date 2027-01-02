@@ -46,13 +46,14 @@ LINES = {
                                 "six is twelve, one plus two is three. Both are three. The answer is right!"),
 }
 
-# clip lines: (speaker, spoken text, caption, raw shot file), to be matched to what the actors say in the Flow clips.
+# clip lines: (speaker, spoken text, caption, raw shot file), as the actors say them in the Flow clip (one file, four shots).
 CLIP_LINES = {
-    "teju1": ("Teju", "One hundred and three boxes, one hundred and two pencils in each. How many pencils?",
-              "103 boxes, 102 pencils in each. How many?", 1),
-    "tenex2": ("Tenex", "Ten thousand five hundred and six!", "10,506!", 2),
-    "saira3": ("Saira", "So fast? How did you do that?", "So fast? How did you do that?", 3),
-    "tenex4": ("Tenex", "Both are just above a hundred!", "Both are just above 100!", 4),
+    "teju1": ("Teju", "Tenex, we know two-digit bases now. Does it work for three-digit bases too?",
+              "Tenex, we know 2-digit bases now. Does it work for 3-digit bases too?", 1),
+    "tenex2": ("Tenex", "Yes, absolutely!", "Yes, absolutely!", 2),
+    "saira3": ("Saira", "Three digits too? How?", "3 digits too? How?", 3),
+    "tenex4": ("Tenex", "Base hundred: cross-add, times by base, times extras and add.",
+               "Base 100: cross-add, × by base, × extras and add.", 4),
 }
 CLIP_TAGS = {"Teju": QUICK}
 
