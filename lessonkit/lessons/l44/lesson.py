@@ -15,7 +15,7 @@ VOICE_TWEAK = None   # original ElevenLabs voices for this lesson (no A3)
 SUMS = [N9(358, 99), N9(507, 99), N9(7383, 999), N9(8382, 99), N9(10913, 999)]
 assert [s.type for s in SUMS] == [3] * 5
 
-S1_PRE = ("Watch! Three hundred and fifty-eight tickets cost ninety-nine rupees each. How much in all? That's three "
+S1_PRE = ("Watch! Three hundred and fifty-eight passes cost ninety-nine dollars each. How much in all? That's three "
           "hundred and fifty-eight times ninety-nine. Here there are fewer nines than digits. Split the number: as "
           "many digits on the right as there are nines. Add one to the left part, and take that from the whole "
           "number. The complement of the right part gives the right part of the answer.")
@@ -43,16 +43,18 @@ LINES = {
                                 "plus two is eighteen, one plus eight is nine. Both are nine. The answer is right!"),
 }
 
+# clip lines (speaker, spoken, caption, shot), as the actors say them in the Flow clip
 CLIP_LINES = {
-    "teju1": ("Teju", "Three hundred and fifty-eight times ninety-nine?", "358 × 99?", 1),
-    "tenex2": ("Tenex", "Thirty-five thousand four hundred and forty-two!", "35,442!", 2),
-    "saira3": ("Saira", "Only two nines. Does it still work?", "Only two 9s. Does it still work?", 3),
+    "teju1": ("Teju", "Three hundred and fifty-eight passes, each ninety-nine dollars, total is...?",
+              "358 passes, each 99 dollars, total is...?", 1),
+    "tenex2": ("Tenex", "Thirty-five thousand four hundred and forty-two dollars!", "35,442 dollars!", 2),
+    "saira3": ("Saira", "Only two nines?", "Only two 9s?", 3),
     "tenex4": ("Tenex", "Yes! Split it, add one, subtract, then the complement!",
                "Yes! Split it, add 1, subtract, then the complement!", 4),
 }
 CLIP_TAGS = {"Teju": QUICK}
 
-STORY = "358 tickets at 99 rupees each"
+STORY = "358 passes at 99 dollars each"
 Q_PHRASE = "That's three hundred and fifty-eight times ninety-nine."
 RECAP_ITEMS = ["Split: right part as long as the 9s", "Left part + 1: take it away",
                "Complement of the right part", "Write them together"]
