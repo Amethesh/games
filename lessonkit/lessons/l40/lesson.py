@@ -52,8 +52,8 @@ CLIP_LINES = {
               "Tenex, we know 2-digit bases now. Does it work for 3-digit bases too?", 1),
     "tenex2": ("Tenex", "Yes, absolutely!", "Yes, absolutely!", 2),
     "saira3": ("Saira", "Three digits too? How?", "3 digits too? How?", 3),
-    "tenex4": ("Tenex", "Base hundred: cross-add, times by base, times extras and add.",
-               "Base 100: cross-add, × by base, × extras and add.", 4),
+    "tenex4": ("Tenex", "Base hundreds, cross-add, times by base, times the extras and add.",
+               "Base 100s: cross-add, × by base, × the extras and add.", 4),
 }
 CLIP_TAGS = {"Teju": QUICK}
 
