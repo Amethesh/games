@@ -250,12 +250,35 @@ def clip_overlay(img, tag, caption, speaker, cap_alpha=1.0):
         d.text((x0 + 31, 78), tag, font=f, fill=WHITE, anchor="lm")
     if caption:
         f = nunito(*CLIPCAP_FONT)
-        tw = d.textlength(caption, font=f)
         cx = W // 2
         a = int(255 * cap_alpha)
-        rrect(d, (cx - tw / 2 - 52, 930, cx + tw / 2 + 52, 1035), 52, fill=(255, 255, 255, int(222 * cap_alpha)))
-        d.text((cx, 983), caption, font=f, fill=SPEAKER.get(speaker, NAVY) + (a,), anchor="mm")
+        col = SPEAKER.get(speaker, NAVY) + (a,)
+        fill = (255, 255, 255, int(222 * cap_alpha))
+        lines = clip_caption_lines(d, caption, f)
+        tw = max(d.textlength(s, font=f) for s in lines)
+        top = 1035 - 105 - 76 * (len(lines) - 1)
+        rrect(d, (cx - tw / 2 - 52, top, cx + tw / 2 + 52, 1035), 52, fill=fill)
+        for i, s in enumerate(lines):
+            d.text((cx, top + 53 + 76 * i), s, font=f, fill=col, anchor="mm")
     img.paste(lay, (0, 0), lay)
+
+
+CLIPCAP_MAX = 1680
+
+
+def clip_caption_lines(d, caption, f):
+    """One line if it fits; otherwise two, split at the word break nearest the middle (after punctuation
+    if one is close)."""
+    if d.textlength(caption, font=f) <= CLIPCAP_MAX:
+        return [caption]
+    words = caption.split()
+    best = None
+    for i in range(1, len(words)):
+        a, b = " ".join(words[:i]), " ".join(words[i:])
+        score = max(d.textlength(a, font=f), d.textlength(b, font=f)) - (60 if words[i - 1][-1] in ",.?!:;" else 0)
+        if best is None or score < best[0]:
+            best = (score, [a, b])
+    return best[1]
 
 # ---- title card ----------------------------------------------------------
 TITLE_BORDER = (255, 189, 205)
