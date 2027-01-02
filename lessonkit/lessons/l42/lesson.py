@@ -39,9 +39,9 @@ LINES = {
                                 "right!"),
 }
 
-# planned clip lines (speaker, spoken, caption, shot); replaced by what the actors say once the Flow clip arrives
+# clip lines (speaker, spoken, caption, shot), as the actors say them in the Flow clip
 CLIP_LINES = {
-    "teju1": ("Teju", "Seventy-five times ninety-nine? That's hard!", "75 × 99? That's hard!", 1),
+    "teju1": ("Teju", "Seventy-five boxes, each ninety-nine rupees. That is...", "75 boxes, each 99 rupees. That is...", 1),
     "tenex2": ("Tenex", "Seven thousand four hundred and twenty-five!", "7,425!", 2),
     "saira3": ("Saira", "That fast? How?", "That fast? How?", 3),
     "tenex4": ("Tenex", "One less, then the complement. Easy!", "One less, then the complement. Easy!", 4),
