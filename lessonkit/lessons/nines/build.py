@@ -20,16 +20,18 @@ def build_lesson(m, clip_videos=None):
         scenes.append(ClipScene(clip_videos.get(key, "raw/s%d.mov" % n), ln, disp, m.TAG))
     scenes.append(TitleCard(m.TITLE[0], m.TITLE[1], scenes[-1]))
 
+    slide = getattr(m, "SLIDE", n9_slide)
+    label = getattr(m, "LABEL", lambda s: "%d × %d" % (s.a, s.b))
+
     def title(i):
-        s = m.SUMS[i]
-        return "%s · Ex %d · %d × %d" % (m.SHORT, i + 1, s.a, s.b)
+        return "%s · Ex %d · %s" % (m.SHORT, i + 1, label(m.SUMS[i]))
     for i, s in enumerate(m.SUMS):
         a, b = "s%d" % (2 * i + 1), "s%d" % (2 * i + 2)
-        scenes.append(Scene(title(i), n9_slide(s, title(i), m.STORY if i == 0 else None), [L[a], L[b]],
+        scenes.append(Scene(title(i), slide(s, title(i), m.STORY if i == 0 else None), [L[a], L[b]],
                             worked_cues(L[a], s, m.Q_PHRASE if i == 0 else None)))
     n = len(m.SUMS)
     rk, ck = "s%d" % (2 * n + 1), "s%d" % (2 * n + 2)
-    sums = ["%d × %d = %s" % (s.a, s.b, "{:,}".format(s.ans)) for s in m.SUMS]
+    sums = ["%s = %s" % (label(s), "{:,}".format(s.ans)) for s in m.SUMS]
     items = m.RECAP_ITEMS
 
     def recap(img, d, t, ev):
