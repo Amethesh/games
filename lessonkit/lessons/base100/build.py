@@ -31,7 +31,7 @@ def build_lesson(m, clip_videos=None):
 
     def title(i):
         s = m.SUMS[i]
-        return ("Example %d · %d × %d" % (i, s.a, s.b)) if i else ("%s · %d × %d" % (m.TAG, s.a, s.b))
+        return "%s · Ex %d · %d × %d" % (m.SHORT, i + 1, s.a, s.b)
     c = worked_cues(L["s1"], m.SUMS[0], m.Q_PHRASE) + [
         ("rule%d" % (k + 1), "s1", ph, "start") for k, ph in enumerate(m.RULE_CUES)]
     scenes.append(Scene(title(0), b100_slide(m.SUMS[0], title(0), m.HEAD, rules(above, ["rule1", "rule2", "rule3"]),

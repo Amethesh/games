@@ -7,6 +7,7 @@ from lessons.base100.build import build_lesson
 TITLE = ('Base 100: just above', ['how much more than 100?', 'cross-add: the left part',
                                   '× the extras: two digits on the right'])
 TAG = "Base 100 (above)"
+SHORT = "Above 100"
 HEAD = "BASE 100 · ABOVE"
 QUICK = "[speaking quickly]"
 
@@ -55,7 +56,7 @@ CLIP_LINES = {
 }
 CLIP_TAGS = {"Teju": QUICK}
 
-STORY = ("103 boxes, 102 pencils in each box.", "How many pencils in all?")
+STORY = ("103 boxes with 102 pencils each",)
 Q_PHRASE = "That's one hundred and three times one hundred and two."
 RULE_CUES = ["Find how much more", "Cross-add for the", "Multiply the extras for"]
 RECAP_ITEMS = ["How much more than 100? (the extras)", "Cross-add: the left part",

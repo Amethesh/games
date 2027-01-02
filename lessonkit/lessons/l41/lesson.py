@@ -7,6 +7,7 @@ from lessons.base100.build import build_lesson
 TITLE = ('Base 100: just below', ['how much less than 100?', 'cross-subtract: the left part',
                                   '× the differences: two digits on the right'])
 TAG = "Base 100 (below)"
+SHORT = "Below 100"
 HEAD = "BASE 100 · BELOW"
 QUICK = "[speaking quickly]"
 
@@ -53,7 +54,7 @@ CLIP_LINES = {
 }
 CLIP_TAGS = {"Teju": QUICK}
 
-STORY = ("98 rows, 95 seats in each row.", "How many seats in all?")
+STORY = ("98 rows with 95 seats each",)
 Q_PHRASE = "That's ninety-eight times ninety-five."
 RULE_CUES = ["Find how much less", "Cross-subtract for the", "Multiply the differences for"]
 RECAP_ITEMS = ["How much less than 100? (the differences)", "Cross-subtract: the left part",
