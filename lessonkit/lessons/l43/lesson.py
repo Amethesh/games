@@ -41,11 +41,14 @@ LINES = {
                                 "twenty-seven, two plus seven is nine. Both are nine. The answer is right!"),
 }
 
+# clip lines (speaker, spoken, caption, shot), as the actors say them in the Flow clip
 CLIP_LINES = {
-    "teju1": ("Teju", "Fifty-eight times nine hundred and ninety-nine?", "58 × 999?", 1),
-    "tenex2": ("Tenex", "Fifty-seven thousand nine hundred and forty-two!", "57,942!", 2),
-    "saira3": ("Saira", "But there are more nines than digits!", "But there are more 9s than digits!", 3),
-    "tenex4": ("Tenex", "Then write the extra nines in the middle!", "Then write the extra 9s in the middle!", 4),
+    "teju1": ("Teju", "Fifty-eight bags, each has nine hundred and ninety-nine beads.",
+              "58 bags, each has 999 beads.", 1),
+    "saira2": ("Saira", "How many beads in total, Tenex?", "How many beads in total, Tenex?", 2),
+    "tenex3": ("Tenex", "Fifty-seven thousand nine hundred and forty-two!", "57,942!", 3),
+    "tenex4": ("Tenex", "Same as type one, with extra nines in the middle.",
+               "Same as Type 1, with extra 9s in the middle.", 4),
 }
 CLIP_TAGS = {"Teju": QUICK}
 
